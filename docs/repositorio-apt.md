@@ -81,7 +81,7 @@ sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, 
    <pacote>|upstream/patches/<pacote>|Descrição curta que entra no changelog
    ```
 
-   A 4ª coluna é opcional: lista de dependências mínimas de compilação separadas por vírgula (ex.: `fastfetch|upstream/patches/fastfetch|Logo do Kurani|cmake,debhelper-compat,libyyjson-dev,pkgconf,libdbus-1-dev`). Quando presente, o script instala só essas dependências e compila com `dpkg-buildpackage -d`, evitando Build-Depends opcionais que faltam no runner.
+   A 4ª coluna é opcional: lista de dependências mínimas de compilação separadas por vírgula (ex.: `fastfetch|upstream/patches/fastfetch|Logo do Kurani|cmake,debhelper-compat,pkgconf,libdbus-1-dev|yyjson`). Quando presente, o script instala só essas dependências e compila com `dpkg-buildpackage -d`, evitando Build-Depends opcionais que faltam no runner. A 5ª coluna (opcional) é uma lista de dependências compiladas do código-fonte em `/usr/local` — hoje `yyjson` 0.10.0, porque o runner Ubuntu não tem `libyyjson-dev`.
 
 3. Faça push em `main` (ou rode `workflow_dispatch`). O job `upstream` compila e o job `publish` publica o `.deb` `<versão>+kurani1` no repositório.
 

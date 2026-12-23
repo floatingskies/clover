@@ -37,13 +37,39 @@ for t in apt-get dpkg-source dpkg-buildpackage dpkg-parsechangelog dch patch; do
     command -v "$t" >/dev/null 2>&1 || die "'$t' não encontrado. Instale: apt-get install devscripts dpkg-dev patch build-essential"
 done
 
-# Config do pacote: pacote|dir_patches|descricao|build_deps_minimas(opcional)
+# Config do pacote: pacote|dir_patches|descricao|build_deps_minimas|extra_src(opcionais)
 LINE="$(grep -E "^${PKG}\|" "$CONF" 2>/dev/null | head -1 || true)"
 [ -n "$LINE" ] || die "pacote '$PKG' não está em upstream/rebuild.conf"
-IFS='|' read -r _pkg PATCH_DIR DESC BUILD_DEPS <<< "$LINE"
+IFS='|' read -r _pkg PATCH_DIR DESC BUILD_DEPS EXTRA_SRC <<< "$LINE"
 PATCH_DIR="${PATCH_DIR:-upstream/patches/$PKG}"
 DESC="${DESC:-melhorias de usabilidade do Kurani}"
 BUILD_DEPS="${KURANI_BUILD_DEPS:-${BUILD_DEPS:-}}"
+EXTRA_SRC="${KURANI_EXTRA_SRC_DEPS:-${EXTRA_SRC:-}}"
+
+# Dependências extras compiladas do código-fonte e instaladas em /usr/local
+# (para o que não existe no runner do GitHub). Lista separada por vírgulas.
+install_extra_src_dep() {
+    local dep="$1"
+    case "$dep" in
+        yyjson)
+            log "Instalando yyjson 0.10.0 do código-fonte em /usr/local..."
+            local t; t="$(mktemp -d /tmp/kurani-yyjson-XXXXXX)"
+            curl -fsSL https://github.com/ibireme/yyjson/archive/refs/tags/0.10.0.tar.gz -o "$t/yyjson.tar.gz" \
+                || die "falha ao baixar o yyjson 0.10.0"
+            tar -xzf "$t/yyjson.tar.gz" -C "$t"
+            cmake -S "$t/yyjson-0.10.0" -B "$t/build" -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_INSTALL_PREFIX=/usr/local -DBUILD_SHARED_LIBS=ON \
+                -DYYJSON_BUILD_TESTS=OFF -DYYJSON_BUILD_EXAMPLES=OFF \
+                -DYYJSON_BUILD_DOCS=OFF -DYYJSON_ENABLE_COVERAGE=OFF >/dev/null \
+                || die "cmake do yyjson falhou"
+            cmake --build "$t/build" -j"$(nproc)" >/dev/null || die "compilação do yyjson falhou"
+            cmake --install "$t/build" >/dev/null || die "instalação do yyjson falhou"
+            ldconfig 2>/dev/null || true
+            rm -rf "$t"
+            ;;
+        *) die "dependência extra de código-fonte desconhecida: $dep" ;;
+    esac
+}
 
 # Chave pública do arquivo Devuan (versionada em config/), usada com signed-by
 # na lista temporária de fontes. Sem isso o apt do runner não verifica o InRelease.
@@ -90,6 +116,9 @@ if [ -n "$BUILD_DEPS" ]; then
         $(printf '%s' "$BUILD_DEPS" | tr ',' ' ') >/dev/null \
         || die "falha ao instalar build deps mínimas: $BUILD_DEPS"
     DPKG_FLAGS=(-d)
+    if [ -n "$EXTRA_SRC" ]; then
+        for dep in $(printf '%s' "$EXTRA_SRC" | tr ',' ' '); do install_extra_src_dep "$dep"; done
+    fi
 else
     log "Instalando dependências de compilação de $PKG..."
     DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" build-dep -y "$PKG" >/dev/null

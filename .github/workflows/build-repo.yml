@@ -59,11 +59,11 @@ jobs:
       - name: Recompilar pacotes de upstream/rebuild.conf
         run: |
           mkdir -p upstream-pool
-          while IFS='|' read -r pkg _patchdir _desc _deps; do
+          while IFS='|' read -r pkg _patchdir _desc _deps _extra; do
             case "$pkg" in ''|\#*) continue ;; esac
             echo "=== Rebuilding upstream package: $pkg"
             sudo env KURANI_UPSTREAM_WORK="$RUNNER_TEMP/kurani-upstream" \
-              KURANI_BUILD_DEPS="$_deps" \
+              KURANI_BUILD_DEPS="$_deps" KURANI_EXTRA_SRC_DEPS="$_extra" \
               bash scripts/rebuild-upstream.sh "$pkg" "$GITHUB_WORKSPACE/upstream-pool"
           done < upstream/rebuild.conf
           echo "--- .deb gerados ---"
