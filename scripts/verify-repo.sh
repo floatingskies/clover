@@ -196,11 +196,11 @@ if command -v dpkg-deb >/dev/null 2>&1; then
             ok "$b: permissões sem world-writable"
         fi
 
-        # arquivos só em caminhos permitidos
-        if dpkg-deb -c "$deb" | awk '{print $6}' | grep -vE '^\./?$|^\./(etc|usr|lib|var|opt)/' | grep -q .; then
-            fail "$b: arquivo em caminho não permitido: $(dpkg-deb -c "$deb" | awk '{print $6}' | grep -vE '^\./?$|^\./(etc|usr|lib|var|opt)/' | head -1)"
+        # arquivos só em caminhos permitidos (/boot é usado por tema do GRUB)
+        if dpkg-deb -c "$deb" | awk '{print $6}' | grep -vE '^\./?$|^\./(etc|usr|lib|var|opt|boot)/' | grep -q .; then
+            fail "$b: arquivo em caminho não permitido: $(dpkg-deb -c "$deb" | awk '{print $6}' | grep -vE '^\./?$|^\./(etc|usr|lib|var|opt|boot)/' | head -1)"
         else
-            ok "$b: apenas caminhos padrão (/etc, /usr, /lib, /var, /opt)"
+            ok "$b: apenas caminhos padrão (/etc, /usr, /lib, /var, /opt, /boot)"
         fi
 
         # init scripts e binários executáveis dentro do deb
