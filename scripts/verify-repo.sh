@@ -414,7 +414,8 @@ else
         else
             fail "ISO não parece híbrida BIOS+UEFI"
         fi
-        xorriso -indev "$ISO_PATH" -find /live /boot/grub /.disk -type f >"$TMP/files" 2>/dev/null || true
+        # xorriso -find aceita um único caminho raiz (passar vários dá erro).
+        xorriso -indev "$ISO_PATH" -find / -type f >"$TMP/files" 2>/dev/null || true
         for need in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg /.disk/packages.manifest /.disk/backports.policy; do
             if grep -qx "$need" "$TMP/files"; then ok "ISO contém $need"; else fail "ISO sem $need"; fi
         done
