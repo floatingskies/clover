@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-welcome
+# ---------------------------------------------------------------------------
+# Janela de boas-vindas mostrada uma única vez no primeiro login do usuário.
+# Facilita a vida de quem vem de outra distro: leva direto às ações úteis.
+# ---------------------------------------------------------------------------
+set -u
+
+KD="kdialog"
+CENTRAL="/usr/local/bin/central-kurani"
+INSTALL="/usr/local/bin/kurani-install"
+HELP="/usr/local/bin/kurani-help"
+
+MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/kurani-welcome.done"
+
+# --once: sai se já foi mostrado para este usuário.
+if [ "${1:-}" = "--once" ] && [ -e "$MARKER" ]; then
+    exit 0
+fi
+
+mkdir -p "$(dirname "$MARKER")"
+
+ESCOLHA=$($KD --menu "Bem-vindo ao Kurani 1.0 (kurani-next)!
+
+Um sistema leve, livre e sem systemd — SysVinit, como o Devuan e o MX.
+Base Devuan Excalibur (Debian 13 Trixie), KDE Plasma 6 enxuto.
+
+O que você quer fazer agora?" \
+    --title "Bem-vindo ao Kurani" \
+    --cancel-label "Só fechar" \
+    central "Abrir a Central Kurani (Ícones Mágicos)" \
+    install "Instalar o Kurani no disco rígido" \
+    help    "Ajuda rápida — como usar o sistema" \
+    internet "Conectar à internet / Wi-Fi" \
+    3>&1 1>&2 2>&3)
+
+case "$ESCOLHA" in
+    central)  [ -x "$CENTRAL" ] && "$CENTRAL" ;;
+    install)  [ -x "$INSTALL" ] && "$INSTALL" ;;
+    help)     [ -x "$HELP" ] && "$HELP" ;;
+    internet)
+        $KD --msgbox "Para conectar à internet:
+1. Olhe a bandeja do sistema (canto inferior direito).
+2. Clique no ícone de rede (fios ou Wi-Fi).
+3. Escolha a rede e digite a senha.
+4. Em redes a cabo, apenas conecte o cabo." --title "Internet e Wi-Fi"
+        ;;
+esac
+
+touch "$MARKER"
+exit 0

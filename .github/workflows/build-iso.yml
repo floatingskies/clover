@@ -1,0 +1,107 @@
+name: Build Kurani ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      squash_comp:
+        description: "Compressão do SquashFS (zstd ou xz)"
+        required: false
+        default: "zstd"
+      zstd_level:
+        description: "Nível de compressão zstd (1-19)"
+        required: false
+        default: "19"
+  push:
+    tags:
+      - "v*"
+    branches:
+      - main
+  pull_request:
+    paths:
+      - "config/**"
+      - "overlay/**"
+      - "scripts/**"
+      - ".github/workflows/build-iso.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-iso:
+    name: Build ISO amd64 (Devuan Excalibur / Trixie, SysVinit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar dependências do host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl wget xz-utils gpgv \
+            xorriso squashfs-tools zstd mtools dosfstools \
+            grub-pc-bin grub-efi-amd64-bin grub-common
+
+      - name: Validar sintaxe dos scripts
+        run: make shellcheck
+
+      - name: Construir ISO
+        env:
+          KURANI_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
+          KURANI_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
+          KURANI_WORK: ${{ runner.temp }}/kurani-build
+          KURANI_DIST: ${{ github.workspace }}/dist
+        run: |
+          sudo -E env KURANI_WORK="$KURANI_WORK" KURANI_DIST="$KURANI_DIST" \
+            KURANI_SQUASH_COMP="$KURANI_SQUASH_COMP" \
+            KURANI_ZSTD_LEVEL="$KURANI_ZSTD_LEVEL" \
+            bash scripts/build.sh
+
+      - name: Verificar tamanho da ISO (<= 2,0 GB)
+        run: make check-size MAX_ISO_BYTES=2000000000
+
+      - name: Resumo do build
+        if: always()
+        run: |
+          {
+            echo "## Kurani ISO build"
+            echo ""
+            if [ -f "dist/kurani-next-1.0-amd64.iso" ]; then
+              ls -lh dist/
+              echo ""
+              echo "SHA256: \`$(cut -d' ' -f1 dist/*.sha256)\`"
+            else
+              echo "Nenhuma ISO gerada. Veja os logs das etapas acima."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Salvar logs do build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            ${{ runner.temp }}/kurani-build/logs/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publicar ISO como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: kurani-next-iso
+          path: |
+            dist/*.iso
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.iso
+            dist/*.sha256
+          generate_release_notes: true

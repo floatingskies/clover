@@ -1,0 +1,123 @@
+# Kurani (kurani-next) - Lista enxuta de pacotes APT
+# Base: Devuan Excalibur (Debian 13 Trixie) com SysVinit, eudev e elogind.
+# SEM systemd: não inclua systemd, systemd-sysv, systemd-resolved ou libpam-systemd.
+# A instalação usa --no-install-recommends para evitar bloat.
+
+# --- Base do sistema (SysVinit, sem systemd) ---
+sysvinit-core
+sysv-rc
+initscripts
+sysvinit-utils
+eudev
+elogind
+libpam-elogind
+polkitd
+dbus
+dbus-x11
+kmod
+sudo
+locales
+tzdata
+console-setup
+keyboard-configuration
+ca-certificates
+apt-utils
+less
+nano
+vim-tiny
+bash-completion
+rsync
+parted
+dosfstools
+e2fsprogs
+mtools
+os-prober
+pciutils
+usbutils
+lsof
+htop
+procps
+psmisc
+bc
+curl
+wget
+unzip
+zip
+
+# --- Rede ---
+network-manager
+wpasupplicant
+iproute2
+iputils-ping
+wireless-tools
+iw
+rfkill
+
+# --- Firmwares (non-free-firmware) ---
+firmware-linux
+firmware-misc-nonfree
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+
+# --- Kernel e sistema live (SysVinit) ---
+linux-image-amd64
+initramfs-tools
+live-boot
+live-config
+live-config-sysvinit
+live-tools
+# user-setup cria o usuário live "kurani" (recomendado do live-config;
+# entra explícito porque usamos --no-install-recommends).
+user-setup
+
+# --- Ambiente gráfico KDE Plasma 6 enxuto ---
+# kde-plasma-desktop traz só o essencial do Plasma (sem PIM/akregator/kmail/kontact)
+kde-plasma-desktop
+sddm
+sddm-theme-breeze
+plasma-nm
+plasma-pa
+polkit-kde-agent-1
+udisks2
+upower
+accountsservice
+dolphin
+konsole
+kate
+kdialog
+kde-config-screenlocker
+libgl1-mesa-dri
+fonts-dejavu-core
+fonts-noto-core
+xserver-xorg
+xserver-xorg-video-intel
+xserver-xorg-video-amdgpu
+xserver-xorg-video-nouveau
+x11-xserver-utils
+xdg-utils
+xdg-desktop-portal-kde
+# Utilitários leves que melhoram o uso no dia a dia
+ark
+okular
+kcalc
+kfind
+
+# --- Navegador ---
+firefox-esr
+
+# --- Som ---
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+alsa-utils
+
+# --- Otimizações para hardware modesto ---
+# zram-tools traz /etc/default/zramswap e o comando zramswap; o serviço
+# SysVinit /etc/init.d/zramswap é fornecido pelo overlay do Kurani.
+zram-tools
+
+# --- ferramentas de boot/instalação usadas pelo kurani-install ---
+grub-pc-bin
+grub-efi-amd64-bin

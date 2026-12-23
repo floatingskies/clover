@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - Central Kurani
+# ---------------------------------------------------------------------------
+# GUI leve em kdialog/Bash: os "Ícones Mágicos" modernizados do Kurumin.
+# Cada botão executa uma tarefa comum no Debian, e mostra o comando real
+# no Konsole (via kurani-magic-cmd) antes de executar.
+# Base: Devuan Excalibur (Trixie) + SysVinit, sem systemd.
+# ---------------------------------------------------------------------------
+set -u
+
+MAGIC="/usr/local/bin/kurani-magic-cmd"
+HELP="/usr/local/bin/kurani-help"
+SERVICES="/usr/local/bin/kurani-services"
+KD="kdialog"
+
+if [ ! -x "$MAGIC" ]; then
+    $KD --error "kurani-magic-cmd não encontrado em $MAGIC." --title "Central Kurani"
+    exit 1
+fi
+
+# Comandos de cada ação (executados com sudo dentro do wrapper kurani-magic-cmd).
+# Os backports do Devuan Excalibur usam a flag -t excalibur-backports.
+
+CMD_NVIDIA='apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver firmware-misc-nonfree || apt-get install -y nvidia-driver firmware-misc-nonfree)'
+
+CMD_FIRMWARE='apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros'
+
+CMD_ZRAM='apt-get update && apt-get install -y zram-tools && printf "ALGO=zstd\nPERCENT=50\nPRIORITY=100\n" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h'
+
+CMD_FLATPAK='apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version'
+
+CMD_JOGOS='apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y flathub com.valvesoftware.Steam net.lutris.Lutris'
+
+CMD_CODECS='apt-get update && apt-get install -y --no-install-recommends ffmpeg vlc gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa'
+
+CMD_KERNEL='apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r'
+
+CMD_UPDATE='apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean'
+
+CMD_CLEAN='apt-get autoremove --purge -y && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && echo "Limpeza concluída."'
+
+# Texto de "Informações do sistema" (não precisa de root).
+sysinfo() {
+    local init_name="SysVinit"
+    local osname kernel uptime mem disk
+    osname=$(awk -F= '/^PRETTY_NAME=/ {print $2}' /etc/os-release | tr -d '"')
+    kernel=$(uname -r)
+    uptime=$(uptime | sed 's/.*up //; s/, *[0-9]* users.*//')
+    mem=$(free -h 2>/dev/null | awk '/^Mem:/ {print $3 " de " $2 " em uso"}')
+    disk=$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " de " $2 " usados"}')
+    $KD --msgbox "Kurani — Informações do sistema
+────────────────────────────────────
+Sistema:      $osname
+Base:         Debian/Devuan Excalibur (Trixie)
+Init:         $init_name (PID 1 = /sbin/init, sem systemd)
+Desktop:      KDE Plasma 6
+Kernel:       $kernel
+Ligado há:    $uptime
+Memória:      $mem
+Disco (/):    $disk
+
+Serviços:     /etc/init.d  (use a opção “Gerenciar serviços”)
+Backports:    apt -t excalibur-backports install <pacote>
+" --title "Central Kurani — Sobre o Kurani"
+}
+
+while true; do
+    ESCOLHA=$($KD --menu "Central Kurani — Ícones Mágicos\nEscolha uma ação. Você verá o comando real antes de executar." \
+        --title "Central Kurani (kurani-next)" \
+        --cancel-label "Sair" \
+        nvidia   "Instalar drivers proprietários NVIDIA (backports) + firmware" \
+        firmware "Instalar firmwares extras (Wi-Fi, vídeo, etc.)" \
+        codecs   "Instalar codecs de multimídia (vídeo, áudio, streaming)" \
+        zram     "Ativar/ajustar zram (swap comprimida, pouca RAM)" \
+        flatpak  "Instalar Flatpak e habilitar o repositório Flathub" \
+        jogos    "Instalar ferramentas de jogos (Steam e Lutris via Flatpak)" \
+        kernel   "Atualizar o kernel pelo backports do Excalibur" \
+        update   "Atualizar o sistema (apt upgrade)" \
+        clean    "Limpar caches e pacotes órfãos" \
+        services "Gerenciar serviços do sistema (SysVinit)" \
+        help     "Ajuda rápida — como usar o Kurani" \
+        about    "Sobre o Kurani / informações do sistema" \
+        3>&1 1>&2 2>&3)
+
+    # Cancelar / fechar janela.
+    [ $? -ne 0 ] && exit 0
+
+    case "$ESCOLHA" in
+        nvidia)   "$MAGIC" "Drivers NVIDIA" "$CMD_NVIDIA" ;;
+        firmware) "$MAGIC" "Firmwares extras" "$CMD_FIRMWARE" ;;
+        codecs)   "$MAGIC" "Codecs de multimídia" "$CMD_CODECS" ;;
+        zram)     "$MAGIC" "zram (swap na RAM)" "$CMD_ZRAM" ;;
+        flatpak)  "$MAGIC" "Flatpak + Flathub" "$CMD_FLATPAK" ;;
+        jogos)    "$MAGIC" "Steam e Lutris" "$CMD_JOGOS" ;;
+        kernel)   "$MAGIC" "Kernel do backports" "$CMD_KERNEL" ;;
+        update)   "$MAGIC" "Atualizar o sistema" "$CMD_UPDATE" ;;
+        clean)    "$MAGIC" "Limpeza do sistema" "$CMD_CLEAN" ;;
+        services)
+            if [ -x "$SERVICES" ]; then "$SERVICES"; else $KD --error "kurani-services não encontrado."; fi
+            ;;
+        help)
+            if [ -x "$HELP" ]; then "$HELP"; else $KD --error "kurani-help não encontrado."; fi
+            ;;
+        about)    sysinfo ;;
+        *)        exit 0 ;;
+    esac
+done

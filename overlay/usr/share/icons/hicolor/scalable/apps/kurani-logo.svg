@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Kurani (kurani-next) - Ícone do sistema para menu e área de trabalho -->
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2f86c4"/>
+      <stop offset="100%" stop-color="#12395c"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="48" fill="url(#lg)"/>
+  <path d="M40 196 C 80 176, 120 216, 160 196 S 200 176, 216 190 L216 224 L40 224 Z" fill="#bfd9ea" fill-opacity="0.55"/>
+  <g fill="none" stroke="#f2f9ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M52 120 C 82 74, 150 74, 186 120 C 150 166, 82 166, 52 120 Z" fill="#5fb3e6" fill-opacity="0.45"/>
+    <path d="M186 120 L 218 88 L 212 120 L 218 152 Z"/>
+    <circle cx="84" cy="114" r="6" fill="#f2f9ff" stroke="none"/>
+  </g>
+</svg>

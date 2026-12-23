@@ -1,0 +1,8 @@
+# Saídas de build
+dist/
+*.iso
+*.sha256
+*.log
+
+# Estado local do agente
+.freebuff/

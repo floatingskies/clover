@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Serviços do Kurani (SysVinit)
+Name[pt_BR]=Serviços do Kurani (SysVinit)
+Comment=Gerencia serviços /etc/init.d sem systemctl.
+Comment[pt_BR]=Gerencia serviços /etc/init.d sem systemctl.
+Exec=/usr/local/bin/kurani-services
+Icon=preferences-system
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

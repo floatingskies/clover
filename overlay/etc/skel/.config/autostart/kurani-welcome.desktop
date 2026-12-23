@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Boas-vindas do Kurani
+Name[pt_BR]=Boas-vindas do Kurani
+Comment=Mostra a janela de boas-vindas no primeiro login.
+Comment[pt_BR]=Mostra a janela de boas-vindas no primeiro login.
+Exec=/usr/local/bin/kurani-welcome --once
+Icon=kurani-logo
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

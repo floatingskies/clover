@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-help
+# ---------------------------------------------------------------------------
+# Ajuda rápida e didática em PT-BR. Explica as tarefas mais comuns no Kurani
+# (Devuan Excalibur + SysVinit, sem systemd) sem precisar abrir o navegador.
+# ---------------------------------------------------------------------------
+set -u
+
+KD="kdialog"
+
+while true; do
+    TEMA=$($KD --menu "Ajuda do Kurani\nEscolha um assunto:" \
+        --title "Kurani — Ajuda rápida" \
+        --cancel-label "Fechar" \
+        internet  "Internet e Wi-Fi" \
+        apps      "Instalar programas (APT, Flatpak, Central Kurani)" \
+        update    "Atualizar o sistema e o kernel" \
+        servicos  "Serviços e init (SysVinit, sem systemd)" \
+        hardware  "Drivers, firmwares e zram" \
+        instalar  "Instalar o Kurani no disco e criar pendrive" \
+        atalhos   "Atalhos de teclado e dicas do dia a dia" \
+        3>&1 1>&2 2>&3)
+    [ $? -ne 0 ] && exit 0
+
+    case "$TEMA" in
+        internet)
+            $KD --msgbox "Internet e Wi-Fi
+────────────────────────────────────
+1. Clique no ícone de rede na bandeja (canto inferior direito).
+2. Escolha a rede Wi-Fi e digite a senha.
+3. Para rede a cabo, basta conectar o cabo: o NetworkManager pega o IP sozinho.
+
+Pelo terminal, se precisar:
+  nmcli device wifi list
+  nmcli device wifi connect \"NOME\" password \"SENHA\"
+  nmcli connection show
+  ip a
+
+O serviço de rede é /etc/init.d/network-manager (SysVinit)." --title "Ajuda — Internet"
+            ;;
+        apps)
+            $KD --msgbox "Instalar programas
+────────────────────────────────────
+• Mais fácil: abra a Central Kurani (ícone na Área de Trabalho).
+• Terminal (repositórios Debian/Devuan):
+    sudo apt update
+    sudo apt install NOME_DO_PACOTE
+    apt search palavra-chave
+• Flatpak (aplicativos universais):
+    sudo apt install flatpak
+    flatpak install flathub NOME_DO_APP
+    flatpak run NOME_DO_APP
+  O repositório Flathub já vem pré-configurado no sistema.
+• O Kurani NÃO traz snap e NÃO traz flatpaks pré-instalados.
+
+Programas já incluídos: Firefox, Dolphin (arquivos), Konsole (terminal),
+Kate (texto), Okular (PDF), Ark (zip), calculadora e utilitários KDE." --title "Ajuda — Programas"
+            ;;
+        update)
+            $KD --msgbox "Atualizar o sistema e o kernel
+────────────────────────────────────
+Sistema (Segurança e correções):
+    sudo apt update
+    sudo apt upgrade
+    sudo apt autoremove --purge
+Ou use a Central Kurani > \"Atualizar o sistema\".
+
+Kernel mais novo (Backports do Excalibur, opcional):
+    sudo apt update
+    sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
+    sudo update-grub
+
+O backports tem prioridade 100: nada dele é instalado sem você pedir (-t).
+Depois do kernel novo, reinicie o computador." --title "Ajuda — Atualizações"
+            ;;
+        servicos)
+            $KD --msgbox "Serviços e init — SysVinit (SEM systemd)
+────────────────────────────────────
+O Kurani usa SysVinit (como MX Linux e Devuan). O PID 1 é /sbin/init.
+Não existe systemctl aqui. No lugar dele:
+
+  /etc/init.d/SERVIÇO status    (ex.: /etc/init.d/sddm status)
+  sudo /etc/init.d/SERVIÇO start|stop|restart
+  sudo update-rc.d SERVIÇO defaults   (ativar no boot)
+  sudo update-rc.d SERVIÇO remove     (desativar no boot)
+  ls /etc/init.d/               (lista todos os serviços)
+
+Mais fácil: Central Kurani > \"Gerenciar serviços do sistema (SysVinit)\".
+
+Login gráfico: sddm      Rede: network-manager      Swap na RAM: zramswap
+Sessão/energia: elogind  (equivalente ao logind do systemd)" --title "Ajuda — Serviços (SysVinit)"
+            ;;
+        hardware)
+            $KD --msgbox "Drivers, firmwares e zram
+────────────────────────────────────
+• Placa NVIDIA: Central Kurani > \"Instalar drivers NVIDIA\"
+  O comando real (visível no Konsole):
+    sudo apt -t excalibur-backports install nvidia-driver
+• Wi-Fi/áudio/vídeo sem funcionar: Central Kurani > \"Instalar firmwares extras\".
+• Pouca RAM: zram já vem configurado (50% da RAM com zstd).
+    /etc/init.d/zramswap status
+    free -h
+• Ver o hardware:
+    lspci -k
+    lsusb
+• O KWin já vem sem blur e sem animações pesadas para rodar liso
+  em GPUs integradas antigas (arquivo ~/.config/kwinrc)." --title "Ajuda — Hardware"
+            ;;
+        instalar)
+            $KD --msgbox "Instalar o Kurani no disco
+────────────────────────────────────
+1. Clique no ícone \"Instalar Kurani\" na Área de Trabalho.
+2. Escolha o disco (ATENÇÃO: TODO o disco será apagado).
+3. O instalador cria: partição EFI (512 MB, FAT32) + raiz (ext4),
+   copia o sistema com rsync, configura o fstab, instala o GRUB
+   (UEFI e/ou BIOS), remove os resíduos do modo live e pede a nova senha.
+4. Boot no pendrive: grave a ISO com:
+     sudo dd if=kurani-next-1.0-amd64.iso of=/dev/sdX bs=4M status=progress
+   (troque sdX pelo pendrive certo — confira com lsblk!).
+   A ISO é híbrida: dá boot em BIOS e em UEFI." --title "Ajuda — Instalação"
+            ;;
+        atalhos)
+            $KD --msgbox "Atalhos e dicas do dia a dia
+────────────────────────────────────
+• Meta (tecla Windows) abre o menu de aplicativos (canto esquerdo).
+• Super + E: Dolphin      • Super + T: Konsole? Use o menu ou a barra inferior.
+• Barra inferior: menu à esquerda, ícones fixos, área de notificação e relógio.
+• Botão direito na Área de Trabalho > Configurar Área de Trabalho:
+  troque o papel de parede em /usr/share/backgrounds/kurani/.
+• Qualquer ação da Central Kurani pode ser apenas visualizada no Konsole
+  (\"Apenas ver o comando\") para aprender o comando Debian de verdade.
+• Ajuda com um comando no terminal:
+    man COMANDO      ou      COMANDO --help
+• Espaço livre em disco:
+    df -h" --title "Ajuda — Dicas"
+            ;;
+    esac
+done

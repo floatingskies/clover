@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Central Kurani
+Name[pt_BR]=Central Kurani
+Comment=Magic actions: NVIDIA drivers, zram, Flatpak, codecs, games and kernel.
+Comment[pt_BR]=Ações mágicas: drivers NVIDIA, zram, Flatpak, codecs, jogos e kernel.
+Exec=/usr/local/bin/central-kurani
+Icon=kurani-logo
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

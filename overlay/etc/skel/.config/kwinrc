@@ -1,0 +1,28 @@
+# Kurani (kurani-next) - KWin otimizado para baixo consumo
+# Sem blur, sem sombras pesadas, sem animações lentas.
+[Compositing]
+Enabled=true
+Backend=OpenGL
+OpenGLIsUnsafe=false
+AllowTearing=true
+LatencyPolicy=Low
+MaxFPS=60
+
+[Plugins]
+blurEnabled=false
+kwin4_effect_translucencyEnabled=false
+kwin4_effect_scaleEnabled=false
+kwin4_effect_fadingpopupsEnabled=false
+kwin4_effect_squashEnabled=false
+kwin4_effect_glideEnabled=false
+kwin4_effect_diminishEnabled=false
+magiclampEnabled=false
+wobblywindowsEnabled=false
+slideEnabled=false
+slidebackEnabled=false
+cubeslideEnabled=false
+cubeEnabled=false
+fallapartEnabled=false
+fadingpopupsEnabled=false
+windowapertureEnabled=false
+zoomEnabled=false

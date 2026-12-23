@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Ajuda do Kurani
+Name[pt_BR]=Ajuda do Kurani
+Comment=Ajuda rápida em português: internet, programas, atualizações e SysVinit.
+Comment[pt_BR]=Ajuda rápida em português: internet, programas, atualizações e SysVinit.
+Exec=/usr/local/bin/kurani-help
+Icon=help-contents
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

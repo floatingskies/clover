@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-magic-cmd
+# ---------------------------------------------------------------------------
+# Wrapper didático dos "Ícones Mágicos".
+#
+# Mostra o comando real no Konsole antes/durante a execução, para o usuário
+# aprender como o Debian funciona por baixo dos panos.
+#
+# Uso:
+#   kurani-magic-cmd "Título da ação" "comando shell"
+#   kurani-magic-cmd --dry-run "Título" "comando"   (só mostra o comando)
+# ---------------------------------------------------------------------------
+set -u
+
+DRY_RUN=0
+if [ "${1:-}" = "--dry-run" ]; then
+    DRY_RUN=1
+    shift
+fi
+
+TITLE="${1:-Central Kurani}"
+CMD="${2:-}"
+if [ -z "$CMD" ]; then
+    kdialog --error "Nenhum comando informado." 2>/dev/null || echo "Nenhum comando informado." >&2
+    exit 1
+fi
+
+# Texto explicativo: o que será ensinado na janela do terminal.
+EXPLICACAO="Comando que será executado:
+
+    $CMD
+
+Veja no Konsole: cada linha digitada é um comando Debian real.
+Pressione ENTER para fechar a janela quando terminar."
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    # Apenas exibe o comando, sem executar.
+    kdialog --msgbox "$EXPLICACAO" --title "Central Kurani - $TITLE" \
+        || printf '%s\n' "$EXPLICACAO"
+    exit 0
+fi
+
+# Pergunta ao usuário: executar vendo o terminal, só ver, ou cancelar.
+# --yesnocancel: 0 = Sim, 1 = Não, 2 = Cancelar
+kdialog --yesnocancel "$EXPLICACAO" \
+    --yes-label "Ver no terminal e executar" \
+    --no-label "Apenas ver o comando" \
+    --cancel-label "Cancelar" \
+    --title "Central Kurani - $TITLE"
+RESP=$?
+
+if [ "$RESP" -eq 2 ] || [ "$RESP" -eq 255 ]; then
+    exit 0
+fi
+
+# Script temporário executado dentro do Konsole.
+RUNNER="$(mktemp /tmp/kurani-cmd-XXXXXX.sh)"
+cat > "$RUNNER" <<EOF
+#!/usr/bin/env bash
+# Arquivo gerado pela Central Kurani (pode apagar depois).
+set -u
+echo "=============================================================="
+echo " Kurani - $TITLE"
+echo "=============================================================="
+echo
+echo "Comando didático (copie e estude):"
+echo
+echo "    $CMD"
+echo
+echo "--------------------------------------------------------------"
+EOF
+
+if [ "$RESP" -eq 0 ]; then
+    # Executa de verdade no terminal, com sudo (root).
+    cat >> "$RUNNER" <<EOF
+echo "Executando como root (sudo)..."
+echo
+sudo bash -c '$CMD'
+STATUS=\$?
+echo
+echo "--------------------------------------------------------------"
+echo "Concluído. Código de saída: \$STATUS"
+echo
+read -r -p "Pressione ENTER para fechar esta janela..." _ || true
+exit \$STATUS
+EOF
+else
+    # Apenas mostra, sem executar.
+    cat >> "$RUNNER" <<'EOF'
+echo "Modo didático: o comando NÃO foi executado."
+echo "Para executar, abra o Konsole e rode o comando acima com sudo."
+echo
+read -r -p "Pressione ENTER para fechar esta janela..." _ || true
+exit 0
+EOF
+fi
+
+chmod +x "$RUNNER"
+
+if command -v konsole >/dev/null 2>&1; then
+    # Abre o terminal visível com o comando. --hold segura a janela.
+    konsole --title "Kurani - $TITLE" --hold -e bash "$RUNNER"
+else
+    # Fallback sem Konsole (ex.: execução por SSH).
+    bash "$RUNNER"
+fi
+
+rm -f "$RUNNER"

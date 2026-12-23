@@ -1,0 +1,163 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-install
+# ---------------------------------------------------------------------------
+# Instalador gráfico simples (kdialog) para o modo Live.
+# Fluxo:
+#   1. Escolhe o disco de destino (AVISO: apaga o disco inteiro).
+#   2. Particiona: GPT + ESP (FAT32, 512MB) + raiz (ext4, resto).
+#   3. Formata e copia o sistema live com rsync (preservando atributos).
+#   4. Instala o GRUB para UEFI e/ou BIOS (se disponível).
+#   5. Ajusta /etc/fstab, remove autologin/sudoers do live, pede senha nova.
+#   6. Desmonta tudo.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+KD="kdialog"
+TARGET="/mnt/kurani-install"
+LIVE_ROOT="/run/live/rootfs/filesystem.squashfs"
+
+die() {
+    $KD --error "$1" --title "Instalar Kurani" 2>/dev/null || echo "ERRO: $1" >&2
+    cleanup
+    exit 1
+}
+
+cleanup() {
+    set +e
+    for d in "$TARGET/dev/pts" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run"; do
+        mountpoint -q "$d" && umount "$d"
+    done
+    mountpoint -q "$TARGET" && umount "$TARGET"
+}
+
+# --- Verifica root ---
+if [ "$(id -u)" -ne 0 ]; then
+    # Reexecuta com sudo (pede senha no terminal/PolicyKit).
+    exec pkexec "$0" "$@" 2>/dev/null || exec sudo "$0" "$@"
+fi
+
+trap cleanup EXIT
+
+# --- Verifica se está rodando do live ---
+if ! grep -q "boot=live" /proc/cmdline 2>/dev/null; then
+    $KD --warningyesno "Este instalador foi feito para o sistema Live.\nSe continuar, o sistema atual será copiado. Continuar?" \
+        --title "Instalar Kurani" || exit 0
+fi
+
+# --- Escolhe o disco ---
+DISKS_LIST=()
+while read -r name size model; do
+    # Ignora loop, ram, sr (CD), zram e o próprio pendrive live.
+    case "$name" in
+        loop*|ram*|sr*|zram*|fd*) continue ;;
+    esac
+    DISKS_LIST+=("$name" "$size - $model")
+done < <(lsblk -dno NAME,SIZE,MODEL 2>/dev/null | awk '{name=$1; size=$2; $1=$2=""; sub(/^  /,""); print name, size, $0}')
+
+if [ "${#DISKS_LIST[@]}" -eq 0 ]; then
+    die "Nenhum disco rígido encontrado."
+fi
+
+DISK=$($KD --menu "ATENÇÃO: escolha o disco de destino.\nTODOS os dados do disco escolhido serão APAGADOS." \
+    --title "Instalar Kurani — Disco de destino" \
+    "${DISKS_LIST[@]}" 3>&1 1>&2 2>&3) || exit 0
+
+DEV="/dev/$DISK"
+[ -b "$DEV" ] || die "Dispositivo $DEV não encontrado."
+
+$KD --warningyesno "Confirma a instalação no disco $DEV?\n\nTODOS OS DADOS SERÃO APAGADOS." \
+    --title "Instalar Kurani — Confirmação" || exit 0
+
+# --- Particionamento GPT: ESP 512MB + raiz ext4 ---
+# Detecta sufixo de partição (sda1 vs nvme0n1p1).
+case "$DISK" in
+    nvme*|mmcblk*|loop*) PART_PREFIX="${DEV}p" ;;
+    *)                   PART_PREFIX="${DEV}" ;;
+esac
+ESP="${PART_PREFIX}1"
+ROOT="${PART_PREFIX}2"
+
+$KD --passivepopup "Particionando $DEV..." 3 --title "Instalar Kurani" || true
+
+parted -s "$DEV" mklabel gpt
+parted -s "$DEV" mkpart ESP fat32 1MiB 513MiB
+parted -s "$DEV" set 1 esp on
+parted -s "$DEV" mkpart root ext4 513MiB 100%
+partprobe "$DEV" 2>/dev/null || true
+sleep 2
+
+mkfs.vfat -F32 -n KURANI_ESP "$ESP" >/dev/null
+mkfs.ext4 -F -L KURANI_ROOT "$ROOT" >/dev/null
+
+# --- Monta destino ---
+mkdir -p "$TARGET"
+mount "$ROOT" "$TARGET"
+mkdir -p "$TARGET/boot/efi"
+mount "$ESP" "$TARGET/boot/efi"
+
+# --- Copia o sistema live com rsync ---
+$KD --passivepopup "Copiando o sistema (pode demorar)..." 5 --title "Instalar Kurani" || true
+rsync -aAXH --info=progress2 \
+    --exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* \
+    --exclude=/tmp/* --exclude=/mnt/* --exclude=/media/* \
+    --exclude=/lost+found --exclude=/boot/efi/* \
+    / "$TARGET/" || die "Falha ao copiar o sistema com rsync."
+
+# --- fstab ---
+ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
+ESP_UUID=$(blkid -s UUID -o value "$ESP")
+cat > "$TARGET/etc/fstab" <<EOF
+# /etc/fstab gerado pelo kurani-install
+UUID=$ROOT_UUID  /          ext4  errors=remount-ro  0 1
+UUID=$ESP_UUID   /boot/efi  vfat  umask=0077         0 1
+EOF
+
+# --- Remove resíduos do modo live ---
+rm -f "$TARGET/etc/sudoers.d/kurani-live"
+rm -f "$TARGET/etc/sddm.conf.d/10-kurani.conf"
+rm -f "$TARGET/etc/live/config.conf.d/10-kurani.conf"
+rm -f "$TARGET/etc/skel/.config/autostart/kurani-welcome.desktop"
+rm -f "$TARGET/home/kurani/.config/kurani-welcome.done"
+# SysVinit: o serviço live-config não deve rodar no sistema instalado.
+rm -f "$TARGET/etc/init.d/live-config" 2>/dev/null || true
+
+# --- Novo nome de máquina e senha ---
+HOSTNAME_NEW=$($KD --inputbox "Nome da máquina (hostname):" "kurani" --title "Instalar Kurani" 3>&1 1>&2 2>&3) || HOSTNAME_NEW="kurani"
+[ -n "$HOSTNAME_NEW" ] && echo "$HOSTNAME_NEW" > "$TARGET/etc/hostname"
+
+$KD --msgbox "Agora defina a senha do usuário kurani." --title "Instalar Kurani" || true
+chroot "$TARGET" passwd kurani || true
+
+# --- Chroot: monta sistemas virtuais e instala GRUB ---
+mount --bind /dev  "$TARGET/dev"
+mount --bind /dev/pts "$TARGET/dev/pts"
+mount -t proc proc "$TARGET/proc"
+mount -t sysfs sys "$TARGET/sys"
+mount --bind /run "$TARGET/run"
+cp /etc/resolv.conf "$TARGET/etc/resolv.conf" 2>/dev/null || true
+
+# Atualiza initramfs para o sistema instalado (sem live-boot).
+chroot "$TARGET" update-initramfs -u -k all || true
+# Rede e login gráfico habilitados no boot (SysVinit).
+chroot "$TARGET" update-rc.d network-manager defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d sddm defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d zramswap defaults 2>/dev/null || true
+
+# GRUB UEFI (se o firmware/cartão EFI existir).
+if [ -d /sys/firmware/efi ] && [ -d "$TARGET/usr/lib/grub/x86_64-efi" ]; then
+    chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+        --bootloader-id=Kurani --recheck || echo "Aviso: falha no grub-install UEFI" >> /tmp/kurani-install.log
+fi
+
+# GRUB BIOS (sempre que os módulos i386-pc existirem).
+if [ -d "$TARGET/usr/lib/grub/i386-pc" ]; then
+    chroot "$TARGET" grub-install --target=i386-pc --recheck "$DEV" || echo "Aviso: falha no grub-install BIOS" >> /tmp/kurani-install.log
+fi
+
+chroot "$TARGET" update-grub || true
+
+# --- Finaliza ---
+sync
+$KD --msgbox "Instalação concluída com sucesso!\n\nRemova o pendrive e reinicie o computador." \
+    --title "Instalar Kurani" || true
+exit 0
