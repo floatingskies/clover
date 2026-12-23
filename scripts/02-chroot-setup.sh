@@ -165,10 +165,10 @@ rm -rf "$CHROOT_DIR"/var/cache/apt/* \
 
 # Documentação: remove tudo, mantém apenas copyright dos pacotes.
 if [ -d "$CHROOT_DIR/usr/share/doc" ]; then
-    find "$CHROOT_DIR/usr/share/doc" -mindepth 1 -maxdepth 1 -type d -exec sh -c '
-        for d do
-            find "$d" -mindepth 1 -maxdepth 1 ! -name copyright -exec rm -rf {} +
-        done' _ {} +
+    # Mantém apenas o arquivo copyright de cada pacote (sem {} aninhado no find).
+    while IFS= read -r docdir; do
+        find "$docdir" -mindepth 1 -maxdepth 1 ! -name copyright -exec rm -rf {} +
+    done < <(find "$CHROOT_DIR/usr/share/doc" -mindepth 1 -maxdepth 1 -type d)
 fi
 
 # Man pages e info.

@@ -320,6 +320,12 @@ for asset in \
     usr/share/icons/hicolor/512x512/apps/kurani-logo.png; do
     [ -s "packaging/kurani-base-config/$asset" ] && ok "asset visual: $asset" || fail "asset visual ausente: $asset"
 done
+WP_COUNT=$(find packaging/kurani-base-config/usr/share/backgrounds/kurani -maxdepth 1 -name 'kurani-*.jpg' | wc -l)
+if [ "$WP_COUNT" -ge 20 ]; then
+    ok "wallpapers da distro presentes ($WP_COUNT imagens)"
+else
+    fail "poucos wallpapers em backgrounds/kurani ($WP_COUNT; esperado >= 20)"
+fi
 if grep -q 'Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg' packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc; then
     ok "wallpaper padrão configurado (kurani-montanhas.jpg)"
 else

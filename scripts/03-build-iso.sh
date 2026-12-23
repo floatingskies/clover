@@ -66,10 +66,10 @@ rm -rf "$CHROOT_DIR"/var/cache/apt/* \
        "$CHROOT_DIR"/var/log/* 2>/dev/null || true
 # Docs: mantém apenas copyright.
 if [ -d "$CHROOT_DIR/usr/share/doc" ]; then
-    find "$CHROOT_DIR/usr/share/doc" -mindepth 1 -maxdepth 1 -type d -exec sh -c '
-        for d do
-            find "$d" -mindepth 1 -maxdepth 1 ! -name copyright -exec rm -rf {} +
-        done' _ {} +
+    # Mantém apenas o arquivo copyright de cada pacote (sem {} aninhado no find).
+    while IFS= read -r docdir; do
+        find "$docdir" -mindepth 1 -maxdepth 1 ! -name copyright -exec rm -rf {} +
+    done < <(find "$CHROOT_DIR/usr/share/doc" -mindepth 1 -maxdepth 1 -type d)
 fi
 # Locales de mensagens: só pt_BR, en_US, en/pt e C.
 if [ -d "$CHROOT_DIR/usr/share/locale" ]; then

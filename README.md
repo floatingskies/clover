@@ -238,9 +238,16 @@ espaço em disco, assinaturas/APT (`apt-get check`, sem `trusted=yes`, chaveiros
 
 ## Visual e identidade visual
 
-- Wallpapers em `/usr/share/backgrounds/kurani/` (pacote `kurani-base-config`):
+- Wallpapers em `/usr/share/backgrounds/kurani/` (pacote `kurani-base-config`), todos em 1920x1080 ou no tamanho original:
   - `kurani-montanhas.jpg` — **padrão** do Plasma (em `plasma-org.kde.plasma.desktop-appletsrc`)
-  - `kurani-lago-e-floresta.jpg`, `kurani-amazonia.jpg`, `kurani-praia.jpg` — extras
+  - `kurani-lago-e-floresta.jpg`, `kurani-amazonia.jpg`, `kurani-praia.jpg` — artes da distro
+  - 19 papéis de parede extras do Unsplash, normalizados em 1920x1080 JPEG (qualidade 86):
+    `kurani-alfian-dimas.jpg`, `kurani-anagha-varrier.jpg`, `kurani-aniket-deole.jpg`, `kurani-bahador-LE.jpg`,
+    `kurani-brice-cooper.jpg`, `kurani-christian-costa.jpg`, `kurani-danilo-batista.jpg`, `kurani-diego-allen.jpg`,
+    `kurani-eduardo-bresciani.jpg`, `kurani-eduardo-bresciani-2.jpg`, `kurani-fernando-dantas.jpg`, `kurani-renting-c.jpg`,
+    `kurani-ricardo-frantz.jpg`, `kurani-roberto-huczek.jpg`, `kurani-rohit-tandon.jpg`, `kurani-rohit-tandon-2.jpg`,
+    `kurani-spencer-demera.jpg`, `kurani-victor-rutka.jpg`, `kurani-yang-song.jpg`
+    (créditos aos fotógrafos no nome do arquivo; imagens do Unsplash sob a Unsplash License)
   - `kurani-wordmark.png` — assinatura "Kurani" em alta resolução
 - Logos:
   - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani
