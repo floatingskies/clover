@@ -62,9 +62,11 @@ RESULT="timeout"
 while [ "$ELAPSED" -lt "$TIMEOUT" ]; do
     sleep 3
     ELAPSED=$((ELAPSED + 3))
-    if grep -q 'KURANI_FAIL' "$SERIAL" 2>/dev/null; then RESULT="fail-marker"; break; fi
-    if grep -qi 'Kernel panic' "$SERIAL" 2>/dev/null; then RESULT="panic"; break; fi
-    if grep -q 'KURANI_BOOT_OK' "$SERIAL" 2>/dev/null; then RESULT="ok"; break; fi
+    # O console serial pode conter bytes NUL/CR: use -a (texto) para não
+    # tratar o log como binário ("binary file matches").
+    if grep -aq 'KURANI_FAIL' "$SERIAL" 2>/dev/null; then RESULT="fail-marker"; break; fi
+    if grep -aqi 'Kernel panic' "$SERIAL" 2>/dev/null; then RESULT="panic"; break; fi
+    if grep -aq 'KURANI_BOOT_OK' "$SERIAL" 2>/dev/null; then RESULT="ok"; break; fi
     if ! kill -0 "$QPID" 2>/dev/null; then RESULT="exited"; break; fi
 done
 
@@ -74,12 +76,12 @@ QPID=""
 
 log "Resultado: $RESULT após ${ELAPSED}s"
 echo "----- serial (últimas 40 linhas) -----"
-tail -40 "$SERIAL" 2>/dev/null || true
+tail -40 "$SERIAL" 2>/dev/null | tr -d '\000' || true
 echo "--------------------------------------"
 
 case "$RESULT" in
     ok)
-        MARKER="$(grep 'KURANI_BOOT_OK' "$SERIAL" | tail -1)"
+        MARKER="$(grep -a 'KURANI_BOOT_OK' "$SERIAL" | tr -d '\000\r' | tail -1)"
         echo "$MARKER"
         if echo "$MARKER" | grep -q 'init=init'; then
             log "OK: userspace SysVinit subiu (PID 1 = init) e o marcador de boot foi gravado."
