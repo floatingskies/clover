@@ -1,0 +1,12 @@
+Package: kurani-archive-keyring
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: gnupg
+Section: misc
+Priority: optional
+Description: GnuPG keyring for the official Kurani APT repository
+ Installs /usr/share/keyrings/kurani-archive-keyring.gpg, used with signed-by
+ by the kurani-repo APT source. The matching private key never leaves the
+ GitHub Actions secret store.

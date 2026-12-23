@@ -49,6 +49,7 @@ for pkgdir in "$REPO_ROOT"/packaging/*/; do
     done
     [ -d "$stage/usr/local/bin" ] && find "$stage/usr/local/bin" -type f -exec chmod 0755 {} +
     [ -d "$stage/etc/init.d" ] && find "$stage/etc/init.d" -type f -exec chmod 0755 {} +
+    [ -d "$stage/usr/lib/kurani" ] && find "$stage/usr/lib/kurani" -type f -exec chmod 0755 {} +
     [ -f "$stage/etc/sudoers.d/kurani-live" ] && chmod 0440 "$stage/etc/sudoers.d/kurani-live"
     # Atalhos na Área de Trabalho precisam ser executáveis para o Plasma confiar neles.
     [ -d "$stage/etc/skel/Desktop" ] && find "$stage/etc/skel/Desktop" -name '*.desktop' -exec chmod 0755 {} +

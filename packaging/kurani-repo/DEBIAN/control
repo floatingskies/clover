@@ -1,0 +1,12 @@
+Package: kurani-repo
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: kurani-archive-keyring, apt
+Section: admin
+Priority: optional
+Description: Official Kurani APT repository (GitHub Pages)
+ Adds /etc/apt/sources.list.d/kurani.list pointing to the signed Kurani
+ repository on GitHub Pages and pins its origin above the base archives,
+ so local and rebuilt packages are installed as updates.

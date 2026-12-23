@@ -178,11 +178,12 @@ EOF
 # --- Empacota ISO híbrida BIOS+UEFI ---
 log "Empacotando ISO híbrida (BIOS+UEFI) com grub-mkrescue..."
 rm -f "$ISO_PATH"
+# O grub-mkrescue já habilita Rock Ridge/Joliet; passar -rock aqui quebra
+# ("-joliet: unknown mode '-rock'"). Só ajustamos volume e nível ISO9660.
 grub-mkrescue \
     -o "$ISO_PATH" \
     "$ISO_DIR" \
-    -- -volid "KURANI_NEXT" -joliet -rock \
-    -compliance "iso_9660_level=3"
+    -- -volid "KURANI_NEXT" -compliance "iso_9660_level=3"
 
 # --- Checksums de todos os artefatos ---
 log "Gerando SHA256SUMS..."

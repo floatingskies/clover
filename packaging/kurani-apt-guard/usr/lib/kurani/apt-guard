@@ -1,0 +1,63 @@
+#!/bin/sh
+# Kurani (kurani-next) - apt-guard
+# ---------------------------------------------------------------------------
+# Hook DPkg::Pre-Install-Pkgs. O apt envia uma linha por pacote:
+#   <pacote> <versao> <arquitetura> <acao>
+# (a acao pode ser install, upgrade, remove, purge...).
+# Bloqueia o que quebra a base Devuan/SysVinit e o que traz snap/systemd.
+# ---------------------------------------------------------------------------
+set -u
+
+if [ "${KURANI_ALLOW_BREAK:-0}" = "1" ]; then
+    exit 0
+fi
+
+BLOCK_INSTALL="systemd systemd-sysv systemd-resolved libpam-systemd snapd kde-full"
+PROTECTED="sysvinit-core initscripts sysv-rc eudev elogind libpam-elogind live-config-sysvinit kurani-base-config kurani-magic kurani-archive-keyring"
+
+PROBLEM=""
+
+while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    # shellcheck disable=SC2086
+    set -- $line
+    pkg="${1%%:*}"
+    [ -z "$pkg" ] && continue
+
+    action=""
+    for w in "$@"; do
+        case "$w" in
+            install|upgrade|remove|purge|deinstall) action="$w" ;;
+        esac
+    done
+    [ -z "$action" ] && continue
+
+    case " $BLOCK_INSTALL " in
+        *" $pkg "*)
+            case "$action" in
+                install|upgrade)
+                    PROBLEM="${PROBLEM}Não instale '$pkg': o Kurani é SysVinit (sem systemd/snap).\n"
+                    ;;
+            esac
+            ;;
+    esac
+
+    case " $PROTECTED " in
+        *" $pkg "*)
+            case "$action" in
+                remove|purge|deinstall)
+                    PROBLEM="${PROBLEM}Não remova '$pkg': ele é parte essencial da base do Kurani.\n"
+                    ;;
+            esac
+            ;;
+    esac
+done
+
+if [ -n "$PROBLEM" ]; then
+    printf '\n[kurani-apt-guard] Operação bloqueada para evitar quebras:\n' >&2
+    printf '%b' "$PROBLEM" >&2
+    printf 'Se você tem certeza, rode de novo com: sudo KURANI_ALLOW_BREAK=1 apt ...\n\n' >&2
+    exit 1
+fi
+
+exit 0

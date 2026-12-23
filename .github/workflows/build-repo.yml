@@ -1,0 +1,129 @@
+name: Build Kurani APT Repository
+
+# Constrói e publica o repositório APT do Kurani (mini-PPA) no GitHub Pages:
+#   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
+#   2. upstream - recompila pacotes upstream com patches (+kurani1)
+#   3. publish  - indexa tudo, assina com a chave do secret KURANI_GPG_PRIVATE_KEY
+#                 e publica na branch gh-pages (https://floatingskies.github.io/kurani-next/)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "packaging/**"
+      - "repo/**"
+      - "upstream/**"
+      - "config/**"
+      - "scripts/make-local-pkgs.sh"
+      - "scripts/build-repo.sh"
+      - "scripts/rebuild-upstream.sh"
+      - "scripts/verify-repo.sh"
+      - ".github/workflows/build-repo.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kurani-apt-repo
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify repo (lint, packaging, policies)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ferramentas de validação
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck python3-yaml dpkg-dev
+      - name: verify-repo.sh
+        run: bash scripts/verify-repo.sh --no-iso
+
+  upstream:
+    name: Rebuild upstream packages (+kuraniN)
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar ferramentas de compilação
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential dpkg-dev devscripts fakeroot patch quilt \
+            ca-certificates zstd xz-utils
+      - name: Recompilar pacotes de upstream/rebuild.conf
+        run: |
+          mkdir -p upstream-pool
+          while IFS='|' read -r pkg _patchdir _desc; do
+            case "$pkg" in ''|\#*) continue ;; esac
+            echo "=== Rebuilding upstream package: $pkg"
+            sudo env KURANI_UPSTREAM_WORK="$RUNNER_TEMP/kurani-upstream" \
+              bash scripts/rebuild-upstream.sh "$pkg" "$GITHUB_WORKSPACE/upstream-pool"
+          done < upstream/rebuild.conf
+          echo "--- .deb gerados ---"
+          ls -lh upstream-pool
+      - name: Salvar .deb recompilados
+        uses: actions/upload-artifact@v4
+        with:
+          name: upstream-debs
+          path: upstream-pool/*.deb
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish signed APT repository (GitHub Pages)
+    needs: upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar ferramentas do repositório
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            apt-utils gnupg gpgv dpkg-dev gzip bzip2 ca-certificates
+
+      - name: Baixar .deb recompilados
+        uses: actions/download-artifact@v4
+        with:
+          name: upstream-debs
+          path: upstream-pool
+
+      - name: Importar chave de assinatura (secret KURANI_GPG_PRIVATE_KEY)
+        env:
+          KURANI_GPG_PRIVATE_KEY: ${{ secrets.KURANI_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$KURANI_GPG_PRIVATE_KEY" ]; then
+            echo "::error::Secret KURANI_GPG_PRIVATE_KEY ausente. Configure a chave privada do repositório."
+            exit 1
+          fi
+          mkdir -p "$HOME/.gnupg" && chmod 700 "$HOME/.gnupg"
+          printf '%s' "$KURANI_GPG_PRIVATE_KEY" | gpg --batch --import
+          KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/{print $10; exit}')"
+          [ -n "$KEYID" ] || { echo "::error::Falha ao importar a chave de assinatura."; exit 1; }
+          echo "KEYID=$KEYID" >> "$GITHUB_ENV"
+
+      - name: Construir e assinar o repositório
+        run: |
+          bash scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"
+
+      - name: Verificar repositório gerado
+        run: bash scripts/verify-repo.sh --no-iso --repo public
+
+      - name: Publicar no GitHub Pages (branch gh-pages)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          publish_branch: gh-pages
+          user_name: "github-actions[bot]"
+          user_email: "41898282+github-actions[bot]@users.noreply.github.com"
+          commit_message: "Publica repositório APT do Kurani (${{ github.sha }})"
+          force_orphan: true
+          enable_jekyll: false

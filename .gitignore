@@ -6,3 +6,8 @@ dist/
 
 # Estado local do agente
 .freebuff/
+
+# Saídas do repositório APT
+repo-out/
+public/
+upstream-pool/

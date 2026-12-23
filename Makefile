@@ -8,7 +8,7 @@ MAX_ISO_MB  ?= 2050
 ISO_NAME    ?= kurani-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
-.PHONY: all build clean check-size verify shellcheck smoke-iso help
+.PHONY: all build clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
 
 all: build
 
@@ -48,6 +48,15 @@ check-size:
 smoke-iso:
 	bash scripts/smoke-iso.sh "$(ISO_FILE)"
 
+## repo: gera o repositório APT (mini-PPA) local em repo-out/ (opcional: GPG_KEY=...)
+repo: verify
+	bash scripts/build-repo.sh --out repo-out $(if $(GPG_KEY),--gpg-key $(GPG_KEY),)
+
+## upstream-rebuild: recompila um pacote upstream com patches (ex.: make upstream-rebuild PKG=nano)
+upstream-rebuild:
+	@if [ -z "$(PKG)" ]; then echo "uso: make upstream-rebuild PKG=<pacote>"; exit 1; fi
+	sudo bash scripts/rebuild-upstream.sh "$(PKG)" "$(CURDIR)/upstream-pool"
+
 ## clean: desmonta o chroot e remove temporários, ISO e artefatos
 clean:
 	@if [ "$$(id -u)" -eq 0 ]; then \
@@ -59,6 +68,7 @@ clean:
 		sudo bash -c 'for d in $(WORK_DIR)/chroot/dev/pts $(WORK_DIR)/chroot/dev $(WORK_DIR)/chroot/proc $(WORK_DIR)/chroot/sys $(WORK_DIR)/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $(WORK_DIR)'; \
 	fi
 	rm -rf $(DIST_DIR)/*.iso $(DIST_DIR)/SHA256SUMS $(DIST_DIR)/packages.manifest $(DIST_DIR)/backports.policy
+	rm -rf repo-out public upstream-pool
 	@echo "[kurani] Limpeza concluída."
 
 ## help: mostra os alvos disponíveis

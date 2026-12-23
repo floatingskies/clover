@@ -22,7 +22,9 @@ O backports usado é o `excalibur-backports`, o equivalente Devuan do `trixie-ba
 
 ```text
 .
-├── .github/workflows/build-iso.yml     # CI: verify, build da ISO, smoke em QEMU, release
+├── .github/workflows/
+│   ├── build-iso.yml                   # CI: verify, build da ISO, smoke em QEMU, release
+│   └── build-repo.yml                  # CI: verify, rebuild upstream, publica APT assinado no Pages
 ├── config/
 │   ├── packages.list                   # Lista enxuta de pacotes APT (sem systemd/snap/PIM)
 │   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
@@ -45,18 +47,29 @@ O backports usado é o `excalibur-backports`, o equivalente Devuan do `trixie-ba
 │   │       ├── backgrounds/kurani/               # wallpapers (montanhas, lago, amazônia, praia) + wordmark
 │   │       ├── pixmaps/                          # kurani-logo, kurani-tux, wordmark, distributor-logo
 │   │       └── icons/hicolor/{256x256,512x512}/apps/  # kurani-logo.png, kurani-tux.png
-│   └── kurani-magic/
-│       ├── DEBIAN/control
-│       ├── usr/local/bin/{central-kurani,kurani-magic-cmd,kurani-services,kurani-doctor,kurani-help,kurani-welcome,kurani-install}
-│       └── usr/share/applications/*.desktop      # atalhos no menu
+│   ├── kurani-magic/
+│   │   ├── DEBIAN/control
+│   │   ├── usr/local/bin/{central-kurani,kurani-magic-cmd,kurani-services,kurani-doctor,kurani-help,kurani-welcome,kurani-install}
+│   │   └── usr/share/applications/*.desktop      # atalhos no menu
+│   ├── kurani-archive-keyring/         # chave pública do repositório APT
+│   ├── kurani-repo/                    # fonte APT assinada + pinning 600 do repositório
+│   └── kurani-apt-guard/               # hook APT: bloqueia systemd/snap e remoção da base
+├── repo/
+│   ├── kurani-archive-keyring.gpg      # chave pública (a privada fica no secret do GitHub)
+│   └── kurani.list                     # linha APT para usuários
+├── upstream/
+│   ├── rebuild.conf                    # pacotes upstream recompilados (pacote|patches|descrição)
+│   └── patches/nano/kurani-usability.patch  # exemplo real: nano com padrões amigáveis
 ├── scripts/
 │   ├── 01-debootstrap.sh               # baixa debootstrap Devuan, minbase, fontes APT
 │   ├── 02-chroot-setup.sh              # pacotes APT, .deb locais via dpkg, locales, update-rc.d, limpeza
 │   ├── 03-build-iso.sh                 # limpeza final, SquashFS zstd, manifest, policy, ISO híbrida, SHA256SUMS
 │   ├── make-local-pkgs.sh              # constrói os .deb locais a partir de packaging/
 │   ├── build.sh                        # orquestrador (root, trap de umount seguro)
-│   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run e smoke da ISO
-│   └── smoke-iso.sh                    # boot da ISO em QEMU até o marcador SysVinit
+│   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
+│   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador SysVinit
+│   ├── build-repo.sh                   # monta/assina o repositório APT (mini-PPA)
+│   └── rebuild-upstream.sh             # recompila upstream com patches (+kuraniN)
 ├── Makefile                            # build, verify, check-size, smoke-iso, clean, help
 └── README.md
 ```
@@ -236,6 +249,53 @@ espaço em disco, assinaturas/APT (`apt-get check`, sem `trusted=yes`, chaveiros
 
 ---
 
+## Repositório APT no GitHub (mini-PPA)
+
+Um "quase Fedora do Debian/Devuan": o Kurani acompanha o upstream (Devuan Excalibur = Trixie) e publica por cima um repositório próprio, assinado, no GitHub Pages:
+
+- URL: `https://floatingskies.github.io/kurani-next/debian` (suíte `excalibur`, componente `main`, `amd64`)
+- Publicação automática na branch `gh-pages` pelo workflow `.github/workflows/build-repo.yml`.
+- Pacotes locais publicados: `kurani-base-config`, `kurani-magic`, `kurani-archive-keyring`, `kurani-repo`, `kurani-apt-guard`.
+- Rebuilds de upstream: cada linha de `upstream/rebuild.conf` gera um pacote `<versão>+kurani1` com patches de `upstream/patches/<pacote>/` (exemplo real: `nano`, com números de linha, mouse, autoindentação, softwrap e barra de status por padrão).
+- Assinatura: `Release` + `InRelease` + `Release.gpg` com a chave `Kurani Archive Signing Key` (fingerprint público em `repo/kurani-archive-keyring.gpg`; a chave privada fica no secret `KURANI_GPG_PRIVATE_KEY` do GitHub Actions).
+- `kurani-archive-keyring` instala `/usr/share/keyrings/kurani-archive-keyring.gpg`; `kurani-repo` instala `/etc/apt/sources.list.d/kurani.list` com `signed-by` e o pin de origem 600 (`/etc/apt/preferences.d/99-kurani-repo`).
+
+### Como instalar o repositório no sistema
+
+```bash
+# chave pública
+sudo wget -O /usr/share/keyrings/kurani-archive-keyring.gpg \
+  https://floatingskies.github.io/kurani-next/kurani-archive-keyring.gpg
+# fonte APT
+sudo wget -O /etc/apt/sources.list.d/kurani.list \
+  https://floatingskies.github.io/kurani-next/kurani.list
+sudo apt update
+sudo apt install kurani-repo kurani-apt-guard   # opcional: pacotes do Kurani
+```
+
+### Evitar quebras e melhorar usabilidade (além do upstream)
+
+- **kurani-apt-guard**: hook `DPkg::Pre-Install-Pkgs` que bloqueia instalar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd` ou `kde-full`, e bloquear remover `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `kurani-base-config`, `kurani-magic` ou `kurani-archive-keyring`. Override consciente: `sudo KURANI_ALLOW_BREAK=1 apt ...`.
+- **kurani-repo**: pinning de origem 600 — pacotes do Kurani e rebuilds `+kuraniN` entram como atualização sem misturar com `testing`/`sid`; o backports continua em prioridade 100 (opt-in).
+- **Rebuilds upstream controlados**: `scripts/rebuild-upstream.sh <pacote>` usa `deb-src` temporário (Excalibur/updates/security), instala `build-dep`, baixa fonte, aplica patches, adiciona `+kurani1` no changelog e compila só binários (`nocheck`).
+
+### Rodando localmente
+
+```bash
+make repo                              # gera repo-out/ (sem assinatura, para teste)
+make repo GPG_KEY=<KEYID>              # assinado (chave secreta já importada no gpg)
+make upstream-rebuild PKG=nano         # gera upstream-pool/nano_*+kurani1_amd64.deb
+bash scripts/verify-repo.sh --no-iso --repo repo-out
+```
+
+### Workflow `.github/workflows/build-repo.yml`
+
+1. **verify**: lint, empacotamento e políticas (`verify-repo.sh --no-iso`).
+2. **upstream**: instala ferramentas de compilação e recompila cada entrada de `upstream/rebuild.conf`; salva os `.deb` como artefato `upstream-debs`.
+3. **publish**: importa `KURANI_GPG_PRIVATE_KEY`, roda `build-repo.sh --pool-extra upstream-pool --gpg-key`, valida com `verify-repo.sh --repo public` e publica no GitHub Pages (branch `gh-pages`).
+
+> Para adicionar outro pacote upstream: crie `upstream/patches/<pacote>/`, adicione a linha `<pacote>|upstream/patches/<pacote>|descrição` em `upstream/rebuild.conf` e faça push. O CI compila e publica como `+kurani1`.
+
 ## Visual e identidade visual
 
 - Wallpapers em `/usr/share/backgrounds/kurani/` (pacote `kurani-base-config`), todos em 1920x1080 ou no tamanho original:
@@ -282,7 +342,7 @@ Extrai kernel e initrd da ISO e boota com `console=ttyS0`; espera o serviço Sys
 
 ## CI/CD (GitHub Actions)
 
-Arquivo: `.github/workflows/build-iso.yml` — jobs:
+Além do workflow do repositório APT citado acima, o arquivo `.github/workflows/build-iso.yml` cuida da ISO — jobs:
 
 1. **verify** (`ubuntu-24.04`): instala `shellcheck`, `python3-yaml`, `dpkg-dev` e roda `scripts/verify-repo.sh --no-iso`.
 2. **build-iso** (depende de `verify`): instala dependências do host, executa `scripts/build.sh`, confere tamanho (`make check-size MAX_ISO_MB=2050`), roda `verify-repo.sh --iso dist/kurani-amd64.iso`, publica os artefatos `kurani-amd64.iso`, `SHA256SUMS`, `packages.manifest`, `backports.policy` e os logs; em tags `v*` cria a GitHub Release.

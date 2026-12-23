@@ -10,9 +10,11 @@
 #   4. Dry-run das ferramentas da Central Kurani e do kurani-doctor
 #   5. Smoke test estrutural da ISO (quando existir): BIOS+UEFI, kernel,
 #      initrd, squashfs, manifest, policy e SHA256SUMS
+#   6. Repositório APT (--repo DIR): Release/InRelease assinado, Packages e
+#      pacotes obrigatórios (inclui rebuild upstream +kuraniN)
 #
 # Uso:
-#   scripts/verify-repo.sh [--iso CAMINHO_DA_ISO] [--no-iso]
+#   scripts/verify-repo.sh [--iso CAMINHO_DA_ISO] [--no-iso] [--repo DIR]
 # ---------------------------------------------------------------------------
 set -uo pipefail
 
@@ -22,10 +24,12 @@ cd "$REPO_ROOT"
 
 ISO_PATH=""
 CHECK_ISO=1
+REPO_DIR=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --iso) ISO_PATH="${2:?--iso precisa de um caminho}"; shift 2 ;;
         --no-iso) CHECK_ISO=0; shift ;;
+        --repo) REPO_DIR="${2:?--repo precisa de um caminho}"; shift 2 ;;
         -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
         *) echo "Argumento desconhecido: $1" >&2; exit 2 ;;
     esac
@@ -436,6 +440,39 @@ else
     for arte in packages.manifest backports.policy; do
         [ -s "$(dirname "$ISO_PATH")/$arte" ] && ok "artefato presente: $arte" || fail "artefato ausente: $arte"
     done
+fi
+
+# ===========================================================================
+if [ -n "$REPO_DIR" ]; then
+    sec "6. Repositório APT (mini-PPA)"
+    RDIST="$REPO_DIR/debian/dists/excalibur"
+    RPACK="$RDIST/main/binary-amd64/Packages"
+    for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
+             "$REPO_DIR/kurani-archive-keyring.gpg" "$REPO_DIR/kurani.list" "$REPO_DIR/index.html"; do
+        [ -s "$f" ] && ok "repositório: $(basename "$f")" || fail "repositório sem $f"
+    done
+    if [ -s "$RDIST/InRelease" ]; then
+        if command -v gpgv >/dev/null 2>&1 && gpgv --keyring "$REPO_ROOT/repo/kurani-archive-keyring.gpg" "$RDIST/InRelease" >/dev/null 2>&1; then
+            ok "repositório: InRelease assinado e verificável pela chave do Kurani"
+        else
+            fail "repositório: assinatura InRelease inválida ou gpgv ausente"
+        fi
+    fi
+    if [ -s "$RPACK" ]; then
+        for need in kurani-base-config kurani-magic kurani-archive-keyring kurani-repo kurani-apt-guard; do
+            grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
+        done
+        if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then
+            ok "repositório contém rebuild upstream (+kuraniN)"
+        else
+            fail "repositório sem nenhum pacote +kuraniN (upstream rebuild)"
+        fi
+        if grep -qE 'Filename: .*\.\./.*\.deb' "$RPACK"; then
+            fail "repositório: Filename com caminho suspeito"
+        else
+            ok "repositório: caminhos de .deb normais"
+        fi
+    fi
 fi
 
 # ===========================================================================
