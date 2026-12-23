@@ -51,25 +51,32 @@ DEVUAN_KEYRING="$REPO_ROOT/config/devuan-archive-keyring.gpg"
 
 WORK="$WORK_ROOT/$PKG"
 rm -rf "$WORK"
-mkdir -p "$WORK" "$WORK/lists/partial" "$OUT_DIR"
+mkdir -p "$WORK" "$WORK/lists/partial" "$WORK/parts" "$OUT_DIR"
 cd "$WORK"
 
-# --- 1. Lista deb-src temporária (não mexe no sources.list do sistema) ---
-SRC_LIST="$WORK/sources-src.list"
+# --- 1. Fontes temporárias (não mexe no sources.list do sistema) ---
+# O build-dep precisa dos índices binários do host (para resolver as
+# dependências) E dos índices de fonte do Devuan (para escolher a versão do
+# pacote). Montamos um sourceparts privado com links para as fontes do host
+# mais um .list com as linhas deb-src do Excalibur, usando listas próprias.
+for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
+    [ -f "$f" ] && ln -sf "$f" "$WORK/parts/$(basename "$f")"
+done
+SRC_LIST="$WORK/parts/kurani-deb-src.list"
 cat > "$SRC_LIST" <<EOF
 deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE main contrib non-free non-free-firmware
 deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-updates main contrib non-free non-free-firmware
 deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-security main contrib non-free non-free-firmware
 EOF
 APT_OPTS=(
-    -o "Dir::Etc::sourcelist=$SRC_LIST"
-    -o "Dir::Etc::sourceparts=-"
+    -o "Dir::Etc::sourcelist=/dev/null"
+    -o "Dir::Etc::sourceparts=$WORK/parts"
     -o "Dir::State::lists=$WORK/lists"
     -o "APT::Get::List-Cleanup=0"
     -o "APT::Sandbox::User=root"
 )
 
-log "Atualizando índices de fontes (deb-src)..."
+log "Atualizando índices de fontes (host + deb-src Devuan)..."
 apt-get "${APT_OPTS[@]}" update >/dev/null
 
 log "Instalando dependências de compilação de $PKG..."

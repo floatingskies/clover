@@ -81,8 +81,8 @@ sudo env KURANI_SKIP_BUILD=1 bash scripts/rebuild-upstream.sh nano upstream-pool
 
 O script `scripts/rebuild-upstream.sh`:
 
-1. cria uma lista `deb-src` temporária (Excalibur, updates e security) com `signed-by` da chave Devuan versionada em `config/devuan-archive-keyring.gpg`;
-2. roda `apt-get update` em diretório de listas próprio (`$KURANI_WORK/upstream/<pkg>/lists`);
+1. monta um `sourceparts` privado com as fontes binárias do host (para resolver dependências) e uma lista temporária `deb-src` do Excalibur, updates e security com `signed-by` da chave Devuan versionada em `config/devuan-archive-keyring.gpg`;
+2. roda `apt-get update` em diretório de listas próprio (`$KURANI_WORK/upstream/<pkg>/lists`), sem tocar no `sources.list` do sistema;
 3. instala `build-dep` do pacote;
 4. baixa as fontes com `apt-get source`;
 5. aplica os patches com `patch -p1 --forward`;
