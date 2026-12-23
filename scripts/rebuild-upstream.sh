@@ -37,12 +37,13 @@ for t in apt-get dpkg-source dpkg-buildpackage dpkg-parsechangelog dch patch; do
     command -v "$t" >/dev/null 2>&1 || die "'$t' não encontrado. Instale: apt-get install devscripts dpkg-dev patch build-essential"
 done
 
-# Config do pacote: pacote|dir_patches|descricao
+# Config do pacote: pacote|dir_patches|descricao|build_deps_minimas(opcional)
 LINE="$(grep -E "^${PKG}\|" "$CONF" 2>/dev/null | head -1 || true)"
 [ -n "$LINE" ] || die "pacote '$PKG' não está em upstream/rebuild.conf"
-IFS='|' read -r _pkg PATCH_DIR DESC <<< "$LINE"
+IFS='|' read -r _pkg PATCH_DIR DESC BUILD_DEPS <<< "$LINE"
 PATCH_DIR="${PATCH_DIR:-upstream/patches/$PKG}"
 DESC="${DESC:-melhorias de usabilidade do Kurani}"
+BUILD_DEPS="${KURANI_BUILD_DEPS:-${BUILD_DEPS:-}}"
 
 # Chave pública do arquivo Devuan (versionada em config/), usada com signed-by
 # na lista temporária de fontes. Sem isso o apt do runner não verifica o InRelease.
@@ -79,8 +80,20 @@ APT_OPTS=(
 log "Atualizando índices de fontes (host + deb-src Devuan)..."
 apt-get "${APT_OPTS[@]}" update >/dev/null
 
-log "Instalando dependências de compilação de $PKG..."
-DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" build-dep -y "$PKG" >/dev/null
+DPKG_FLAGS=()
+if [ -n "$BUILD_DEPS" ]; then
+    # Dependências mínimas (4ª coluna do rebuild.conf): evita Build-Depends
+    # opcionais/gigantes que faltam no runner; compila com -d (sem cheque).
+    log "Instalando dependências mínimas de compilação: $BUILD_DEPS"
+    # shellcheck disable=SC2086
+    DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y --no-install-recommends \
+        $(printf '%s' "$BUILD_DEPS" | tr ',' ' ') >/dev/null \
+        || die "falha ao instalar build deps mínimas: $BUILD_DEPS"
+    DPKG_FLAGS=(-d)
+else
+    log "Instalando dependências de compilação de $PKG..."
+    DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" build-dep -y "$PKG" >/dev/null
+fi
 
 # --- 2. Fontes ---
 log "Baixando fontes de $PKG..."
@@ -120,7 +133,7 @@ fi
 # --- 5. Compilação binária ---
 log "Compilando $PKG $NEW_VER (binários apenas, sem testes)..."
 export DEB_BUILD_OPTIONS="nocheck${DEB_BUILD_OPTIONS:+ $DEB_BUILD_OPTIONS}"
-dpkg-buildpackage -b -us -uc -j"$(nproc)" > "$WORK/build.log" 2>&1 \
+dpkg-buildpackage -b -us -uc ${DPKG_FLAGS[@]+"${DPKG_FLAGS[@]}"} -j"$(nproc)" > "$WORK/build.log" 2>&1 \
     || { tail -40 "$WORK/build.log" >&2; die "falha ao compilar $PKG (veja $WORK/build.log)"; }
 
 # --- 6. Coleta ---

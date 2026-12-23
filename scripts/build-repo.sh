@@ -156,6 +156,7 @@ sudo apt update</pre>
 <li><code>kurani-desktop</code> — identidade, Central Kurani, Calamares, repositório e guarda.</li>
 <li><code>kurani-devel</code> — desenvolvimento: git, build-essential, cmake, gdb, Python 3, jq, shellcheck.</li>
 <li><code>kurani-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
+<li><code>kurani-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
 <li><code>kurani-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>
@@ -176,7 +177,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
+for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

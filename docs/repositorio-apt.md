@@ -11,11 +11,11 @@ O Kurani publica um repositório APT próprio, assinado, no GitHub Pages:
 
 1. **Pacotes locais do Kurani** (`packaging/`):
    - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo`, `kurani-apt-guard`;
-   - metapacotes: `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
+   - metapacotes: `kurani-desktop`, `kurani-extras`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
    - `status`/índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` + `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Kurani e ganha versão `<versão>+kurani1`;
-   - exemplo incluído: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão.
+   - exemplos incluídos: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão; e `fastfetch` com logo próprio do Kurani (`src/logo/ascii/kurani-logo.txt`, gerado a partir do `kurani-logo.txt` da raiz, em azul-marinho 256/24) detectado por `ID=kurani`.
 
 ## Assinatura
 
@@ -66,6 +66,7 @@ Sem chave, o script gera `Release` **não assinado** e avisa; o workflow de publ
 
 ```bash
 sudo apt install kurani-desktop   # identidade + Central + Calamares + repo + guarda
+sudo apt install kurani-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + dev (o que pesa e fica fora do ISO padrão)
 sudo apt install kurani-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install kurani-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
 sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift
@@ -79,6 +80,8 @@ sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, 
    ```text
    <pacote>|upstream/patches/<pacote>|Descrição curta que entra no changelog
    ```
+
+   A 4ª coluna é opcional: lista de dependências mínimas de compilação separadas por vírgula (ex.: `fastfetch|upstream/patches/fastfetch|Logo do Kurani|cmake,debhelper-compat,libyyjson-dev,pkgconf,libdbus-1-dev`). Quando presente, o script instala só essas dependências e compila com `dpkg-buildpackage -d`, evitando Build-Depends opcionais que faltam no runner.
 
 3. Faça push em `main` (ou rode `workflow_dispatch`). O job `upstream` compila e o job `publish` publica o `.deb` `<versão>+kurani1` no repositório.
 
@@ -94,7 +97,7 @@ O script `scripts/rebuild-upstream.sh`:
 
 1. monta um `sourceparts` privado com as fontes binárias do host (para resolver dependências) e uma lista temporária `deb-src` do Excalibur, updates e security com `signed-by` da chave Devuan versionada em `config/devuan-archive-keyring.gpg`;
 2. roda `apt-get update` em diretório de listas próprio (`$KURANI_WORK/upstream/<pkg>/lists`), sem tocar no `sources.list` do sistema;
-3. instala `build-dep` do pacote;
+3. instala `build-dep` do pacote (ou as dependências mínimas da 4ª coluna do `rebuild.conf`, compilando com `-d`);
 4. baixa as fontes com `apt-get source`;
 5. aplica os patches com `patch -p1 --forward`;
 6. adiciona `+kurani1` no `debian/changelog` via `dch` (`--distribution excalibur`);

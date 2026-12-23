@@ -1,0 +1,14 @@
+Package: kurani-extras
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: libreoffice-writer (>= 4:26~), libreoffice-calc (>= 4:26~), libreoffice-impress (>= 4:26~), libreoffice-draw (>= 4:26~), libreoffice-gtk3 (>= 4:26~), libreoffice-l10n-pt-br, gimp, inkscape, krita, blender, kdenlive, obs-studio, git, build-essential, cmake, gdb, python3-pip, python3-venv, jq, tree, shellcheck, vim-tiny
+Section: metapackages
+Priority: optional
+Description: Extras do Kurani: escritorio, design e desenvolvimento (metapacote)
+ Instala os aplicativos pesados que nao cabem no ISO padrao (~1 GB):
+ LibreOffice Fresh 26.x do backports (a restricao >= 4:26~ forca a serie
+ Fresh em vez da 25.2 da base), GIMP, Inkscape, Krita, Blender, Kdenlive,
+ OBS Studio, git, build-essential, cmake, gdb, Python 3 com pip/venv, jq,
+ tree, shellcheck e vim-tiny. Saida de ~1,5-2 GB extras no sistema.

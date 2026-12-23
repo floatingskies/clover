@@ -112,6 +112,9 @@ ark
 okular
 kcalc
 kfind
+# fastfetch: info do sistema no terminal. O rebuild +kurani1 (do repositório APT)
+# traz a logo do Kurani (kurani-logo.txt) em azul-marinho.
+fastfetch
 # kdialog e konsole já estão acima; ferramentas do kurani-magic dependem deles.
 
 # --- Navegador ---
@@ -137,19 +140,11 @@ fsarchiver
 memtest86+
 timeshift
 
-# --- Desenvolvimento ---
-git
-build-essential
-cmake
-gdb
-python3-pip
-python3-venv
-jq
-tree
-
-# --- Design e criação ---
-gimp
-inkscape
+# --- Extras (escritório, design e desenvolvimento) sob demanda ---
+# O ISO padrão fica em ~1 GB (900+ MB). LibreOffice Fresh, GIMP, Inkscape, Krita,
+# Blender, Kdenlive, OBS Studio e o toolchain de desenvolvimento (git,
+# build-essential, cmake, gdb, python3-pip/venv, jq, tree, shellcheck) ficam no
+# metapacote kurani-extras, do repositório APT do Kurani.
 
 # --- Otimizações para hardware modesto ---
 # zram NÃO vem do pacote zram-tools (ele só traz unidade systemd e é dono de

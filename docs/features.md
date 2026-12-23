@@ -30,7 +30,7 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 
 - **Início:** Atualizar o sistema, Diagnóstico, LibreOffice Fresh, Kernel atual, zram, Recuperação.
 - **Hardware:** NVIDIA, firmwares, kernel atual (backports), kernel LTS (6.12), zram, TRIM em SSDs.
-- **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
+- **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Extras (`kurani-extras`), Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
 - **Sistema:** Atualizar, reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
 - **Rede:** Flatpak + Flathub, atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços SysVinit, recuperação, ajuda, instalador, logs e sobre.
@@ -46,6 +46,7 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 | Kernel atual (backports) | `apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64` + `update-grub` |
 | Kernel LTS (base) | `apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64` + `update-grub` |
 | LibreOffice Fresh | `apt-get install -y -t excalibur-backports libreoffice-{writer,calc,impress,draw,gtk3,l10n-pt-br}` |
+| Extras do Kurani | `apt-get install -y kurani-extras` (LibreOffice Fresh 26.x + design + dev) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
 | Design | `apt-get install -y kurani-design` |
 | TRIM em SSDs | `fstrim -av` |
@@ -100,11 +101,12 @@ Ajuda rápida em PT-BR, sem internet: internet/Wi-Fi, instalar programas, atuali
 
 Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/.config/kurani-welcome.done`), com atalhos para Central Kurani, Instalar Kurani, Ajuda e Wi-Fi.
 
-## Escritório: LibreOffice Fresh
+## Escritório e extras: `kurani-extras`
 
-- **LibreOffice 26.x (Fresh)** instalado do `excalibur-backports` (a base traz a 25.2, série Still): `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress`, `libreoffice-draw`, integração `libreoffice-gtk3` e `libreoffice-l10n-pt-br`.
-- Se o backports falhar, o build cai para a versão da base sem quebrar.
-- O botão **LibreOffice Fresh** da Central Kurani instala/atualiza a mesma combinação.
+- O **ISO padrão fica em ~1 GB (900+ MB)**: LibreOffice, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e o toolchain de desenvolvimento **não** entram nele.
+- Quem quer tudo isso instala o metapacote **`kurani-extras`** (Central Kurani > Aplicativos > Extras, ou `apt install kurani-extras`).
+- **LibreOffice Fresh:** o metapacote depende de `libreoffice-writer/calc/impress/draw/gtk3 (>= 4:26~)`, o que puxa a série **26.x Fresh do `excalibur-backports`** em vez da 25.2 (Still) da base. `libreoffice-l10n-pt-br` completa o português.
+- O botão **LibreOffice Fresh** da Central continua instalando só o LibreOffice (via backports, com fallback para a base).
 
 ## Kernels: atual (backports) + LTS
 
@@ -136,13 +138,14 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 
 ## Desenvolvedores, designers e outras áreas
 
-- **No ISO:** `git`, `build-essential`, `cmake`, `gdb`, `python3-pip`, `python3-venv`, `jq`, `tree`, `gimp`, `inkscape`.
+- **No ISO padrão:** nada de toolchain pesado/design (só o essencial do desktop, `fastfetch`, Calamares e recuperação).
 - **Metapacotes no repositório APT:**
   - `kurani-desktop` — identidade, Central, Calamares, repositório e guarda;
+  - `kurani-extras` — LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio + desenvolvimento;
   - `kurani-devel` — git, build-essential, cmake, gdb, Python 3 (pip/venv), jq, tree, shellcheck, vim-tiny;
   - `kurani-design` — GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio;
   - `kurani-rescue` — ferramentas de recuperação.
-- Atalhos na Central: **Desenvolvimento** (`apt install kurani-devel`) e **Design** (`apt install kurani-design`).
+- Atalhos na Central: **Extras** (`apt install kurani-extras`), **Desenvolvimento** (`apt install kurani-devel`) e **Design** (`apt install kurani-design`).
 
 ## Branding sem Debian
 
@@ -170,7 +173,9 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
   - `kurani-tux.png` (Tux + Kurani) — instalador e boas-vindas;
   - `kurani-wordmark.png`, `kurani-tux.png`, `distributor-logo.png` em `/usr/share/pixmaps/`.
 - Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja do sistema própria (`[Containments][8]`: rede, volume, notificações, clipboard, dispositivos) e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).
-- **Polimento do desktop:** esquema de cores `KuraniBlue` (azul #1f6f9e) e `kdeglobals` (Noto Sans 10, ícones Breeze, accent Kurani); SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil e esquema de cores `Kurani`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
+- **Logo nos três menus Iniciar:** tema de ícones próprio `/usr/share/icons/Kurani/` (herda `breeze,hicolor`) com `start-here-kde`, `start-here-kde-symbolic` e `start-here` = `kurani-logo.png` em 6 tamanhos; `[Icons] Theme=Kurani` no `kdeglobals`; no Kickoff, `icon=kurani-logo` no `appletsrc`. Assim Kickoff, Kicker e Dashboard mostram a logo do Kurani.
+- **Fastfetch com logo do Kurani:** patch `upstream/patches/fastfetch/kurani-logo.patch` recompila o `fastfetch` (`+kurani1` no repositório APT) com `src/logo/ascii/kurani-logo.txt` (ASCII art do `kurani-logo.txt` da raiz) e detecção por `ID=kurani`; logo em azul-marinho (256/24).
+- **Polimento do desktop:** esquema de cores `KuraniBlue` (azul #1f6f9e) e `kdeglobals` (Noto Sans 10, tema de ícones `Kurani`, accent Kurani); SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil e esquema de cores `Kurani`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
 - Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani e Recuperação do Kurani.
 
 ## Live Boot e instalação

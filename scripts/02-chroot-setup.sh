@@ -4,6 +4,8 @@
 # Entra no chroot e:
 #   - monta /proc, /sys, /dev, /dev/pts e /run
 #   - instala os pacotes da lista enxuta (--no-install-recommends), SEM systemd
+#     (extras como LibreOffice Fresh, GIMP e toolchain ficam no metapacote
+#     kurani-extras do repositório APT; o ISO padrão fica em ~1 GB)
 #   - constrói e instala via dpkg os pacotes locais kurani-base-config e kurani-magic
 #   - confirma que o init é o SysVinit (sysvinit-core) e que não há systemd
 #   - configura locales (apenas pt_BR.UTF-8 e en_US.UTF-8)
@@ -80,21 +82,9 @@ mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/config/packages.list" |
 log "Instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
 in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 
-# --- LibreOffice Fresh: o backports do Excalibur traz a série 26.x (Fresh),
-# enquanto a base tem a 25.2 (Still). Instala com -t excalibur-backports; se o
-# backports não tiver o pacote/versão, o apt resolve pela base normalmente.
-log "Instalando LibreOffice Fresh (backports) + idioma pt-BR..."
-if in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
-        libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
-        libreoffice-gtk3 libreoffice-l10n-pt-br; then
-    log "LibreOffice: $(in_chroot dpkg-query -W -f='${Version}' libreoffice-writer 2>/dev/null || echo '?')"
-else
-    log "AVISO: LibreOffice pelo backports falhou; tentando pela base."
-    in_chroot apt-get install -y --no-install-recommends \
-        libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
-        libreoffice-gtk3 libreoffice-l10n-pt-br \
-        || die "Falha ao instalar o LibreOffice."
-fi
+# Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
+# git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
+# Ficam no metapacote kurani-extras do repositório APT (ou na Central Kurani).
 
 # --- Kernel ATUAL via backports, mantendo o kernel LTS da base (6.12) ---
 # A lista acima já instalou o linux-image-amd64 LTS (main, 6.12.x). Agora o

@@ -31,6 +31,9 @@ popupDirection=3
 
 [Containments][1][Applets][2][Configuration][General]
 favorites=applications:systemsettings.desktop,applications:dolphin.desktop,applications:konsole.desktop,applications:firefox-esr.desktop,applications:org.kde.kate.desktop
+# Botão "Iniciar" com a logo do Kurani (Kickoff). Kicker e Dashboard usam
+# os ícones start-here-kde/start-here-kde-symbolic do tema Kurani.
+icon=kurani-logo
 
 [Containments][1][Applets][3]
 immutability=1

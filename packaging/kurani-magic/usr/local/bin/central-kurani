@@ -205,6 +205,16 @@ ACTIONS = [
         "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris",
     },
     {
+        "id": "extras",
+        "title": "Extras do Kurani (kurani-extras)",
+        "desc": "Metapacote com o que fica fora do ISO padrão (~1 GB): LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e desenvolvimento (git, compiladores, cmake, gdb, pip/venv).",
+        "cat": "apps",
+        "icon": "system-software-install",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-extras"],
+        "cmd": "apt-get update && apt-get install -y kurani-extras",
+    },
+    {
         "id": "dev",
         "title": "Desenvolvimento (kurani-devel)",
         "desc": "git, build-essential, cmake, gdb, Python 3 com pip/venv, jq, tree, shellcheck e vim-tiny.",

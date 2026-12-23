@@ -210,15 +210,18 @@ if command -v dpkg-deb >/dev/null 2>&1; then
             ok "$b: scripts executáveis"
         fi
 
-        # conffiles do deb existem no conteúdo
-        for cf in $(dpkg-deb -I "$deb" conffiles 2>/dev/null); do
+        # conffiles do deb existem no conteúdo (lista uma vez em arquivo; evita
+        # SIGPIPE do grep -q em pacote grande com pipefail)
+        CONTENTS="$TMP/contents-$pname.txt"
+        dpkg-deb -c "$deb" 2>/dev/null | awk '{print $6}' > "$CONTENTS" || true
+        while IFS= read -r cf; do
             [ -z "$cf" ] && continue
-            if dpkg-deb -c "$deb" | awk '{print $6}' | grep -qx "\.$cf" || dpkg-deb -c "$deb" | awk '{print $6}' | grep -qx "$cf"; then
+            if grep -qxF ".$cf" "$CONTENTS" || grep -qxF "$cf" "$CONTENTS"; then
                 :
             else
                 fail "$b: conffile $cf não está no conteúdo do .deb"
             fi
-        done
+        done < <(dpkg-deb -I "$deb" conffiles 2>/dev/null || true)
     done
 else
     fail "dpkg-deb não encontrado; não foi possível validar o empacotamento."
@@ -406,7 +409,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia firmware codecs zram flatpak flatpak-update jogos office kernel lts dev design trim aptfix grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia firmware codecs zram flatpak flatpak-update jogos office kernel lts extras dev design trim aptfix grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -469,6 +472,63 @@ grep -q 'ColorScheme=KuraniBlue' packaging/kurani-base-config/etc/skel/.config/k
 [ -f packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc ] \
     && grep -q 'productName:[[:space:]]*Kurani' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
     && ok "Calamares com branding Kurani" || fail "Calamares sem branding Kurani"
+# --- Logo do Kurani nos menus Iniciar (Kickoff, Kicker e Dashboard) ---
+# Tema de icones proprio (herda breeze) sobrescrevendo start-here-kde,
+# start-here-kde-symbolic e start-here; Kickoff tambem usa icon=kurani-logo.
+IT="packaging/kurani-base-config/usr/share/icons/Kurani"
+if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.theme"; then
+    ok "tema de ícones Kurani (herda breeze) presente"
+else
+    fail "tema de ícones Kurani ausente ou sem Inherits=breeze,hicolor"
+fi
+for s in 22 32 48 64 128 256; do
+    for n in start-here-kde.png start-here-kde-symbolic.png start-here.png; do
+        [ -s "$IT/${s}x${s}/apps/$n" ] || fail "ícone do menu Iniciar ausente: ${s}x${s}/apps/$n"
+    done
+done
+ok "ícones start-here-kde/start-here-kde-symbolic/start-here com a logo do Kurani (6 tamanhos)"
+if grep -q '^\[Icons\]$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Kurani$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
+    ok "kdeglobals: tema de ícones Kurani ativo (3 menus Iniciar com a logo)"
+else
+    fail "kdeglobals: [Icons] Theme=Kurani ausente"
+fi
+if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=kurani-logo$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
+    ok "Kickoff configurado com icon=kurani-logo"
+else
+    fail "Kickoff (appletsrc) sem icon=kurani-logo"
+fi
+
+# --- Fastfetch: patch do logo Kurani + metapacote kurani-extras ---
+FFP="upstream/patches/fastfetch/kurani-logo.patch"
+if [ -s "$FFP" ] && grep -q 'kurani-logo.txt' "$FFP" && grep -q 'FF_COLOR_FG_256 "24"' "$FFP" && grep -q 'Kurani' "$FFP"; then
+    ok "patch do fastfetch (logo Kurani, azul-marinho 256/24) presente"
+else
+    fail "patch do fastfetch ausente ou incompleto: $FFP"
+fi
+grep -q '^fastfetch|' upstream/rebuild.conf && ok "fastfetch em upstream/rebuild.conf" || fail "fastfetch não está em upstream/rebuild.conf"
+# o ascii embutido no patch precisa vir da raiz kurani-logo.txt (sem ASCII inventado)
+if [ -s kurani-logo.txt ] && [ -s "$FFP" ] && python3 - "$FFP" kurani-logo.txt <<'PY'
+import re, sys
+patch = open(sys.argv[1], encoding='utf-8').read()
+root = [l.rstrip() for l in open(sys.argv[2], encoding='utf-8').read().splitlines()]
+m = re.search(r'\+\+\+ b/src/logo/ascii/kurani-logo\.txt\n@@[^\n]*@@\n(.*?)(?=\n(diff --git|--- |\Z))', patch, re.S)
+assert m, 'ascii ausente no patch'
+body = [l[1:] for l in m.group(1).split('\n') if l.startswith('+')]
+body = [l[2:] if l.startswith('$1') else l for l in body]
+while body and body[-1] == '' and len(body) > len(root): body.pop()
+assert body == root, 'ascii do patch difere da raiz kurani-logo.txt'
+PY
+then
+    ok "kurani-logo.txt da raiz é a fonte do ASCII art do fastfetch"
+else
+    fail "ASCII do fastfetch não corresponde ao kurani-logo.txt da raiz"
+fi
+if [ -s packaging/kurani-extras/DEBIAN/control ] && grep -q 'libreoffice-writer (>= 4:26~)' packaging/kurani-extras/DEBIAN/control; then
+    ok "metapacote kurani-extras (extras fora do ISO padrão) presente"
+else
+    fail "metapacote kurani-extras ausente ou sem LibreOffice Fresh (>= 4:26~)"
+fi
 grep -q 'shellprocess@kurani-postinstall' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ! grep -q 'services-systemd' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ok "Calamares configurado para SysVinit (sem services-systemd)" \
@@ -552,7 +612,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
+        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
         done
         if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then

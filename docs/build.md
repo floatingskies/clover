@@ -33,7 +33,7 @@ make clean               # desmonta o chroot e apaga temporários/artefatos
 |----------|--------|-----------|
 | `KURANI_WORK` | `/tmp/kurani-build` | Diretório de trabalho (chroot, logs, `pkgs/`) |
 | `KURANI_DIST` | `./dist` | Diretório de saída dos artefatos |
-| `KURANI_MAX_ISO_MB` | `2050` | Limite rígido de tamanho da ISO (MB decimal); o build atual (LibreOffice Fresh + kernels + dev/design leve) fica em torno de 1,5–1,9 GB |
+| `KURANI_MAX_ISO_MB` | `2050` | Limite rígido de tamanho da ISO (MB decimal); o ISO padrão fica em torno de 1,0–1,1 GB (900+ MB). Extras pesados (LibreOffice Fresh, GIMP, dev) ficam no metapacote `kurani-extras` |
 | `KURANI_SQUASH_COMP` | `zstd` | `zstd` ou `xz` (com BCJ x86) |
 | `KURANI_ZSTD_LEVEL` | `19` | Nível de compressão zstd |
 | `KURANI_SQUASH_BLOCK` | `1M` | Bloco do SquashFS |
@@ -52,8 +52,8 @@ make clean               # desmonta o chroot e apaga temporários/artefatos
 ### `scripts/02-chroot-setup.sh`
 
 1. Monta `/proc`, `/sys`, `/dev`, `/dev/pts`, `/run` com *trap* que desmonta em ordem inversa (`/dev/pts` antes de `/dev`), com `umount` e `umount -l`.
-2. Instala os pacotes de `config/packages.list` com `--no-install-recommends` (Calamares, recuperação, dev e design leve, kernel LTS).
-3. Instala o **LibreOffice Fresh** pelo backports (`-t excalibur-backports`, com fallback) e sobe o **kernel atual** pelo backports mantendo o **kernel LTS** da base (valida >= 2 kernels em `/boot`).
+2. Instala os pacotes de `config/packages.list` com `--no-install-recommends` (Plasma 6, Calamares, recuperação, `fastfetch`, kernel LTS). LibreOffice Fresh, GIMP, Inkscape e o toolchain de desenvolvimento **não** entram no ISO padrão: ficam no metapacote `kurani-extras` do repositório APT.
+3. Sobe o **kernel atual** pelo backports (`-t excalibur-backports`) mantendo o **kernel LTS** da base (valida >= 2 kernels em `/boot`).
 4. Constrói os `.deb` locais (`make-local-pkgs.sh`) e instala `kurani-base-config`, `kurani-magic` e `kurani-calamares` com `dpkg -i` (glob expandido dentro do chroot), valida `dpkg --audit` e os pacotes `kurani-*`.
 5. Verifica o init: aborta se `systemd` existir ou faltar `sysvinit-core`/`live-config-sysvinit`.
 6. Locales apenas `pt_BR.UTF-8` e `en_US.UTF-8`; teclado `br`.
@@ -89,7 +89,7 @@ Seções:
 3. **Políticas:** sem `testing/sid`/Debian puro, fontes Excalibur corretas, backports pin 100, sem `trusted=yes`/insecure, sem `curl | sh`, sem `apt-mark hold`, sem `systemctl`, pacotes proibidos fora (`systemd*`, `snapd`, `flatpak`, PIM), `os-release` com `ID=kurani`/`INIT=sysvinit`, `dpkg-divert` presente, sem cópia de `overlay/`, assets visuais presentes (wallpapers e logos).
 4. **Dry-run/smoke local:** `central-kurani --dry-run` (todas as ações, sem `systemctl`), `kurani-magic-cmd --dry-run` (não executa), `kurani-doctor --text`, `init.d/zramswap status`.
 5. **ISO:** tamanho <= 2050 MB, ISO híbrida BIOS+UEFI (`xorriso -report_el_torito`), kernel/initrd/squashfs/grub.cfg/manifest/policy, `boot=live` + `username=kurani`, `sha256sum -c SHA256SUMS`.
-6. **Repositório APT (`--repo`):** `Release`/`InRelease`/`Release.gpg`, assinatura verificável com `repo/kurani-archive-keyring.gpg`, `Packages(.gz)`, pacotes obrigatórios (inclui rebuild `+kuraniN`), caminhos de `.deb`.
+6. **Repositório APT (`--repo`):** `Release`/`InRelease`/`Release.gpg`, assinatura verificável com `repo/kurani-archive-keyring.gpg`, `Packages(.gz)`, pacotes obrigatórios (inclui `kurani-extras` e rebuild `+kuraniN`, como `fastfetch`), caminhos de `.deb`.
 
 ## Smoke de boot em QEMU (`scripts/smoke-iso.sh`)
 
