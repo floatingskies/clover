@@ -1,0 +1,20 @@
+#!/bin/sh
+# Kurani - postinst do kurani-base-config
+# Habilita os serviços SysVinit do Kurani (update-rc.d) de forma idempotente.
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Correções de permissões (sudoers precisa ser 0440).
+    [ -f /etc/sudoers.d/kurani-live ] && chmod 0440 /etc/sudoers.d/kurani-live || true
+
+    # SysVinit: zram e marcador de boot (usado também no smoke test do CI).
+    update-rc.d zramswap defaults >/dev/null 2>&1 || true
+    update-rc.d kurani-bootcheck defaults >/dev/null 2>&1 || true
+
+    # Aplica o sysctl do Kurani (pode falhar dentro do chroot; é opcional).
+    if command -v sysctl >/dev/null 2>&1; then
+        sysctl -e -p /etc/sysctl.d/99-kurani.conf >/dev/null 2>&1 || true
+    fi
+fi
+
+exit 0

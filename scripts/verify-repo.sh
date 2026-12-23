@@ -1,0 +1,418 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - verify-repo.sh
+# ---------------------------------------------------------------------------
+# Validações automáticas do repositório (rodam localmente e no CI):
+#   1. Lint estático: bash -n / sh -n, shellcheck (se instalado), YAML
+#   2. Empacotamento: DEBIAN/control, permissões e conteúdo dos .deb locais
+#   3. Políticas: sem curl|sh, sem apt-mark hold, sem repositórios inseguros
+#      (trusted=yes / testing / sid), pin do backports em 100, sem bloat/snap,
+#      sem referências residuais ao nome antigo (Kurumin) onde deve ser Kurani
+#   4. Dry-run das ferramentas da Central Kurani e do kurani-doctor
+#   5. Smoke test estrutural da ISO (quando existir): BIOS+UEFI, kernel,
+#      initrd, squashfs, manifest, policy e SHA256SUMS
+#
+# Uso:
+#   scripts/verify-repo.sh [--iso CAMINHO_DA_ISO] [--no-iso]
+# ---------------------------------------------------------------------------
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
+
+ISO_PATH=""
+CHECK_ISO=1
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --iso) ISO_PATH="${2:?--iso precisa de um caminho}"; shift 2 ;;
+        --no-iso) CHECK_ISO=0; shift ;;
+        -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
+        *) echo "Argumento desconhecido: $1" >&2; exit 2 ;;
+    esac
+done
+[ -z "$ISO_PATH" ] && ISO_PATH="$REPO_ROOT/dist/kurani-amd64.iso"
+
+MAX_ISO_MB="${KURANI_MAX_ISO_MB:-2050}"
+
+FAILS=0
+WARNS=0
+PASSES=0
+ok()   { PASSES=$((PASSES + 1)); printf '  [ OK ]    %s\n' "$*"; }
+warn() { WARNS=$((WARNS + 1));  printf '  [ AVISO ] %s\n' "$*"; }
+fail() { FAILS=$((FAILS + 1));  printf '  [ FALHA ] %s\n' "$*"; }
+sec()  { printf '\n== %s ==\n' "$*"; }
+
+TMP="$(mktemp -d /tmp/kurani-verify-XXXXXX)"
+trap 'rm -rf "$TMP"' EXIT
+
+# ===========================================================================
+sec "1. Lint estático"
+# --- bash -n ---
+while IFS= read -r f; do
+    if bash -n "$f" 2>"$TMP/err"; then ok "bash -n: $f"; else fail "bash -n: $f ($(head -1 "$TMP/err"))"; fi
+done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) | sort)
+
+# --- sh -n (scripts SysVinit e maintainer scripts) ---
+while IFS= read -r f; do
+    if sh -n "$f" 2>"$TMP/err"; then ok "sh -n: $f"; else fail "sh -n: $f ($(head -1 "$TMP/err"))"; fi
+done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/DEBIAN/preinst' -o -path '*/DEBIAN/postinst' -o -path '*/DEBIAN/postrm' -o -path '*/DEBIAN/prerm' \) | sort)
+
+# --- shellcheck (se disponível) ---
+if command -v shellcheck >/dev/null 2>&1; then
+    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort)
+    # shellcheck disable=SC2086
+    if shellcheck -S error --shell=bash $SC_FILES >"$TMP/sc" 2>&1; then
+        ok "shellcheck: sem erros"
+    else
+        fail "shellcheck encontrou erros: $(grep -c 'SC[0-9]' "$TMP/sc") ocorrência(s) (veja abaixo)"
+        grep -E 'SC[0-9]' "$TMP/sc" | head -10
+    fi
+    if shellcheck -S warning --shell=bash $SC_FILES >"$TMP/scw" 2>&1; then
+        ok "shellcheck: sem avisos"
+    else
+        warn "shellcheck: $(grep -c 'SC[0-9]' "$TMP/scw") aviso(s) (não bloqueia)"
+    fi
+else
+    warn "shellcheck não instalado; bash -n/sh -n usados."
+fi
+
+# --- YAML do workflow ---
+WF=".github/workflows/build-iso.yml"
+if [ -f "$WF" ]; then
+    if python3 -c "import yaml" >/dev/null 2>&1; then
+        if python3 - "$WF" <<'PY' >/dev/null 2>"$TMP/yerr"
+import sys, yaml
+d = yaml.safe_load(open(sys.argv[1]))
+assert isinstance(d, dict)
+assert "jobs" in d and isinstance(d["jobs"], dict) and d["jobs"], "sem jobs"
+assert ("on" in d) or (True in d), "sem gatilho on"
+PY
+        then ok "YAML válido: $WF"; else fail "YAML inválido: $WF ($(head -1 "$TMP/yerr"))"; fi
+    elif command -v ruby >/dev/null 2>&1; then
+        if ruby -ryaml -e 'd=YAML.load_file(ARGV[0]); raise unless d.is_a?(Hash) && d["jobs"].is_a?(Hash)' "$WF" >/dev/null 2>&1; then
+            ok "YAML válido (ruby): $WF"
+        else
+            fail "YAML inválido: $WF"
+        fi
+    else
+        if grep -q '^jobs:' "$WF" && grep -qE '^on:' "$WF"; then
+            warn "Sem parser YAML (python3-yaml/ruby); checagem estrutural básica passou."
+        else
+            fail "Workflow sem 'on:' ou 'jobs:'"
+        fi
+    fi
+else
+    fail "Workflow ausente: $WF"
+fi
+
+# ===========================================================================
+sec "2. Empacotamento (.deb locais)"
+
+# --- controle e permissões dos pacotes no repositório ---
+for pkgdir in packaging/*/; do
+    [ -d "$pkgdir" ] || continue
+    pkg="$(basename "$pkgdir")"
+    ctl="$pkgdir/DEBIAN/control"
+    if [ -f "$ctl" ]; then
+        missing=""
+        for field in Package Version Architecture Maintainer Description; do
+            grep -qE "^${field}:" "$ctl" || missing="$missing $field"
+        done
+        [ -z "$missing" ] && ok "$pkg: DEBIAN/control com campos obrigatórios" || fail "$pkg: campos ausentes no control:$missing"
+        pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
+        [ "$pname" = "$pkg" ] && ok "$pkg: Package confere com o diretório" || fail "$pkg: Package '$pname' difere do diretório"
+    else
+        fail "$pkg: DEBIAN/control ausente"
+    fi
+
+    # conffiles devem existir no pacote
+    if [ -f "$pkgdir/DEBIAN/conffiles" ]; then
+        while IFS= read -r cf; do
+            [ -z "$cf" ] && continue
+            if [ -e "$pkgdir$cf" ]; then ok "$pkg: conffile presente $cf"; else fail "$pkg: conffile listado e ausente: $cf"; fi
+        done < "$pkgdir/DEBIAN/conffiles"
+    fi
+
+    # scripts de maintainer precisam ser executáveis no repositório
+    for s in preinst postinst prerm postrm; do
+        if [ -f "$pkgdir/DEBIAN/$s" ]; then
+            if [ -x "$pkgdir/DEBIAN/$s" ]; then ok "$pkg: DEBIAN/$s executável"; else fail "$pkg: DEBIAN/$s sem permissão de execução"; fi
+        fi
+    done
+
+    # nenhum arquivo world-writable no pacote
+    if find "$pkgdir" -type f -perm -0002 | grep -q .; then
+        fail "$pkg: arquivo world-writable: $(find "$pkgdir" -type f -perm -0002 | head -1)"
+    else
+        ok "$pkg: nenhum arquivo world-writable"
+    fi
+done
+
+# permissões específicas esperadas no repositório
+for f in packaging/kurani-magic/usr/local/bin/* packaging/kurani-base-config/etc/init.d/*; do
+    [ -e "$f" ] || continue
+    [ -x "$f" ] && ok "executável: $f" || fail "sem execução (chmod +x): $f"
+done
+for f in packaging/kurani-base-config/etc/skel/Desktop/*.desktop; do
+    [ -e "$f" ] || continue
+    [ -x "$f" ] && ok "ícone confiável (executável): $f" || fail "ícone sem +x: $f"
+done
+
+# --- construindo os .deb de verdade e inspecionando ---
+if command -v dpkg-deb >/dev/null 2>&1; then
+    if bash scripts/make-local-pkgs.sh "$TMP/pkgs" >"$TMP/pkg.log" 2>&1; then
+        ok "make-local-pkgs.sh construiu os .deb locais"
+    else
+        fail "make-local-pkgs.sh falhou: $(tail -2 "$TMP/pkg.log" | tr '\n' ' ')"
+    fi
+    for deb in "$TMP"/pkgs/*.deb; do
+        [ -f "$deb" ] || continue
+        b="$(basename "$deb")"
+        pname="$(dpkg-deb -f "$deb" Package)"
+        pver="$(dpkg-deb -f "$deb" Version)"
+        parch="$(dpkg-deb -f "$deb" Architecture)"
+        [ -n "$pname" ] && [ -n "$pver" ] && [ -n "$parch" ] && ok "$b: metadados válidos ($pname $pver $parch)" || fail "$b: metadados inválidos"
+
+        # world-writable dentro do deb?
+        if dpkg-deb -c "$deb" | awk 'substr($1,9,1)=="w" {found=1} END{exit !found}'; then
+            fail "$b: contém arquivo world-writable"
+        else
+            ok "$b: permissões sem world-writable"
+        fi
+
+        # arquivos só em caminhos permitidos
+        if dpkg-deb -c "$deb" | awk '{print $6}' | grep -vE '^\./?$|^\./(etc|usr|lib|var|opt)/' | grep -q .; then
+            fail "$b: arquivo em caminho não permitido: $(dpkg-deb -c "$deb" | awk '{print $6}' | grep -vE '^\./?$|^\./(etc|usr|lib|var|opt)/' | head -1)"
+        else
+            ok "$b: apenas caminhos padrão (/etc, /usr, /lib, /var, /opt)"
+        fi
+
+        # init scripts e binários executáveis dentro do deb
+        if dpkg-deb -c "$deb" | grep -E '\./(etc/init\.d|usr/local/bin)/' | grep '^-' | awk 'substr($1,4,1)!="x" {found=1} END{exit !found}'; then
+            fail "$b: script sem permissão de execução dentro do .deb"
+        else
+            ok "$b: scripts executáveis"
+        fi
+
+        # conffiles do deb existem no conteúdo
+        for cf in $(dpkg-deb -I "$deb" conffiles 2>/dev/null); do
+            [ -z "$cf" ] && continue
+            if dpkg-deb -c "$deb" | awk '{print $6}' | grep -qx "\.$cf" || dpkg-deb -c "$deb" | awk '{print $6}' | grep -qx "$cf"; then
+                :
+            else
+                fail "$b: conffile $cf não está no conteúdo do .deb"
+            fi
+        done
+    done
+else
+    fail "dpkg-deb não encontrado; não foi possível validar o empacotamento."
+fi
+
+# ===========================================================================
+sec "3. Políticas e contrato Debian/Devuan"
+
+# --- fontes: só Devuan Excalibur (base Trixie), sem testing/sid ---
+if grep -RhsE '^[[:space:]]*deb[[:space:]].*[[:space:]](testing|sid|unstable|trixie)([[:space:]]|$)' config/sources.list config/*.list 2>/dev/null | grep -q .; then
+    fail "config: repositório testing/sid/Debian-mix detectado (mistura cega proibida)."
+else
+    ok "config: sem testing/sid/mistura com Debian puro"
+fi
+if grep -qs '^[[:space:]]*deb[[:space:]]' config/sources.list && grep -qE '^[[:space:]]*deb[[:space:]]+http://deb\.devuan\.org/merged[[:space:]]+excalibur([[:space:]]|$)' config/sources.list; then
+    ok "config: sources.list aponta para Devuan Excalibur (Trixie sem systemd)"
+else
+    fail "config: sources.list sem a linha principal do Devuan Excalibur"
+fi
+if grep -qE '^deb[[:space:]]+http://deb\.devuan\.org/merged[[:space:]]+excalibur-backports[[:space:]]+main contrib non-free non-free-firmware' config/excalibur-backports.list 2>/dev/null; then
+    ok "config: backports do Excalibur (equivalente Devuan do trixie-backports)"
+else
+    fail "config: excalibur-backports.list ausente ou incompleto"
+fi
+
+# --- pinning 100 ---
+if grep -qE 'Pin-Priority:[[:space:]]*100' config/apt-preferences && grep -qE 'Pin:.*excalibur-backports' config/apt-preferences; then
+    ok "config: backports com Pin-Priority 100 (opt-in)"
+else
+    fail "config: apt-preferences sem Pin-Priority 100 para o backports"
+fi
+
+# --- repositórios inseguros ---
+# Exclui os próprios verificadores (verify-repo e kurani-doctor), que contêm os padrões como texto de busca.
+BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|packaging/kurani-magic/usr/local/bin/kurani-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
+if [ -n "$BAD_REPO" ]; then
+    fail "política: repositório inseguro detectado: $(printf '%s' "$BAD_REPO" | head -1)"
+else
+    ok "política: nenhum repositório inseguro"
+fi
+
+# --- curl | sh em scripts (exclui este verificador e o README) ---
+if grep -rnE '(curl|wget)[^|#]*\|[[:space:]]*(sudo[[:space:]]+)?(ba)?sh' scripts packaging Makefile .github 2>/dev/null \
+    | grep -v 'scripts/verify-repo.sh' | grep -v 'scripts/smoke-iso.sh' | grep -q .; then
+    fail "política: padrão curl|sh encontrado: $(grep -rnE '(curl|wget)[^|#]*\|[[:space:]]*(sudo[[:space:]]+)?(ba)?sh' scripts packaging Makefile .github | grep -v 'verify-repo.sh' | head -1)"
+else
+    ok "política: nenhum curl|sh"
+fi
+
+# --- apt-mark hold sem justificativa ---
+if grep -rn 'apt-mark hold' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -q .; then
+    fail "política: apt-mark hold encontrado sem justificativa"
+else
+    ok "política: nenhum apt-mark hold"
+fi
+
+# --- pacotes proibidos / bloat ---
+FORBIDDEN='^(systemd|systemd-sysv|systemd-resolved|libpam-systemd|snapd|flatpak|kmail|akregator|kontact|kde-full|kdepim|korganizer|kaddressbook|kuserfeedback)$'
+mapfile -t PKGS < <(grep -vE '^\s*(#|$)' config/packages.list | sed 's/#.*//' | awk '{print $1}')
+BAD=()
+for p in "${PKGS[@]}"; do
+    echo "$p" | grep -qE "$FORBIDDEN" && BAD+=("$p")
+done
+if [ "${#BAD[@]}" -gt 0 ]; then
+    fail "packages.list contém pacotes proibidos: ${BAD[*]}"
+else
+    ok "packages.list sem systemd/snapd/flatpak/PIM suite ($(( ${#PKGS[@]} )) pacotes)"
+fi
+for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole; do
+    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list inclui $need" || fail "packages.list sem $need"
+done
+
+# --- sem systemd nos scripts de build (só menções de proibição/checagem) ---
+if grep -rnE '\bsystemctl[[:space:]]+(enable|start|stop|restart|mask|set-default)' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -q .; then
+    fail "scripts usam systemctl; o Kurani é SysVinit (use update-rc.d e /etc/init.d)"
+else
+    ok "scripts sem chamadas de systemctl"
+fi
+
+# --- branding: Kurani, não Kurumin ---
+if grep -rnE '^(ID=kurumin|ID_LIKE=.*kurumin)|^Package: kurumin-' packaging config 2>/dev/null | grep -q .; then
+    fail "branding: referência residual indevida ao nome antigo (Kurumin)"
+else
+    ok "branding: sem referências residuais indevidas ao nome antigo"
+fi
+if grep -q '^ID=kurani$' packaging/kurani-base-config/etc/os-release \
+    && grep -q '^INIT=sysvinit$' packaging/kurani-base-config/etc/os-release \
+    && grep -q '^PRETTY_NAME="Kurani' packaging/kurani-base-config/etc/os-release; then
+    ok "branding: os-release com ID=kurani, Kurani e INIT=sysvinit"
+else
+    fail "branding: os-release sem ID=kurani/INIT=sysvinit/PRETTY_NAME"
+fi
+if grep -q 'ID=kurani' packaging/kurani-base-config/usr/lib/os-release; then
+    ok "branding: /usr/lib/os-release alinhado (com dpkg-divert em preinst)"
+else
+    fail "branding: /usr/lib/os-release divergente"
+fi
+if grep -q 'dpkg-divert' packaging/kurani-base-config/DEBIAN/preinst; then
+    ok "conflito inevitável: os-release usa dpkg-divert (base-files)"
+else
+    fail "os-release sem dpkg-divert; haveria sobrescrita silenciosa de base-files"
+fi
+
+# --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
+if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
+    fail "build ainda copia overlay/ diretamente para o chroot"
+else
+    ok "customizações entram só via dpkg (pacotes locais), sem cp de overlay"
+fi
+
+# ===========================================================================
+sec "4. Dry-run e smoke test das ferramentas locais"
+
+# central-kurani --dry-run lista comandos de todas as ações, sem systemctl
+if bash packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/dry" 2>&1; then
+    ok "central-kurani --dry-run executou"
+    if grep -qE 'systemctl|snap |curl.*\|' "$TMP/dry"; then
+        fail "central-kurani --dry-run contém comando proibido (systemctl/snap/curl|sh)"
+    else
+        ok "central-kurani --dry-run sem comandos proibidos"
+    fi
+    for a in nvidia firmware codecs zram flatpak jogos kernel update clean doctor; do
+        if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
+    done
+    if grep -q 'excalibur-backports' "$TMP/dry"; then ok "ações usam excalibur-backports"; else fail "ações sem referência ao backports"; fi
+else
+    fail "central-kurani --dry-run falhou: $(head -2 "$TMP/dry" | tr '\n' ' ')"
+fi
+
+# kurani-magic-cmd --dry-run (modo texto) não executa nada
+if bash packaging/kurani-magic/usr/local/bin/kurani-magic-cmd --text --dry-run "teste" "echo KURANI_DRY_OK" >"$TMP/mdry" 2>&1; then
+    if grep -q 'echo KURANI_DRY_OK' "$TMP/mdry" && ! grep -qx 'KURANI_DRY_OK' "$TMP/mdry"; then
+        ok "kurani-magic-cmd --dry-run mostra o comando exato e não executa"
+    else
+        fail "kurani-magic-cmd --dry-run não exibiu o comando corretamente"
+    fi
+else
+    fail "kurani-magic-cmd --dry-run falhou"
+fi
+
+# kurani-doctor roda em modo texto (não pode falhar por erro de script)
+if HOME="$TMP/home" bash packaging/kurani-magic/usr/local/bin/kurani-doctor --text >"$TMP/doc" 2>&1; then
+    :
+fi
+if grep -q 'Kurani Doctor' "$TMP/doc" && grep -qE '\[ (OK|AVISO|FALHA) \]' "$TMP/doc"; then
+    ok "kurani-doctor --text produz relatório"
+else
+    fail "kurani-doctor --text não produziu relatório válido: $(head -2 "$TMP/doc" | tr '\n' ' ')"
+fi
+
+# init scripts: zramswap responde a 'status' (pode retornar 3 se parado)
+if sh packaging/kurani-base-config/etc/init.d/zramswap status >/dev/null 2>&1; then
+    ok "init.d/zramswap status executou"
+else
+    rc=$?
+    [ "$rc" -eq 3 ] && ok "init.d/zramswap status executou (zram parado neste host)" || fail "init.d/zramswap status retornou $rc"
+fi
+
+# ===========================================================================
+sec "5. Smoke test da ISO"
+if [ "$CHECK_ISO" -eq 0 ]; then
+    warn "--no-iso: checagem da ISO pulada."
+elif [ ! -f "$ISO_PATH" ]; then
+    warn "ISO não encontrada em $ISO_PATH (será verificada no job de build do CI)."
+else
+    ok "ISO encontrada: $ISO_PATH"
+    SIZE="$(stat -c %s "$ISO_PATH")"
+    MAX_BYTES=$(( MAX_ISO_MB * 1000000 ))
+    if [ "$SIZE" -le "$MAX_BYTES" ]; then
+        ok "tamanho: $SIZE bytes (<= ${MAX_ISO_MB} MB)"
+    else
+        fail "tamanho: $SIZE bytes excede ${MAX_ISO_MB} MB"
+    fi
+
+    if command -v xorriso >/dev/null 2>&1; then
+        xorriso -indev "$ISO_PATH" -report_el_torito plain >"$TMP/elt" 2>/dev/null || true
+        if grep -q 'El Torito boot img' "$TMP/elt" && grep -qiE 'BIOS' "$TMP/elt" && grep -qiE 'UEFI' "$TMP/elt"; then
+            ok "ISO híbrida: entradas de boot BIOS e UEFI presentes"
+        else
+            fail "ISO não parece híbrida BIOS+UEFI"
+        fi
+        xorriso -indev "$ISO_PATH" -find /live /boot/grub /.disk -type f >"$TMP/files" 2>/dev/null || true
+        for need in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg /.disk/packages.manifest /.disk/backports.policy; do
+            if grep -qx "$need" "$TMP/files"; then ok "ISO contém $need"; else fail "ISO sem $need"; fi
+        done
+        xorriso -osirrox on -indev "$ISO_PATH" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1 || true
+        if [ -f "$TMP/grub.cfg" ] && grep -q 'boot=live' "$TMP/grub.cfg" && grep -q 'username=kurani' "$TMP/grub.cfg"; then
+            ok "GRUB: boot=live e username=kurani configurados"
+        else
+            fail "GRUB sem parâmetros live esperados"
+        fi
+    else
+        warn "xorriso ausente; checagens estruturais da ISO puladas."
+    fi
+
+    if [ -f "$(dirname "$ISO_PATH")/SHA256SUMS" ]; then
+        if ( cd "$(dirname "$ISO_PATH")" && sha256sum -c SHA256SUMS >/dev/null 2>&1 ); then
+            ok "SHA256SUMS válido"
+        else
+            fail "SHA256SUMS não confere"
+        fi
+    else
+        fail "SHA256SUMS ausente ao lado da ISO"
+    fi
+    for arte in packages.manifest backports.policy; do
+        [ -s "$(dirname "$ISO_PATH")/$arte" ] && ok "artefato presente: $arte" || fail "artefato ausente: $arte"
+    done
+fi
+
+# ===========================================================================
+echo
+printf 'Kurani verify-repo — OK: %d | AVISOS: %d | FALHAS: %d\n' "$PASSES" "$WARNS" "$FAILS"
+[ "$FAILS" -eq 0 ]

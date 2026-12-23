@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - Central Kurani
+# ---------------------------------------------------------------------------
+# GUI leve em kdialog/Bash: os "Ícones Mágicos" modernizados do Kurumin.
+# Cada botão executa uma tarefa comum no Debian/Devuan de forma IDEMPOTENTE,
+# e mostra o comando exato no Konsole (via kurani-magic-cmd) antes de executar.
+#
+# Uso:
+#   central-kurani                 # abre a janela
+#   central-kurani --dry-run       # lista os comandos de todas as ações
+#   central-kurani --dry-run AÇÃO  # mostra o comando de uma ação (nvidia, zram...)
+#
+# Base: Devuan Excalibur (Trixie) + SysVinit, sem systemd.
+# ---------------------------------------------------------------------------
+set -u
+
+MAGIC="/usr/local/bin/kurani-magic-cmd"
+HELP="/usr/local/bin/kurani-help"
+SERVICES="/usr/local/bin/kurani-services"
+DOCTOR="/usr/local/bin/kurani-doctor"
+KD="kdialog"
+
+DRY_RUN=0
+if [ "${1:-}" = "--dry-run" ]; then
+    DRY_RUN=1
+    shift
+fi
+
+# Comandos de cada ação (executados com sudo dentro do wrapper kurani-magic-cmd).
+# Todos são idempotentes: repetir a ação não quebra nem duplica configuração.
+# Backports do Devuan Excalibur: flag -t excalibur-backports.
+action_cmd() {
+    case "$1" in
+        nvidia)
+            echo 'dpkg -s nvidia-driver >/dev/null 2>&1 && echo "nvidia-driver já está instalado." || { apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver firmware-misc-nonfree || apt-get install -y nvidia-driver firmware-misc-nonfree); }' ;;
+        firmware)
+            echo 'apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros' ;;
+        codecs)
+            echo 'apt-get update && apt-get install -y --no-install-recommends ffmpeg vlc gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa' ;;
+        zram)
+            echo 'printf "ALGO=zstd\nPERCENT=50\nPRIORITY=100\n" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h' ;;
+        flatpak)
+            echo 'apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version' ;;
+        jogos)
+            echo 'apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris' ;;
+        kernel)
+            echo 'apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r' ;;
+        update)
+            echo 'apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean' ;;
+        clean)
+            echo 'apt-get autoremove --purge -y && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && echo "Limpeza concluída."' ;;
+        doctor)
+            echo '/usr/local/bin/kurani-doctor --text' ;;
+        *)
+            return 1 ;;
+    esac
+}
+
+# --- Modo --dry-run (linha de comando; usado também nos testes do CI) ---
+if [ "$DRY_RUN" -eq 1 ]; then
+    if [ -n "${1:-}" ]; then
+        if CMD="$(action_cmd "$1")"; then
+            "$MAGIC" --text --dry-run "$1" "$CMD" 2>/dev/null || printf '%s\n' "$CMD"
+            exit 0
+        fi
+        echo "Ação desconhecida: $1" >&2
+        exit 2
+    fi
+    for a in nvidia firmware codecs zram flatpak jogos kernel update clean doctor; do
+        printf '%-9s %s\n' "$a" "$(action_cmd "$a")"
+    done
+    exit 0
+fi
+
+if [ ! -x "$MAGIC" ]; then
+    $KD --error "kurani-magic-cmd não encontrado em $MAGIC." --title "Central Kurani"
+    exit 1
+fi
+
+# Texto de "Informações do sistema" (não precisa de root).
+sysinfo() {
+    local init_name="SysVinit"
+    local osname kernel uptime mem disk
+    osname=$(awk -F= '/^PRETTY_NAME=/ {print $2}' /etc/os-release | tr -d '"')
+    kernel=$(uname -r)
+    uptime=$(uptime | sed 's/.*up //; s/, *[0-9]* users.*//')
+    mem=$(free -h 2>/dev/null | awk '/^Mem:/ {print $3 " de " $2 " em uso"}')
+    disk=$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " de " $2 " usados"}')
+    $KD --msgbox "Kurani — Informações do sistema
+────────────────────────────────────
+Sistema:      $osname
+Base:         Devuan Excalibur (Debian 13 Trixie)
+Init:         $init_name (PID 1 = /sbin/init, sem systemd)
+Desktop:      KDE Plasma 6
+Kernel:       $kernel
+Ligado há:    $uptime
+Memória:      $mem
+Disco (/):    $disk
+
+Serviços:     /etc/init.d  (use a opção “Gerenciar serviços”)
+Backports:    apt -t excalibur-backports install <pacote>
+Logs:         /var/log/kurani/central-kurani.log
+" --title "Central Kurani — Sobre o Kurani"
+}
+
+while true; do
+    ESCOLHA=$($KD --menu "Central Kurani — Ícones Mágicos\nEscolha uma ação. Você verá o comando real antes de executar." \
+        --title "Central Kurani (kurani-next)" \
+        --cancel-label "Sair" \
+        nvidia   "Instalar drivers proprietários NVIDIA (backports) + firmware" \
+        firmware "Instalar firmwares extras (Wi-Fi, vídeo, etc.)" \
+        codecs   "Instalar codecs de multimídia (vídeo, áudio, streaming)" \
+        zram     "Ativar/ajustar zram (swap comprimida, pouca RAM)" \
+        flatpak  "Instalar Flatpak e habilitar o repositório Flathub" \
+        jogos    "Instalar ferramentas de jogos (Steam e Lutris via Flatpak)" \
+        kernel   "Atualizar o kernel pelo backports do Excalibur" \
+        update   "Atualizar o sistema (apt upgrade)" \
+        clean    "Limpar caches e pacotes órfãos" \
+        doctor   "Diagnóstico do sistema (kurani-doctor)" \
+        services "Gerenciar serviços do sistema (SysVinit)" \
+        help     "Ajuda rápida — como usar o Kurani" \
+        about    "Sobre o Kurani / informações do sistema" \
+        3>&1 1>&2 2>&3)
+
+    # Cancelar / fechar janela.
+    [ $? -ne 0 ] && exit 0
+
+    case "$ESCOLHA" in
+        nvidia|firmware|codecs|zram|flatpak|jogos|kernel|update|clean)
+            "$MAGIC" "Central Kurani: $ESCOLHA" "$(action_cmd "$ESCOLHA")"
+            ;;
+        doctor)
+            if [ -x "$DOCTOR" ]; then "$DOCTOR"; else $KD --error "kurani-doctor não encontrado."; fi
+            ;;
+        services)
+            if [ -x "$SERVICES" ]; then "$SERVICES"; else $KD --error "kurani-services não encontrado."; fi
+            ;;
+        help)
+            if [ -x "$HELP" ]; then "$HELP"; else $KD --error "kurani-help não encontrado."; fi
+            ;;
+        about)    sysinfo ;;
+        *)        exit 0 ;;
+    esac
+done

@@ -1,0 +1,15 @@
+/etc/os-release
+/usr/lib/os-release
+/etc/default/zramswap
+/etc/flatpak/remotes.d/flathub.flatpakrepo
+/etc/live/config.conf.d/10-kurani.conf
+/etc/sddm.conf.d/10-kurani.conf
+/etc/sudoers.d/kurani-live
+/etc/sysctl.d/99-kurani.conf
+/etc/xdg/baloofilerc
+/etc/skel/.config/kwinrc
+/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc
+/etc/skel/.config/autostart/kurani-welcome.desktop
+/etc/skel/Desktop/central-kurani.desktop
+/etc/skel/Desktop/kurani-help.desktop
+/etc/skel/Desktop/kurani-install.desktop

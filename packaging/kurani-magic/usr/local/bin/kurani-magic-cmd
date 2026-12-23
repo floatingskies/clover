@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-magic-cmd
+# ---------------------------------------------------------------------------
+# Wrapper didático dos "Ícones Mágicos".
+#
+# - Mostra o comando EXATO no Konsole antes/durante a execução.
+# - Suporta --dry-run: só mostra o comando, não executa.
+# - Grava logs em /var/log/kurani/central-kurani.log (ou em
+#   ~/.local/state/kurani/central-kurani.log se não houver permissão).
+#
+# Uso:
+#   kurani-magic-cmd "Título da ação" "comando shell"
+#   kurani-magic-cmd --dry-run "Título" "comando"
+#   kurani-magic-cmd --text --dry-run "Título" "comando"   (sem GUI)
+# ---------------------------------------------------------------------------
+set -u
+
+DRY_RUN=0
+TEXT_MODE=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1; shift ;;
+        --text)    TEXT_MODE=1; shift ;;
+        --)        shift; break ;;
+        *)         break ;;
+    esac
+done
+
+TITLE="${1:-Central Kurani}"
+CMD="${2:-}"
+if [ -z "$CMD" ]; then
+    echo "ERRO: nenhum comando informado." >&2
+    exit 1
+fi
+
+# --- Logs ---
+LOG_DIR="/var/log/kurani"
+LOG_FILE="$LOG_DIR/central-kurani.log"
+USER_LOG="${XDG_STATE_HOME:-$HOME/.local/state}/kurani/central-kurani.log"
+
+write_log() {
+    # $1 = modo (dry-run, exec, info), $2 = detalhe
+    local line
+    line="$(date -Is 2>/dev/null || date) | ${1} | ${TITLE} | ${2} | ${CMD}"
+    if mkdir -p "$LOG_DIR" 2>/dev/null && [ -w "$LOG_DIR" ]; then
+        printf '%s\n' "$line" >> "$LOG_FILE" 2>/dev/null || true
+    else
+        mkdir -p "$(dirname "$USER_LOG")" 2>/dev/null || true
+        printf '%s\n' "$line" >> "$USER_LOG" 2>/dev/null || true
+    fi
+}
+
+# --- Interface (kdialog) ou texto puro ---
+msg() {
+    if [ "$TEXT_MODE" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v kdialog >/dev/null 2>&1; then
+        printf '%s\n' "$1"
+    else
+        kdialog --msgbox "$1" --title "Central Kurani - $TITLE"
+    fi
+}
+
+EXPLICACAO="Comando que será executado:
+
+    $CMD
+
+Veja no Konsole: cada linha digitada é um comando Debian/Devuan real.
+Pressione ENTER para fechar a janela quando terminar."
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    write_log "dry-run" "apenas exibido, sem execução"
+    msg "$EXPLICACAO"
+    exit 0
+fi
+
+RESP=0
+if [ "$TEXT_MODE" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v kdialog >/dev/null 2>&1; then
+    msg "$EXPLICACAO"
+else
+    # --yesnocancel: 0 = Sim, 1 = Não, 2 = Cancelar
+    kdialog --yesnocancel "$EXPLICACAO" \
+        --yes-label "Ver no terminal e executar" \
+        --no-label "Apenas ver o comando" \
+        --cancel-label "Cancelar" \
+        --title "Central Kurani - $TITLE"
+    RESP=$?
+fi
+
+if [ "$RESP" -eq 2 ] || [ "$RESP" -eq 255 ]; then
+    exit 0
+fi
+
+# --- Script temporário executado dentro do Konsole ---
+RUNNER="$(mktemp /tmp/kurani-cmd-XXXXXX.sh)"
+# Quoting seguro do comando para o runner.
+CMD_Q="$(printf '%q' "$CMD")"
+RUNNER_Q="$(printf '%q' "$RUNNER")"
+TITLE_Q="$(printf '%q' "$TITLE")"
+LOG_FILE_Q="$(printf '%q' "$LOG_FILE")"
+
+cat > "$RUNNER" <<EOF
+#!/usr/bin/env bash
+# Arquivo gerado pela Central Kurani (pode apagar depois).
+set -u
+TITLE=${TITLE_Q}
+CMD=${CMD_Q}
+echo "=============================================================="
+echo " Kurani - \$TITLE"
+echo "=============================================================="
+echo
+echo "Comando didático (copie e estude):"
+echo
+echo "    \$CMD"
+echo
+echo "--------------------------------------------------------------"
+EOF
+
+if [ "$RESP" -eq 0 ]; then
+    write_log "exec" "execução iniciada no terminal"
+    cat >> "$RUNNER" <<EOF
+echo "Executando como root (sudo)..."
+echo
+sudo bash -c "\$CMD"
+STATUS=\$?
+echo
+echo "--------------------------------------------------------------"
+echo "Concluído. Código de saída: \$STATUS"
+echo
+# Registra o resultado no log do sistema (quando possível).
+sudo mkdir -p /var/log/kurani 2>/dev/null || true
+printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" 2>/dev/null | sudo tee -a ${LOG_FILE_Q} >/dev/null 2>&1 || true
+read -r -p "Pressione ENTER para fechar esta janela..." _ || true
+exit \$STATUS
+EOF
+else
+    write_log "view" "comando apenas exibido, sem execução"
+    cat >> "$RUNNER" <<'EOF'
+echo "Modo didático: o comando NÃO foi executado."
+echo "Para executar, abra o Konsole e rode o comando acima com sudo."
+echo
+read -r -p "Pressione ENTER para fechar esta janela..." _ || true
+exit 0
+EOF
+fi
+
+chmod +x "$RUNNER"
+
+if command -v konsole >/dev/null 2>&1 && [ "$TEXT_MODE" -eq 0 ]; then
+    konsole --title "Kurani - $TITLE" --hold -e bash "$RUNNER"
+else
+    bash "$RUNNER"
+fi
+
+rm -f "$RUNNER"

@@ -102,6 +102,7 @@ ark
 okular
 kcalc
 kfind
+# kdialog e konsole já estão acima; ferramentas do kurani-magic dependem deles.
 
 # --- Navegador ---
 firefox-esr
@@ -114,9 +115,11 @@ wireplumber
 alsa-utils
 
 # --- Otimizações para hardware modesto ---
-# zram-tools traz /etc/default/zramswap e o comando zramswap; o serviço
-# SysVinit /etc/init.d/zramswap é fornecido pelo overlay do Kurani.
-zram-tools
+# zram NÃO vem do pacote zram-tools (ele só traz unidade systemd e é dono de
+# /etc/default/zramswap). O Kurani fornece o serviço SysVinit
+# /etc/init.d/zramswap e /etc/default/zramswap pelo pacote local
+# kurani-base-config. zramctl vem do util-linux.
+util-linux
 
 # --- ferramentas de boot/instalação usadas pelo kurani-install ---
 grub-pc-bin

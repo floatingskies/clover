@@ -4,6 +4,7 @@
 # Entra no chroot e:
 #   - monta /proc, /sys, /dev, /dev/pts e /run
 #   - instala os pacotes da lista enxuta (--no-install-recommends), SEM systemd
+#   - constrói e instala via dpkg os pacotes locais kurani-base-config e kurani-magic
 #   - confirma que o init é o SysVinit (sysvinit-core) e que não há systemd
 #   - configura locales (apenas pt_BR.UTF-8 e en_US.UTF-8)
 #   - habilita serviços com update-rc.d (sddm, network-manager, zramswap, live-config)
@@ -74,6 +75,26 @@ mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/config/packages.list" |
 log "Instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
 in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 
+# --- Pacotes locais do Kurani (.deb construídos a partir de packaging/) ---
+# Nenhuma customização é copiada "na mão" para dentro do chroot: branding,
+# sysctl, zram, skel, atalhos e as ferramentas da Central Kurani pertencem a
+# pacotes registrados no dpkg (kurani-base-config e kurani-magic).
+log "Construindo os pacotes locais do Kurani (.deb)..."
+bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
+rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
+cp "$WORK_DIR"/pkgs/kurani-*.deb "$CHROOT_DIR/tmp/"
+
+log "Instalando kurani-base-config e kurani-magic via dpkg -i..."
+in_chroot dpkg -i /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb \
+    || die "Falha ao instalar os pacotes locais do Kurani (dpkg -i)."
+# dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
+in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
+for p in kurani-base-config kurani-magic; do
+    in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
+        || die "Pacote local $p não ficou instalado corretamente."
+done
+rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
+
 # --- Confirma a ausência de systemd e a presença do SysVinit ---
 log "Verificando init: SysVinit presente, systemd ausente..."
 if in_chroot dpkg-query -W -f='${Status}\n' systemd 2>/dev/null | grep -q "install ok installed"; then
@@ -109,6 +130,7 @@ log "Habilitando serviços com update-rc.d (sddm, network-manager, zramswap, liv
 in_chroot update-rc.d network-manager defaults || true
 in_chroot update-rc.d sddm defaults || true
 in_chroot update-rc.d zramswap defaults || true
+in_chroot update-rc.d kurani-bootcheck defaults || true
 in_chroot update-rc.d live-config defaults || true
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
 in_chroot update-rc.d -f networking remove 2>/dev/null || true

@@ -10,7 +10,9 @@
 #   Este script baixa esse pacote direto do espelho, extrai em $WORK_DIR
 #   e o executa sem precisar instalar nada no host.
 #
-# Também injeta os arquivos de configuração (APT, backports, pinning e overlay).
+# Também injeta a configuração do APT (fontes, backports, pinning).
+# As customizações do Kurani NÃO são copiadas para o chroot aqui: elas viram
+# pacotes .deb locais (packaging/) instalados pela etapa 02 via dpkg.
 # Deve ser executado como root.
 # ---------------------------------------------------------------------------
 set -euo pipefail
@@ -125,7 +127,7 @@ DEBOOTSTRAP_DIR="$DB_DIR/usr/share/debootstrap" \
     --components=main \
     "$SUITE" "$CHROOT_DIR" "$MIRROR"
 
-# --- 2. Configuração do APT ---
+# --- 2. Configuração do APT (fontes oficiais, sem testing/sid) ---
 log "Copiando sources.list, backports e apt-preferences..."
 mkdir -p "$CHROOT_DIR/etc/apt/sources.list.d" "$CHROOT_DIR/etc/apt/preferences.d"
 install -m 0644 "$REPO_ROOT/config/sources.list"             "$CHROOT_DIR/etc/apt/sources.list"
@@ -134,22 +136,6 @@ install -m 0644 "$REPO_ROOT/config/apt-preferences"          "$CHROOT_DIR/etc/ap
 
 # DNS para o apt dentro do chroot.
 cp /etc/resolv.conf "$CHROOT_DIR/etc/resolv.conf"
-
-# --- 3. Overlay: "Alma do Kurani" ---
-log "Aplicando overlay (branding, KWin, SysVinit, Central Kurani, instalador)..."
-cp -a "$REPO_ROOT/overlay/." "$CHROOT_DIR/"
-
-# Permissões especiais que o git não preserva.
-chmod 0440 "$CHROOT_DIR/etc/sudoers.d/kurani-live"
-chmod 0755 "$CHROOT_DIR/etc/init.d/zramswap"
-chmod 0755 "$CHROOT_DIR/usr/local/bin/central-kurani" \
-           "$CHROOT_DIR/usr/local/bin/kurani-magic-cmd" \
-           "$CHROOT_DIR/usr/local/bin/kurani-install" \
-           "$CHROOT_DIR/usr/local/bin/kurani-services" \
-           "$CHROOT_DIR/usr/local/bin/kurani-help" \
-           "$CHROOT_DIR/usr/local/bin/kurani-welcome"
-chmod 0755 "$CHROOT_DIR/etc/skel/Desktop/"*.desktop   # executável = confiável no Plasma
-chmod 0644 "$CHROOT_DIR/etc/skel/.config/autostart/"*.desktop
 
 # Lista de pacotes para a etapa 02.
 install -m 0644 "$REPO_ROOT/config/packages.list" "$CHROOT_DIR/tmp/kurani-packages.list"

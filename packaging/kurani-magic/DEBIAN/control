@@ -1,0 +1,15 @@
+Package: kurani-magic
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: kdialog, konsole, bash, coreutils, apt
+Recommends: polkitd
+Section: admin
+Priority: optional
+Description: Central Kurani (magic buttons), doctor, help and installer
+ Lightweight kdialog/Bash tools of the Kurani desktop: central-kurani
+ (one-click actions with command preview), kurani-magic-cmd (shows and runs
+ the exact command), kurani-services (SysVinit service manager),
+ kurani-doctor (local health check), kurani-help, kurani-welcome and
+ kurani-install (guided disk installer).

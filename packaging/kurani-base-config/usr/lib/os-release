@@ -1,0 +1,14 @@
+PRETTY_NAME="Kurani 1.0 (kurani-next)"
+NAME="Kurani"
+VERSION_ID="1.0"
+VERSION="1.0 (kurani-next)"
+VERSION_CODENAME=excalibur
+ID=kurani
+ID_LIKE="devuan debian"
+HOME_URL="https://github.com/kurani/kurani-next"
+SUPPORT_URL="https://github.com/kurani/kurani-next/issues"
+BUG_REPORT_URL="https://github.com/kurani/kurani-next/issues"
+PRIVACY_POLICY_URL="https://github.com/kurani/kurani-next/blob/main/README.md"
+DEBIAN_CODENAME=trixie
+DEVUAN_CODENAME=excalibur
+INIT=sysvinit

@@ -19,19 +19,42 @@ on:
   pull_request:
     paths:
       - "config/**"
-      - "overlay/**"
+      - "packaging/**"
       - "scripts/**"
+      - "Makefile"
       - ".github/workflows/build-iso.yml"
 
 permissions:
   contents: write
 
 jobs:
+  # -------------------------------------------------------------------------
+  # 1. Validação: lint estático, empacotamento .deb, políticas do repositório
+  # -------------------------------------------------------------------------
+  verify:
+    name: Verify repo (lint, packaging, policies)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar ferramentas de validação
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck python3-yaml dpkg-dev
+
+      - name: Validar repositório (verify-repo.sh)
+        run: bash scripts/verify-repo.sh --no-iso
+
+  # -------------------------------------------------------------------------
+  # 2. Build da ISO híbrida (BIOS+UEFI), manifest, política e SHA256SUMS
+  # -------------------------------------------------------------------------
   build-iso:
     name: Build ISO amd64 (Devuan Excalibur / Trixie, SysVinit)
+    needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 360
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,10 +65,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             ca-certificates curl wget xz-utils gpgv \
             xorriso squashfs-tools zstd mtools dosfstools \
-            grub-pc-bin grub-efi-amd64-bin grub-common
-
-      - name: Validar sintaxe dos scripts
-        run: make shellcheck
+            grub-pc-bin grub-efi-amd64-bin grub-common \
+            dpkg-dev python3-yaml
 
       - name: Construir ISO
         env:
@@ -53,14 +74,19 @@ jobs:
           KURANI_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
           KURANI_WORK: ${{ runner.temp }}/kurani-build
           KURANI_DIST: ${{ github.workspace }}/dist
+          KURANI_MAX_ISO_MB: "2050"
         run: |
           sudo -E env KURANI_WORK="$KURANI_WORK" KURANI_DIST="$KURANI_DIST" \
             KURANI_SQUASH_COMP="$KURANI_SQUASH_COMP" \
             KURANI_ZSTD_LEVEL="$KURANI_ZSTD_LEVEL" \
+            KURANI_MAX_ISO_MB="$KURANI_MAX_ISO_MB" \
             bash scripts/build.sh
 
-      - name: Verificar tamanho da ISO (<= 2,0 GB)
-        run: make check-size MAX_ISO_BYTES=2000000000
+      - name: Verificar tamanho (<= 2050 MB) e SHA256SUMS
+        run: make check-size MAX_ISO_MB=2050
+
+      - name: Smoke test estrutural da ISO (BIOS+UEFI, kernel, initrd, squashfs)
+        run: bash scripts/verify-repo.sh --iso dist/kurani-amd64.iso
 
       - name: Resumo do build
         if: always()
@@ -68,10 +94,12 @@ jobs:
           {
             echo "## Kurani ISO build"
             echo ""
-            if [ -f "dist/kurani-next-1.0-amd64.iso" ]; then
+            if [ -f "dist/kurani-amd64.iso" ]; then
               ls -lh dist/
               echo ""
-              echo "SHA256: \`$(cut -d' ' -f1 dist/*.sha256)\`"
+              echo "SHA256: \`$(awk '/kurani-amd64.iso/ {print $1}' dist/SHA256SUMS)\`"
+              echo ""
+              echo "Pacotes instalados: \`$(wc -l < dist/packages.manifest)\`"
             else
               echo "Nenhuma ISO gerada. Veja os logs das etapas acima."
             fi
@@ -82,18 +110,19 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-logs
-          path: |
-            ${{ runner.temp }}/kurani-build/logs/*.log
+          path: ${{ runner.temp }}/kurani-build/logs/*.log
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Publicar ISO como artefato
+      - name: Publicar ISO e artefatos
         uses: actions/upload-artifact@v4
         with:
           name: kurani-next-iso
           path: |
-            dist/*.iso
-            dist/*.sha256
+            dist/kurani-amd64.iso
+            dist/SHA256SUMS
+            dist/packages.manifest
+            dist/backports.policy
           if-no-files-found: error
           retention-days: 30
 
@@ -102,6 +131,34 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/*.iso
-            dist/*.sha256
+            dist/kurani-amd64.iso
+            dist/SHA256SUMS
+            dist/packages.manifest
+            dist/backports.policy
           generate_release_notes: true
+
+  # -------------------------------------------------------------------------
+  # 3. Smoke test de boot em QEMU (opcional): espera KURANI_BOOT_OK (SysVinit)
+  # -------------------------------------------------------------------------
+  smoke-iso:
+    name: Smoke boot em QEMU (KVM)
+    needs: build-iso
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar QEMU e xorriso
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso
+
+      - name: Baixar artefato da ISO
+        uses: actions/download-artifact@v4
+        with:
+          name: kurani-next-iso
+          path: dist
+
+      - name: Smoke boot em QEMU (espera marcador SysVinit)
+        run: bash scripts/smoke-iso.sh dist/kurani-amd64.iso 300

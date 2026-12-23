@@ -1,0 +1,14 @@
+Package: kurani-base-config
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: base-files, sysvinit-core, adduser
+Section: admin
+Priority: optional
+Description: Kurani branding, defaults and SysVinit helpers
+ Branding (os-release), sysctl tuning, zram SysVinit service, SDDM live
+ autologin, skeleton files (KDE layout, KWin low-consumption config),
+ wallpapers/icons and the Flathub remote file. All files are owned by this
+ package; /etc/os-release and /usr/lib/os-release use dpkg-divert because
+ base-files owns them in Debian/Devuan.
