@@ -1,0 +1,31 @@
+# Kurani (kurani-next) - Tema do GRUB
+title-text: "Kurani GNU/Linux 1.0"
+desktop-image: "background.jpg"
+desktop-color: "#0d2638"
+terminal-font: "DejaVu Sans Mono Regular 12"
+
++ boot_menu {
+    left = 15%
+    top = 30%
+    width = 70%
+    height = 52%
+    item_font = "DejaVu Sans Regular 14"
+    item_color = "#d8e8f4"
+    selected_item_color = "#ffffff"
+    item_height = 34
+    item_spacing = 6
+    item_padding = 6
+    icon_width = 0
+    icon_height = 0
+    scrollbar = false
+}
+
++ label {
+    left = 0
+    top = 88%
+    width = 100%
+    align = "center"
+    color = "#8fc3e0"
+    font = "DejaVu Sans Regular 10"
+    text = "Use as setas para escolher e Enter para iniciar"
+}

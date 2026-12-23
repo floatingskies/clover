@@ -24,7 +24,7 @@
 - **Usabilidade:** `kurani-doctor` (diagnóstico), `kurani-services` (serviços SysVinit), `kurani-rescue`, `kurani-help`, `kurani-welcome`, instalador `kurani-install` (abre o Calamares).
 - **Anti-quebras:** `kurani-apt-guard` bloqueia `systemd`/`snapd` e a remoção da base; backports com pin 100; `verify-repo.sh` valida tudo no CI.
 - **Repositório próprio:** pacotes do Kurani + rebuilds de upstream com patches (`+kurani1`, exemplo: `nano`), `Acquire-By-Hash`, assinados com a chave do repositório e publicados no GitHub Pages.
-- **Visual:** 23 wallpapers em `/usr/share/backgrounds/kurani/` e logos em `pixmaps`/`hicolor`.
+- **Visual e polimento:** 23 wallpapers em `/usr/share/backgrounds/kurani/`, logos em `pixmaps`/`hicolor`, esquema de cores `KuraniBlue`, SDDM/Konsole/lock screen/splash com a identidade Kurani e tema próprio de GRUB.
 
 ## Construir a ISO
 

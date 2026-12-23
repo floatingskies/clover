@@ -1,9 +1,14 @@
 # Kurani (kurani-next) - Layout clássico do Plasma 6
 # Barra inferior, menu de aplicativos (Kickoff) à esquerda, tarefas no centro,
 # bandeja do sistema (contêiner 8) e relógio à direita.
-# ATENÇÃO: todo SystrayContainmentId precisa de um bloco [Containments][N]
-# correspondente com plugin=org.kde.plasma.private.systemtray; senão o Plasma
-# mostra "Error loading Applet: package does not exist".
+#
+# IMPORTANTE (Plasma 6 / Excalibur):
+#  - A contenção da área de trabalho é "org.kde.desktopcontainment" (e não
+#    "org.kde.desktop", que gera "Error loading Applet: package does not exist").
+#  - Todo SystrayContainmentId=N precisa de um bloco [Containments][N] com
+#    plugin=org.kde.plasma.private.systemtray.
+#  - Só use plugins que existem em plasma-desktop-data / plasma-workspace-data /
+#    plasma-nm / plasma-pa (o verify-repo.sh confere a lista).
 
 [ActionPlugins][0]
 RightButton;NoModifier=org.kde.contextmenu
@@ -64,7 +69,8 @@ use24hFormat=2
 AppletOrder=2;3;4;5;6;7;9
 
 # Contêiner da bandeja do sistema (System Tray). Referenciado pelo applet 7
-# acima via SystrayContainmentId=8.
+# acima via SystrayContainmentId=8. Os itens de bandeja (ícones SNI das
+# aplicações) são geridos pelo próprio private.systemtray no Plasma 6.
 [Containments][8]
 formfactor=2
 immutability=1
@@ -75,23 +81,23 @@ wallpaperplugin=org.kde.image
 
 [Containments][8][Applets][10]
 immutability=1
-plugin=org.kde.statusnotifieritem
+plugin=org.kde.plasma.networkmanagement
 
 [Containments][8][Applets][11]
 immutability=1
-plugin=org.kde.plasma.battery
+plugin=org.kde.plasma.volume
 
 [Containments][8][Applets][12]
 immutability=1
-plugin=org.kde.plasma.networkmanagement
+plugin=org.kde.plasma.notifications
 
 [Containments][8][Applets][13]
 immutability=1
-plugin=org.kde.plasma.volume
+plugin=org.kde.plasma.clipboard
 
 [Containments][8][Applets][14]
 immutability=1
-plugin=org.kde.plasma.notifications
+plugin=org.kde.plasma.devicenotifier
 
 [Containments][8][General]
 AppletOrder=10;11;12;13;14
@@ -103,7 +109,7 @@ formfactor=1
 immutability=1
 lastScreen=0
 location=0
-plugin=org.kde.desktop
+plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
 [Containments][2][Wallpaper][org.kde.image][General]

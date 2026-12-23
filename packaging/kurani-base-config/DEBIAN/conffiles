@@ -19,3 +19,11 @@
 /etc/lsb-release
 /etc/default/grub.d/99-kurani-branding.cfg
 /etc/skel/Desktop/kurani-rescue.desktop
+/etc/skel/.config/kdeglobals
+/etc/skel/.config/kscreenlockerrc
+/etc/skel/.config/ksplashrc
+/etc/skel/.config/konsolerc
+/etc/skel/.local/share/konsole/Kurani.profile
+/etc/skel/.local/share/konsole/Kurani.colorscheme
+/usr/share/color-schemes/KuraniBlue.colors
+/usr/share/sddm/themes/breeze/theme.conf.user

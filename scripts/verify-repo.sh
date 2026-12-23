@@ -372,6 +372,20 @@ done < <(sed -n 's/^SystrayContainmentId=//p' "$APPLETSRC")
 if [ "$SYSTRAY_BAD" -eq 0 ] && ! grep -q '^SystrayContainmentId=' "$APPLETSRC"; then
     warn "appletsrc sem SystrayContainmentId (bandeja do sistema não configurada)"
 fi
+# Todo plugin= do appletsrc precisa existir no Plasma 6 do Excalibur
+# (plasma-desktop-data, plasma-workspace-data, plasma-nm, plasma-pa).
+# Plugin inexistente (ex.: org.kde.desktop, org.kde.statusnotifieritem,
+# org.kde.plasma.battery) causa "Error loading Applet: package does not exist".
+KNOWN_PLUGINS=" org.kde.panel org.kde.desktopcontainment org.kde.plasma.kickoff org.kde.plasma.marginsseparator org.kde.plasma.taskmanager org.kde.plasma.panelspacer org.kde.plasma.systemtray org.kde.plasma.digitalclock org.kde.plasma.networkmanagement org.kde.plasma.volume org.kde.plasma.notifications org.kde.plasma.clipboard org.kde.plasma.devicenotifier org.kde.plasma.private.systemtray "
+BAD_PLUGIN=0
+while IFS= read -r plug; do
+    [ -z "$plug" ] && continue
+    case "$KNOWN_PLUGINS" in
+        *" $plug "*) : ;;
+        *) fail "appletsrc: plugin inexistente no Plasma 6 do Excalibur: $plug"; BAD_PLUGIN=1 ;;
+    esac
+done < <(sed -n 's/^plugin=//p' "$APPLETSRC")
+[ "$BAD_PLUGIN" -eq 0 ] && ok "appletsrc: todos os plugins existem no Plasma 6 do Excalibur"
 
 # --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
@@ -443,6 +457,15 @@ for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-brandin
 done
 grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
     && ok "GRUB usa o nome Kurani" || fail "GRUB_DISTRIBUTOR não é Kurani"
+[ -s packaging/kurani-base-config/boot/grub/themes/kurani/theme.txt ] \
+    && [ -s packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
+    && grep -q 'GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
+    && ok "GRUB com tema visual Kurani" || fail "tema do GRUB ausente ou GRUB_THEME não configurado"
+for f in etc/skel/.config/kdeglobals usr/share/color-schemes/KuraniBlue.colors usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.colorscheme etc/skel/.config/kscreenlockerrc; do
+    [ -s "packaging/kurani-base-config/$f" ] && ok "polimento visual: $f" || fail "polimento visual ausente: $f"
+done
+grep -q 'ColorScheme=KuraniBlue' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ok "KDE com esquema de cores KuraniBlue" || fail "kdeglobals sem KuraniBlue"
 [ -f packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc ] \
     && grep -q 'productName:[[:space:]]*Kurani' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
     && ok "Calamares com branding Kurani" || fail "Calamares sem branding Kurani"

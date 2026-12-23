@@ -1,5 +1,13 @@
 # Kurani (kurani-next) - KWin otimizado para baixo consumo
 # Sem blur, sem sombras pesadas, sem animações lentas.
+[org.kde.kdecoration2]
+BorderSize=Normal
+ButtonsOnLeft=F
+ButtonsOnRight=IAX
+library=org.kde.breeze
+NoPlugin=false
+theme=Breeze
+
 [Compositing]
 Enabled=true
 Backend=OpenGL

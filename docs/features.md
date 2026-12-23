@@ -169,8 +169,9 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
   - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani;
   - `kurani-tux.png` (Tux + Kurani) — instalador e boas-vindas;
   - `kurani-wordmark.png`, `kurani-tux.png`, `distributor-logo.png` em `/usr/share/pixmaps/`.
-- Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).
-- Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani.
+- Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja do sistema própria (`[Containments][8]`: rede, volume, notificações, clipboard, dispositivos) e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).
+- **Polimento do desktop:** esquema de cores `KuraniBlue` (azul #1f6f9e) e `kdeglobals` (Noto Sans 10, ícones Breeze, accent Kurani); SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil e esquema de cores `Kurani`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
+- Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani e Recuperação do Kurani.
 
 ## Live Boot e instalação
 
