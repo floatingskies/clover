@@ -66,7 +66,8 @@ fetch_pkg_filename() {
 
     mkdir -p "$CACHE_DIR"
     if [ ! -s "$index" ]; then
-        log "Baixando índice de pacotes do Devuan Excalibur..."
+        # stderr: esta função é chamada dentro de $(...), não misture log com o retorno.
+        log "Baixando índice de pacotes do Devuan Excalibur..." >&2
         download "$MIRROR/dists/$SUITE/main/binary-$ARCH/Packages.xz" "$index.xz"
         xz -dc "$index.xz" > "$index"
     fi
@@ -87,8 +88,8 @@ fetch_pkg_filename() {
 log "Baixando debootstrap e devuan-keyring do espelho Devuan..."
 DB_FN="$(fetch_pkg_filename debootstrap)"
 KEY_FN="$(fetch_pkg_filename devuan-keyring)"
-[ -n "$DB_FN" ]  || die "debootstrap não encontrado no índice do Devuan."
-[ -n "$KEY_FN" ] || die "devuan-keyring não encontrado no índice do Devuan."
+[[ "$DB_FN"  =~ ^pool/ ]] || die "debootstrap não encontrado no índice do Devuan (retorno: '$DB_FN')."
+[[ "$KEY_FN" =~ ^pool/ ]] || die "devuan-keyring não encontrado no índice do Devuan (retorno: '$KEY_FN')."
 
 download "$MIRROR/$DB_FN"  "$CACHE_DIR/debootstrap.deb"
 download "$MIRROR/$KEY_FN" "$CACHE_DIR/devuan-keyring.deb"
