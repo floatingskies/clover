@@ -4,7 +4,7 @@ Comment=Kurani Dark icon theme: breeze-dark + logo do Kurani nos menus Iniciar
 Inherits=breeze-dark,hicolor
 Example=folder
 
-Directories=22x22/apps,32x32/apps,48x48/apps,64x64/apps,128x128/apps,256x256/apps
+Directories=22x22/apps,32x32/apps,48x48/apps,64x64/apps,128x128/apps,256x256/apps,scalable/apps
 
 [22x22/apps]
 Size=22
@@ -35,3 +35,10 @@ Type=Fixed
 Size=256
 Context=Applications
 Type=Fixed
+
+[scalable/apps]
+Size=512
+MinSize=8
+MaxSize=1024
+Context=Applications
+Type=Scalable

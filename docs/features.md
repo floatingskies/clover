@@ -191,7 +191,7 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
   - 3 `gato-preto-*.jpeg`, 19 papéis de parede extras do Unsplash normalizados em 1920x1080 (JPEG qualidade 86, crédito do fotógrafo no nome) e 3 `low-poly-*.jpeg`;
   - **Seletor de wallpapers do KDE:** cada imagem vira um pacote em `/usr/share/wallpapers/Kurani-<nome>/` com `metadata.json` (KPlugin: Authors/Id/License/Name), `contents/images/1920x1080.<ext>` e `contents/screenshot.<ext>` (symlinks para `/usr/share/backgrounds/kurani/`), no formato do Plasma 6, então todos aparecem em Configurar Área de Trabalho > Papel de parede.
 - Logos:
-  - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani;
+  - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani; versão vetorial em `kurani-logo.svg`/`distributor-logo.svg` (e variantes `-symbolic.svg`) com `currentColor` + classe `ColorScheme-Text` do Breeze: o KDE recolore o logo conforme o tema (escuro em tema claro, claro em tema escuro), e Kickoff e a Central usam `kurani-logo-symbolic` para não sumir no painel escuro;
   - `kurani-tux.png` (Tux + Kurani) — instalador e boas-vindas;
   - `kurani-wordmark.png`, `kurani-tux.png`, `distributor-logo.png` em `/usr/share/pixmaps/`.
 - Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja do sistema própria (`[Containments][8]`: rede, volume, notificações, clipboard, dispositivos) e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).

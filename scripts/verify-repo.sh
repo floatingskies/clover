@@ -683,10 +683,58 @@ if grep -q '^\[Icons\]$' packaging/kurani-base-config/etc/skel/.config/kdeglobal
 else
     fail "kdeglobals: [Icons] Theme=Kurani ausente"
 fi
-if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=kurani-logo$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
-    ok "Kickoff configurado com icon=kurani-logo"
+if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=kurani-logo-symbolic$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
+    ok "Kickoff configurado com icon=kurani-logo-symbolic (segue claro/escuro do painel)"
 else
-    fail "Kickoff (appletsrc) sem icon=kurani-logo"
+    fail "Kickoff (appletsrc) sem icon=kurani-logo-symbolic"
+fi
+# Logo do Kurani em SVG dinâmico (claro/escuro): o traço usa currentColor com a
+# classe ColorScheme-Text (mecanismo do Breeze); os nomes *-symbolic o KDE
+# recolore conforme o tema atual (escuro em tema claro, claro em tema escuro).
+# Kurani (tema claro) guarda a cor escura; KuraniDark (escuro) guarda a clara.
+if python3 - <<'PYS'
+import re, os
+from pathlib import Path
+root = Path('packaging/kurani-base-config')
+icons = root/'usr/share/icons'
+def lum(h):
+    h=h.lstrip('#'); c=tuple(int(h[i:i+2],16) for i in (0,2,4))
+    return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
+def check_plain(p, mode):
+    assert (root/p).is_file(), p
+    t=(root/p).read_text(encoding='utf-8')
+    assert 'id="current-color-scheme"' in t, p
+    assert '.ColorScheme-Text' in t and 'fill="currentColor"' in t and 'class="ColorScheme-Text"' in t, p
+    assert 'viewBox="0 0 512 512"' in t and '<path' in t and 'fill-rule="evenodd"' in t, p
+    m=re.search(r'\.ColorScheme-Text\s*\{\s*color:(#[0-9a-fA-F]{6})', t)
+    assert m, p
+    l=lum(m.group(1))
+    if mode=='light': assert l < 90, (p, m.group(1), l)
+    else: assert l > 190, (p, m.group(1), l)
+for n in ('kurani-logo.svg','kurani-logo-symbolic.svg','distributor-logo.svg','distributor-logo-symbolic.svg'):
+    for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
+        p=f'{base}/{n}'
+        check_plain(p, 'light')
+for theme, mode in (('Kurani','light'),('KuraniDark','dark')):
+    for n in ('kurani-logo.svg','distributor-logo.svg'):
+        check_plain(f'usr/share/icons/{theme}/scalable/apps/{n}', mode)
+    sd=root/'usr/share/icons'/theme/'scalable/apps'
+    for n, tgt in (('kurani-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
+                   ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
+                   ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/kurani-logo-symbolic.svg'),
+                   ('start-here-kde.svg','kurani-logo.svg'), ('start-here.svg','kurani-logo.svg')):
+        p=sd/n
+        assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
+    it=(root/f'usr/share/icons/{theme}/index.theme').read_text()
+    assert 'scalable/apps' in it and '[scalable/apps]' in it and 'Type=Scalable' in it, theme
+# atalho da Central usa o logo simbolico (barra de tarefas/painel claro ou escuro)
+dk=(root/'etc/skel/Desktop/central-kurani.desktop').read_text()
+assert 'Icon=kurani-logo-symbolic' in dk
+PYS
+then
+    ok "logos SVG dinâmicos (kurani-logo e distributor-logo): currentColor/ColorScheme-Text, -symbolic e cores por tema (Kurani escuro / KuraniDark claro)"
+else
+    fail "logos SVG dinâmicos ausentes ou fora do padrão claro/escuro"
 fi
 # tema de icones escuro (breeze-dark) para o KuraniDark
 ITD="packaging/kurani-base-config/usr/share/icons/KuraniDark"
