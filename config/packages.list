@@ -63,6 +63,8 @@ firmware-atheros
 # --- Kernel e sistema live (SysVinit) ---
 linux-image-amd64
 initramfs-tools
+# zstd: compressão do initramfs (update-initramfs) e do SquashFS
+zstd
 live-boot
 live-config
 live-config-sysvinit

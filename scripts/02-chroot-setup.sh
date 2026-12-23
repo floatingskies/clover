@@ -32,8 +32,13 @@ fi
 MOUNTED=()
 cleanup() {
     set +e
-    for d in "${MOUNTED[@]}"; do
-        mountpoint -q "$d" && umount "$d"
+    # Ordem inversa: /dev/pts antes de /dev, /run por último (evita "target is busy").
+    local i
+    for (( i=${#MOUNTED[@]}-1; i>=0; i-- )); do
+        d="${MOUNTED[$i]}"
+        if mountpoint -q "$d"; then
+            umount "$d" 2>/dev/null || umount -l "$d" 2>/dev/null || true
+        fi
     done
 }
 trap cleanup EXIT
@@ -85,7 +90,8 @@ rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
 cp "$WORK_DIR"/pkgs/kurani-*.deb "$CHROOT_DIR/tmp/"
 
 log "Instalando kurani-base-config e kurani-magic via dpkg -i..."
-in_chroot dpkg -i /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb \
+# O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
+in_chroot sh -c 'dpkg -i /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb' \
     || die "Falha ao instalar os pacotes locais do Kurani (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
