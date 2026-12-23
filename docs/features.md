@@ -32,7 +32,7 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 - **Início:** Atualizar o sistema, Diagnóstico, LibreOffice Fresh, Kernel atual, zram, Recuperação.
 - **Hardware:** NVIDIA, Broadcom (Wi-Fi), firmwares, kernel atual (backports), kernel LTS (6.12), zram, TRIM em SSDs.
 - **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Otimização para jogos (`kurani-gaming`), Extras (`kurani-extras`), Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
-- **Sistema:** Atualizar, tema claro (`tema-claro`/`KuraniLight`), tema escuro (`tema-escuro`/`KuraniDark`), reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
+- **Sistema:** Atualizar, paletas de cores na categoria **Aparência** (`paleta-gato-preto`, `paleta-aqua`, `paleta-catppuccin-mocha`, `paleta-catppuccin-latte`, `paleta-tokyo-night`, `paleta-tokyo-night-day`), reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
 - **Rede:** Flatpak + Flathub, atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços SysVinit, recuperação, ajuda, instalador, logs e sobre.
 
@@ -171,7 +171,7 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 
 ## Branding sem Debian
 
-- `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/lsb-release`: texto e ASCII art do Kurani 1.0.
+- `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/lsb-release` e `os-release`: texto e ASCII art do Kurani 2.0 (Gato Preto), com a próxima 3.0 (Lobo Guará) anunciada.
 - `GRUB_DISTRIBUTOR="Kurani"` em `/etc/default/grub.d/99-kurani-branding.cfg`; `update-grub` roda no `postinst`.
 - `/etc/os-release` e `/usr/lib/os-release` já eram do Kurani.
 - Todos esses arquivos pertencem ao `kurani-base-config` e usam `dpkg-divert` sobre os arquivos do `base-files`, preservando os originais como `*.debian`.
@@ -186,10 +186,10 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 
 ## Visual e identidade visual
 
-- Wallpapers em `/usr/share/backgrounds/kurani/` (23 imagens):
-  - `kurani-montanhas.jpg` é o **padrão** do Plasma;
-  - artes da distro: `kurani-lago-e-floresta.jpg`, `kurani-amazonia.jpg`, `kurani-praia.jpg`;
-  - 19 papéis de parede extras do Unsplash normalizados em 1920x1080 (JPEG qualidade 86), com crédito do fotógrafo no nome do arquivo.
+- Wallpapers em `/usr/share/backgrounds/kurani/` (26 imagens; removidos os 4 AI generated `kurani-amazonia`, `kurani-lago-e-floresta`, `kurani-montanhas` e `kurani-praia`):
+  - `gato-preto-1.jpeg` é o **padrão** do Plasma;
+  - 3 `gato-preto-*.jpeg`, 19 papéis de parede extras do Unsplash normalizados em 1920x1080 (JPEG qualidade 86, crédito do fotógrafo no nome) e 3 `low-poly-*.jpeg`;
+  - **Seletor de wallpapers do KDE:** cada imagem vira um pacote em `/usr/share/wallpapers/Kurani-<nome>/` com `metadata.json` (KPlugin: Authors/Id/License/Name), `contents/images/1920x1080.<ext>` e `contents/screenshot.<ext>` (symlinks para `/usr/share/backgrounds/kurani/`), no formato do Plasma 6, então todos aparecem em Configurar Área de Trabalho > Papel de parede.
 - Logos:
   - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani;
   - `kurani-tux.png` (Tux + Kurani) — instalador e boas-vindas;
@@ -197,9 +197,11 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 - Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja do sistema própria (`[Containments][8]`: rede, volume, notificações, clipboard, dispositivos) e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).
 - **Logo nos três menus Iniciar:** tema de ícones próprio `/usr/share/icons/Kurani/` (herda `breeze,hicolor`) com `start-here-kde`, `start-here-kde-symbolic` e `start-here` = `kurani-logo.png` em 6 tamanhos; `[Icons] Theme=Kurani` no `kdeglobals`; no Kickoff, `icon=kurani-logo` no `appletsrc`. Assim Kickoff, Kicker e Dashboard mostram a logo do Kurani.
 - **Fastfetch com logo do Kurani:** `/etc/xdg/fastfetch/config.jsonc` (parte do `kurani-base-config`, vale já no ISO) usa `/usr/share/kurani/kurani-logo.txt` (ASCII art do `kurani-logo.txt` da raiz com `$1`) em azul-marinho (256/24) e chaves em azul do Kurani — sem logo nem cores do Debian/Devuan. O patch `upstream/patches/fastfetch/kurani-logo.patch` recompila o `fastfetch` (`+kurani1` no repositório APT) com o mesmo ASCII embutido e detecção por `ID=kurani`.
-- **Temas somente claro ou somente escuro:** `KuraniLight` (claro, padrão) e `KuraniDark` (escuro), com janela, cabeçalho, barra de ferramentas, menus, dicas e decoração no mesmo modo (sem mistura claro/escuro — era a causa de ícones escuros sobre barra escura no Dolphin). Tema de ícones `Kurani` (herda `breeze`) e `KuraniDark` (herda `breeze-dark`), ambos com a logo do Kurani nos menus Iniciar. `kurani-look light|dark` alterna cores + ícones (também na Central: Tema claro / Tema escuro).
+- **Paletas somente claras ou somente escuras (só Breeze, sem temas de terceiros):** `KuraniGatoPreto` (escuro preto, **padrão da 2.0 Gato Preto**), `KuraniAqua` (claro estilo macOS Sequoia/Aqua), `KuraniCatppuccinMocha`/`KuraniCatppuccinLatte`, `KuraniTokyoNight`/`KuraniTokyoNightDay`. Cada esquema tem janela, cabeçalho, barra de ferramentas, menus, dicas, seleção e decoração no mesmo modo (sem mistura claro/escuro), e cada um tem um esquema de cores próprio do Konsole em `/usr/share/konsole/Kurani<Paleta>.colorscheme` (perfil `Kurani.profile`). Temas de ícones `Kurani` (claro, herda `breeze`) e `KuraniDark` (escuro, herda `breeze-dark`), ambos com a logo do Kurani nos menus Iniciar. `kurani-look <paleta>` (atalhos `light`=Aqua, `dark`=Gato Preto) aplica esquema KDE + ícones + terminal; na Central Kurani fica em **Aparência**, com um clique por paleta. Contraste validado no CI para as 6 paletas e os 6 terminais.
+- **Calamares:** `stylesheet.qss` com fundo claro, texto escuro e destaque azul `#1f6f9e`; branding `Kurani 2.0 (Gato Preto)`. Senha do usuário com **mínimo de 2 caracteres**, sem limite máximo (`maxLength: -1`) e sem checagem de dicionário (`libpwquality` com `dictcheck=0`, `usercheck=0`, `minlen=0`, `enforcing=0`).
+- **Ajuda do Kurani:** reescrita em Python + PyQt6 (padrão da Central), com barra lateral de assuntos, busca, conteúdo formatado e tema claro/escuro; funciona sem Qt em `kurani-help --text`, `--dry-run` e `--topic <assunto>`.
 - **Painel:** atalhos com IDs reais dos `.desktop` (`org.kde.dolphin.desktop`, `org.kde.konsole.desktop`, `systemsettings.desktop`, `firefox-esr.desktop`) e sem duplicatas `preferred://`, eliminando ícones vazios/quebrados na barra de tarefas.
-- **Polimento do desktop:** `kdeglobals` (Noto Sans 10, tema de ícones `Kurani`, accent Kurani #1f6f9e); Central Kurani com modo claro/escuro coerente; SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil e esquema de cores `Kurani`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
+- **Polimento do desktop:** `kdeglobals` (Noto Sans 10, tema de ícones `KuraniDark` com a paleta Gato Preto, accent Kurani #1f6f9e); Central Kurani com modo claro/escuro coerente; SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil `Kurani` e esquema `KuraniGatoPreto`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
 - Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani e Recuperação do Kurani.
 
 ## Live Boot e instalação

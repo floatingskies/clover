@@ -125,5 +125,5 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Marca principal ("K"): ícone `kurani-logo` (pixmaps + hicolor 256/512) e `distributor-logo.png`.
 - Tux + Kurani: ícone `kurani-tux` (instalador e boas-vindas).
 - Assinatura "Kurani": `kurani-wordmark.png`.
-- Wallpaper padrão: `/usr/share/backgrounds/kurani/kurani-montanhas.jpg`.
+- Wallpaper padrão: `/usr/share/backgrounds/kurani/gato-preto-1.jpeg`.
 - 19 wallpapers extras do Unsplash (1920x1080) com crédito no nome do arquivo.

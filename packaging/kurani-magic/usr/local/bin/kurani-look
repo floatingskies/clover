@@ -1,19 +1,28 @@
 #!/usr/bin/env bash
 # Kurani (kurani-next) - kurani-look
 # ---------------------------------------------------------------------------
-# Alterna a aparencia do Plasma entre SOMENTE claro e SOMENTE escuro:
-#   kurani-look light   -> KuraniLight (cores) + tema de icones Kurani
-#   kurani-look dark    -> KuraniDark  (cores) + tema de icones KuraniDark
-# Sem mistura de cores: cada esquema define janela, cabecalho, menus, dicas e
-# icones com contraste correto.
+# Troca a paleta do Plasma (somente Breeze, sem temas de terceiros) e o tema
+# do terminal Konsole de uma vez, sem mexer no KDE na mao.
 #
-# Funciona como usuario normal ou via sudo (da Central Kurani): quando roda
-# como root, aplica na conta do usuario que chamou (SUDO_USER).
+# Paletas (todas claras OU todas escuras, sem mistura):
+#   gato-preto        Kurani Gato Preto        (escuro, preto; padrao v2)
+#   aqua              Kurani Aqua              (claro, estilo macOS Sequoia)
+#   catppuccin-mocha  Kurani Catppuccin Mocha  (escuro)
+#   catppuccin-latte  Kurani Catppuccin Latte  (claro)
+#   tokyo-night       Kurani Tokyo Night       (escuro)
+#   tokyo-night-day   Kurani Tokyo Night Day   (claro)
+# Atalhos: light = aqua, dark = gato-preto.
+#
+# Aplica: esquema de cores do KDE (kdeglobals + plasma-apply-colorscheme),
+# tema de icones (Kurani/KuraniDark), cores do Konsole (perfil Kurani.profile)
+# e avisa o KDE da mudanca. Funciona como usuario normal ou via sudo (Central
+# Kurani): como root, aplica na conta do usuario que chamou (SUDO_USER).
 #
 # Uso:
-#   kurani-look light|dark
-#   kurani-look --dry-run light|dark   (so mostra os comandos)
-#   kurani-look --text                 (mostra o modo atual)
+#   kurani-look gato-preto|aqua|catppuccin-mocha|catppuccin-latte|tokyo-night|tokyo-night-day
+#   kurani-look light|dark            (atalhos: aqua / gato-preto)
+#   kurani-look --dry-run <paleta>    (so mostra os comandos)
+#   kurani-look --text                (mostra o modo atual)
 # ---------------------------------------------------------------------------
 set -u
 
@@ -24,10 +33,12 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT=1; shift ;;
-        light|claro)  MODE="light"; shift ;;
-        dark|escuro)  MODE="dark"; shift ;;
-        -h|--help)    MODE="help"; shift ;;
-        *) echo "ERRO: opcao desconhecida: $1 (use light ou dark)" >&2; exit 2 ;;
+        gato-preto|aqua|catppuccin-mocha|catppuccin-latte|tokyo-night|tokyo-night-day)
+            MODE="$1"; shift ;;
+        light|claro) MODE="aqua"; shift ;;
+        dark|escuro) MODE="gato-preto"; shift ;;
+        -h|--help)   MODE="help"; shift ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use gato-preto, aqua, catppuccin-mocha, catppuccin-latte, tokyo-night, tokyo-night-day, light ou dark)" >&2; exit 2 ;;
     esac
 done
 
@@ -36,6 +47,8 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 [ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
 TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || echo 0)"
 KDEGLOBALS="$TARGET_HOME/.config/kdeglobals"
+KPROFILE="$TARGET_HOME/.local/share/konsole/Kurani.profile"
+SYS_PROFILE="/usr/share/konsole/Kurani.profile"
 
 current_mode() {
     local cur=""
@@ -43,26 +56,40 @@ current_mode() {
         cur="$(sed -n 's/^ColorScheme=//p' "$KDEGLOBALS" | head -1)"
     fi
     case "$cur" in
-        KuraniDark) echo "dark" ;;
-        KuraniLight) echo "light" ;;
-        *) echo "light (padrao; configuracao atual: ${cur:-desconhecida})" ;;
+        KuraniGatoPreto) echo "gato-preto" ;;
+        KuraniAqua) echo "aqua" ;;
+        KuraniCatppuccinMocha) echo "catppuccin-mocha" ;;
+        KuraniCatppuccinLatte) echo "catppuccin-latte" ;;
+        KuraniTokyoNight) echo "tokyo-night" ;;
+        KuraniTokyoNightDay) echo "tokyo-night-day" ;;
+        *) echo "gato-preto (padrao; configuracao atual: ${cur:-desconhecida})" ;;
     esac
 }
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
-    echo "kurani-look - aparencia do Kurani (somente claro ou escuro)"
-    [ -n "$MODE" ] && printf '\n'
-    echo "Uso: kurani-look light|dark  [--dry-run] [--text]"
+    echo "kurani-look - paletas do Kurani (Breeze claro ou escuro + Konsole)"
+    echo
+    echo "Uso: kurani-look <paleta> [--dry-run] [--text]"
+    echo "  gato-preto        escuro, preto (padrao da versao 2.0 Gato Preto)"
+    echo "  aqua              claro, estilo macOS Sequoia"
+    echo "  catppuccin-mocha  escuro (Catppuccin Mocha)"
+    echo "  catppuccin-latte  claro (Catppuccin Latte)"
+    echo "  tokyo-night       escuro (Tokyo Night)"
+    echo "  tokyo-night-day   claro (Tokyo Night Day)"
+    echo "  light | dark      atalhos para aqua / gato-preto"
     echo "Modo atual: $(current_mode)"
-    [ "$MODE" = "help" ] || true
     exit 0
 fi
 
-if [ "$MODE" = "dark" ]; then
-    SCHEME="KuraniDark"; ICONS="KuraniDark"
-else
-    SCHEME="KuraniLight"; ICONS="Kurani"
-fi
+case "$MODE" in
+    gato-preto)       SCHEME="KuraniGatoPreto";       ICONS="KuraniDark"; DESC="Gato Preto (escuro)" ;;
+    aqua)             SCHEME="KuraniAqua";             ICONS="Kurani";     DESC="Aqua (claro)" ;;
+    catppuccin-mocha) SCHEME="KuraniCatppuccinMocha";  ICONS="KuraniDark"; DESC="Catppuccin Mocha (escuro)" ;;
+    catppuccin-latte) SCHEME="KuraniCatppuccinLatte";  ICONS="Kurani";     DESC="Catppuccin Latte (claro)" ;;
+    tokyo-night)      SCHEME="KuraniTokyoNight";       ICONS="KuraniDark"; DESC="Tokyo Night (escuro)" ;;
+    tokyo-night-day)  SCHEME="KuraniTokyoNightDay";    ICONS="Kurani";     DESC="Tokyo Night Day (claro)" ;;
+esac
+KSCHEME="$SCHEME"
 
 KW="$(command -v kwriteconfig6 2>/dev/null || command -v kwriteconfig5 2>/dev/null || true)"
 PLASMA_APPLY="$(command -v plasma-apply-colorscheme 2>/dev/null || true)"
@@ -84,7 +111,7 @@ CMD_KW_SCHEME=("$KW" --file "$KDEGLOBALS" --group General --key ColorScheme "$SC
 CMD_KW_ICONS=("$KW" --file "$KDEGLOBALS" --group Icons --key Theme "$ICONS")
 
 if [ "$TEXT" -eq 1 ]; then
-    echo "Modo: $MODE (cores $SCHEME, icones $ICONS)"
+    echo "Modo: $MODE ($DESC) -> cores $SCHEME, icones $ICONS, terminal $KSCHEME"
     exit 0
 fi
 
@@ -92,11 +119,14 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "plasma-apply-colorscheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group General --key ColorScheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group Icons --key Theme $ICONS"
-    echo "modo=$MODE esquema=$SCHEME icones=$ICONS"
+    echo "mkdir -p $(dirname "$KPROFILE")"
+    echo "cp $SYS_PROFILE $KPROFILE  # se ainda nao existir"
+    echo "sed -i 's/^ColorScheme=.*/ColorScheme=$KSCHEME/' $KPROFILE"
+    echo "modo=$MODE esquema=$SCHEME icones=$ICONS terminal=$KSCHEME"
     exit 0
 fi
 
-mkdir -p "$TARGET_HOME/.config"
+mkdir -p "$TARGET_HOME/.config" "$(dirname "$KPROFILE")"
 if [ -n "$PLASMA_APPLY" ]; then
     run_user "$PLASMA_APPLY" "$SCHEME" >/dev/null 2>&1 || true
 fi
@@ -104,14 +134,26 @@ if [ -n "$KW" ]; then
     run_user "${CMD_KW_SCHEME[@]}" || true
     run_user "${CMD_KW_ICONS[@]}" || true
 else
-    echo "AVISO: kwriteconfig6/5 nao encontrado; instale kde-config-gtk-style ou plasma-workspace." >&2
+    echo "AVISO: kwriteconfig6/5 nao encontrado; instale plasma-workspace." >&2
     exit 1
 fi
+
+# Konsole: perfil Kurani.profile do usuario aponta para o esquema da paleta.
+if [ ! -f "$KPROFILE" ] && [ -f "$SYS_PROFILE" ]; then
+    run_user cp "$SYS_PROFILE" "$KPROFILE" 2>/dev/null || cp "$SYS_PROFILE" "$KPROFILE" || true
+fi
+if [ -f "$KPROFILE" ]; then
+    if grep -q '^ColorScheme=' "$KPROFILE"; then
+        sed -i "s/^ColorScheme=.*/ColorScheme=$KSCHEME/" "$KPROFILE" 2>/dev/null || true
+    else
+        printf '\nColorScheme=%s\n' "$KSCHEME" >> "$KPROFILE" 2>/dev/null || true
+    fi
+fi
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-    chown "$TARGET_USER:" "$KDEGLOBALS" 2>/dev/null || true
+    chown "$TARGET_USER:" "$KDEGLOBALS" "$KPROFILE" 2>/dev/null || true
 fi
 if [ -n "$QDBUS" ]; then
     run_user "$QDBUS" org.kde.KGlobalSettings /KGlobalSettings \
         org.kde.KGlobalSettings.notifyChange 0 0 >/dev/null 2>&1 || true
 fi
-echo "Kurani: aparencia aplicada -> $MODE (cores $SCHEME, icones $ICONS)."
+echo "Kurani: aparencia aplicada -> $DESC (cores $SCHEME, icones $ICONS, terminal $KSCHEME)."

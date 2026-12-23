@@ -116,8 +116,8 @@ plugin=org.kde.desktopcontainment
 wallpaperplugin=org.kde.image
 
 [Containments][2][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg
-PreviewImage=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg
+Image=file:///usr/share/backgrounds/kurani/gato-preto-1.jpeg
+PreviewImage=file:///usr/share/backgrounds/kurani/gato-preto-1.jpeg
 
 [ScreenMapping]
 itemsOnDisabledScreens=

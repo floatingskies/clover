@@ -55,6 +55,7 @@ CATEGORIES = [
     ("inicio", "Início", "Ações recomendadas e atalhos rápidos"),
     ("hardware", "Hardware", "Drivers, firmwares, kernels e zram"),
     ("apps", "Aplicativos", "Escritório, desenvolvimento, design e jogos"),
+    ("aparencia", "Aparência", "Paletas de cores (claro/escuro) e temas do terminal"),
     ("sistema", "Sistema", "Atualizações, reparos, limpeza e backups"),
     ("rede", "Rede", "Flatpak e recursos de rede"),
     ("diagnostico", "Diagnóstico", "Ferramentas do sistema — não requerem sudo"),
@@ -256,24 +257,64 @@ ACTIONS = [
     },
     # ---------------- Sistema ----------------
     {
-        "id": "tema-claro",
-        "title": "Tema claro (KuraniLight)",
-        "desc": "Aplica o tema KuraniLight (somente claro: janelas, painel, menus e ícones claros) e o tema de ícones Kurani.",
-        "cat": "sistema",
+        "id": "paleta-gato-preto",
+        "title": "Gato Preto (escuro, padrão)",
+        "desc": "Paleta preta da versão 2.0 Gato Preto: janelas, painel e menus escuros com texto claro, ícones KuraniDark e Konsole Gato Preto. Só Breeze, sem temas de terceiros.",
+        "cat": "aparencia",
         "icon": "preferences-desktop-color",
-        "badge": "Aparência",
+        "badge": "Escuro",
         "pkgs": [],
-        "cmd": "kurani-look light",
+        "cmd": "kurani-look gato-preto",
     },
     {
-        "id": "tema-escuro",
-        "title": "Tema escuro (KuraniDark)",
-        "desc": "Aplica o tema KuraniDark (somente escuro: janelas, painel, menus e ícones claros no escuro) e o tema de ícones KuraniDark.",
-        "cat": "sistema",
+        "id": "paleta-aqua",
+        "title": "Aqua (claro, estilo macOS Sequoia)",
+        "desc": "Paleta clara inspirada no macOS Sequoia/Aqua: cinzas suaves, branco e azul #0071e3, ícones Kurani e Konsole Aqua. Ideal para quem prefere o dia a dia claro.",
+        "cat": "aparencia",
         "icon": "preferences-desktop-color",
-        "badge": "Aparência",
+        "badge": "Claro",
         "pkgs": [],
-        "cmd": "kurani-look dark",
+        "cmd": "kurani-look aqua",
+    },
+    {
+        "id": "paleta-catppuccin-mocha",
+        "title": "Catppuccin Mocha (escuro)",
+        "desc": "Paleta escura suave estilo Catppuccin Mocha com terminal Konsole combinando. Calma e confortável para uso noturno.",
+        "cat": "aparencia",
+        "icon": "preferences-desktop-color",
+        "badge": "Escuro",
+        "pkgs": [],
+        "cmd": "kurani-look catppuccin-mocha",
+    },
+    {
+        "id": "paleta-catppuccin-latte",
+        "title": "Catppuccin Latte (claro)",
+        "desc": "Paleta clara suave estilo Catppuccin Latte com terminal Konsole combinando. Boa para ambientes claros.",
+        "cat": "aparencia",
+        "icon": "preferences-desktop-color",
+        "badge": "Claro",
+        "pkgs": [],
+        "cmd": "kurani-look catppuccin-latte",
+    },
+    {
+        "id": "paleta-tokyo-night",
+        "title": "Tokyo Night (escuro)",
+        "desc": "Paleta escura azul-noite estilo Tokyo Night com terminal Konsole combinando. Contraste bom sem cansar a vista.",
+        "cat": "aparencia",
+        "icon": "preferences-desktop-color",
+        "badge": "Escuro",
+        "pkgs": [],
+        "cmd": "kurani-look tokyo-night",
+    },
+    {
+        "id": "paleta-tokyo-night-day",
+        "title": "Tokyo Night Day (claro)",
+        "desc": "Paleta clara estilo Tokyo Night Day com terminal Konsole combinando. Clara, com texto azul-escuro legível.",
+        "cat": "aparencia",
+        "icon": "preferences-desktop-color",
+        "badge": "Claro",
+        "pkgs": [],
+        "cmd": "kurani-look tokyo-night-day",
     },
     {
         "id": "aptfix",
@@ -500,10 +541,11 @@ def run_gui():
         info = os_info()
         return (
             f"Sistema:   {info.get('PRETTY_NAME', 'Kurani')}\n"
-            f"Base:      Kurani 1.0 (compativel com Debian 13 Trixie, sem systemd)\n"
+            f"Base:      Kurani 2.0 (Gato Preto, compativel com Debian 13 Trixie, sem systemd)\n"
             f"Init:      SysVinit (PID 1 = {init_state()}, sem systemd)\n"
             f"Desktop:   KDE Plasma 6\n"
             f"Kernel:    {kernel_version()}\n"
+            f"Próxima:   Kurani 3.0 (Lobo Guará)\n"
             f"Hostname:  {socket.gethostname()}\n"
             f"Memória:   {mem_usage()}\n"
             f"Disco (/): {disk_usage()}\n"
@@ -871,7 +913,7 @@ def run_gui():
             brand_col.setSpacing(0)
             brand = QLabel("Central Kurani")
             brand.setObjectName("brand")
-            sub = QLabel("Kurani 1.0 · kurani-next")
+            sub = QLabel("Kurani 2.0 · Gato Preto")
             sub.setObjectName("brandsub")
             brand_col.addWidget(brand)
             brand_col.addWidget(sub)
@@ -1079,11 +1121,12 @@ def run_gui():
             box = QMessageBox(self)
             box.setWindowTitle("Sobre o Kurani")
             box.setIcon(QMessageBox.Icon.Information)
-            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 1.0 (kurani-next)")
+            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 2.0 (Gato Preto)")
             box.setInformativeText(
-                "Sistema brasileiro, tradicional e leve: Kurani 1.0 (base "
-                "Debian 13 Trixie sem systemd), com SysVinit, KDE Plasma 6 e "
-                "repositório APT próprio assinado."
+                "Sistema brasileiro, tradicional e leve: Kurani 2.0 (Gato Preto, "
+                "base Debian 13 Trixie sem systemd), com SysVinit, KDE Plasma 6 e "
+                "repositório APT próprio assinado.\nPróxima versão: Kurani 3.0 "
+                "(Lobo Guará)."
             )
             box.setDetailedText(system_report())
             copy_btn = box.addButton("Copiar informações", QMessageBox.ButtonRole.ActionRole)

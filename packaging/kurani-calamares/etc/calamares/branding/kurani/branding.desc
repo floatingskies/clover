@@ -10,10 +10,10 @@ windowPlacement: center
 strings:
     productName:         Kurani GNU/Linux
     shortProductName:    Kurani
-    version:             1.0
-    shortVersion:        1.0
-    versionedName:       Kurani 1.0 (kurani-next)
-    shortVersionedName:  Kurani 1.0
+    version:             2.0
+    shortVersion:        2.0
+    versionedName:       Kurani 2.0 (Gato Preto)
+    shortVersionedName:  Kurani 2.0 (Gato Preto)
     bootloaderEntryName: Kurani
     productUrl:          https://github.com/floatingskies/kurani-next
     supportUrl:          https://github.com/floatingskies/kurani-next/issues
@@ -32,9 +32,9 @@ images:
 slideshow: "show.qml"
 
 style:
-    SidebarBackground:         "#14324a"
-    SidebarText:               "#FFFFFF"
-    SidebarTextCurrent:        "#FFFFFF"
+    SidebarBackground:         "#0b0e12"
+    SidebarText:               "#e8edf2"
+    SidebarTextCurrent:        "#ffffff"
     SidebarBackgroundCurrent:  "#1f6f9e"
 
 slideshowAPI: 2

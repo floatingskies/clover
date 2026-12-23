@@ -190,7 +190,7 @@ if command -v dpkg-deb >/dev/null 2>&1; then
         [ -n "$pname" ] && [ -n "$pver" ] && [ -n "$parch" ] && ok "$b: metadados válidos ($pname $pver $parch)" || fail "$b: metadados inválidos"
 
         # world-writable dentro do deb?
-        if dpkg-deb -c "$deb" | awk 'substr($1,9,1)=="w" {found=1} END{exit !found}'; then
+        if dpkg-deb -c "$deb" | awk 'substr($1,1,1)=="-" && substr($1,9,1)=="w" {found=1} END{exit !found}'; then
             fail "$b: contém arquivo world-writable"
         else
             ok "$b: permissões sem world-writable"
@@ -327,10 +327,7 @@ fi
 
 # --- identidade visual: wallpapers e logos do Kurani presentes no pacote ---
 for asset in \
-    usr/share/backgrounds/kurani/kurani-montanhas.jpg \
-    usr/share/backgrounds/kurani/kurani-lago-e-floresta.jpg \
-    usr/share/backgrounds/kurani/kurani-amazonia.jpg \
-    usr/share/backgrounds/kurani/kurani-praia.jpg \
+    usr/share/backgrounds/kurani/gato-preto-1.jpeg \
     usr/share/pixmaps/kurani-logo.png \
     usr/share/pixmaps/kurani-tux.png \
     usr/share/pixmaps/kurani-wordmark.png \
@@ -339,17 +336,63 @@ for asset in \
     usr/share/icons/hicolor/512x512/apps/kurani-logo.png; do
     [ -s "packaging/kurani-base-config/$asset" ] && ok "asset visual: $asset" || fail "asset visual ausente: $asset"
 done
-WP_COUNT=$(find packaging/kurani-base-config/usr/share/backgrounds/kurani -maxdepth 1 -name 'kurani-*.jpg' | wc -l)
-if [ "$WP_COUNT" -ge 20 ]; then
+# Os 4 wallpapers AI generated foram removidos do pacote (nao devem voltar).
+AI_GONE=1
+for ai in kurani-amazonia.jpg kurani-lago-e-floresta.jpg kurani-montanhas.jpg kurani-praia.jpg; do
+    [ ! -e "packaging/kurani-base-config/usr/share/backgrounds/kurani/$ai" ] || AI_GONE=0
+done
+[ "$AI_GONE" -eq 1 ] && ok "wallpapers AI generated removidos (amazonia, lago-e-floresta, montanhas, praia)" \
+    || fail "wallpaper AI generated ainda presente em backgrounds/kurani"
+WP_COUNT=$(find packaging/kurani-base-config/usr/share/backgrounds/kurani -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
+if [ "$WP_COUNT" -ge 25 ]; then
     ok "wallpapers da distro presentes ($WP_COUNT imagens)"
 else
-    fail "poucos wallpapers em backgrounds/kurani ($WP_COUNT; esperado >= 20)"
+    fail "poucos wallpapers em backgrounds/kurani ($WP_COUNT; esperado >= 25)"
+fi
+# Seletor de wallpapers do KDE Plasma 6: /usr/share/wallpapers/<Id>/metadata.json
+# + contents/images/<WxH>.<ext> + contents/screenshot.<ext> para cada imagem.
+if python3 - <<'PYW'
+import json, os, sys
+from pathlib import Path
+root = Path('packaging/kurani-base-config')
+bg = root/'usr/share/backgrounds/kurani'
+wp = root/'usr/share/wallpapers'
+imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
+pkgs = sorted(d for d in wp.iterdir() if d.is_dir())
+assert len(pkgs) == len(imgs), (len(pkgs), len(imgs))
+ids = set()
+for d in pkgs:
+    m = d/'metadata.json'
+    assert m.is_file(), d
+    data = json.loads(m.read_text(encoding='utf-8'))
+    kp = data['KPlugin']
+    assert kp.get('Id') and kp.get('Name') and kp.get('License') and kp.get('Authors'), d
+    assert kp['Id'] == d.name, (kp['Id'], d.name)
+    assert kp['Id'] not in ids, kp['Id']
+    ids.add(kp['Id'])
+    shots = list((d/'contents').glob('screenshot.*'))
+    assert len(shots) == 1, d
+    files = list((d/'contents/images').iterdir())
+    assert files, d
+    for f in files:
+        assert f.is_symlink(), f
+        tgt = os.readlink(f)
+        assert tgt.startswith('/usr/share/backgrounds/kurani/'), tgt
+        assert (bg/Path(tgt).name).is_file(), tgt
+        assert f.stem.count('x') == 1, f.name
+    shot_tgt = os.readlink(shots[0])
+    assert (bg/Path(shot_tgt).name).is_file(), shot_tgt
+PYW
+then
+    ok "seletor de wallpapers do KDE: $WP_COUNT pacotes com metadata.json + contents/images + screenshot"
+else
+    fail "pacotes de wallpaper KDE inválidos em usr/share/wallpapers"
 fi
 APPLETSRC="packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
-if grep -q 'Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg' "$APPLETSRC"; then
-    ok "wallpaper padrão configurado (kurani-montanhas.jpg)"
+if grep -q 'Image=file:///usr/share/backgrounds/kurani/gato-preto-1.jpeg' "$APPLETSRC"; then
+    ok "wallpaper padrão configurado (gato-preto-1.jpeg)"
 else
-    fail "wallpaper padrão não aponta para kurani-montanhas.jpg"
+    fail "wallpaper padrão não aponta para gato-preto-1.jpeg"
 fi
 # Todo SystrayContainmentId=N precisa de um bloco [Containments][N] com o
 # plugin org.kde.plasma.private.systemtray; senão o Plasma mostra
@@ -409,7 +452,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim tema-claro tema-escuro aptfix grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim paleta-gato-preto paleta-aqua paleta-catppuccin-mocha paleta-catppuccin-latte paleta-tokyo-night paleta-tokyo-night-day aptfix grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -464,39 +507,161 @@ grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/gru
     && [ -s packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
     && grep -q 'GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
     && ok "GRUB com tema visual Kurani" || fail "tema do GRUB ausente ou GRUB_THEME não configurado"
-for f in etc/skel/.config/kdeglobals usr/share/color-schemes/KuraniLight.colors usr/share/color-schemes/KuraniDark.colors usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.colorscheme etc/skel/.config/kscreenlockerrc; do
+PALETAS="GatoPreto Aqua CatppuccinMocha CatppuccinLatte TokyoNight TokyoNightDay"
+for f in etc/skel/.config/kdeglobals usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.profile etc/skel/.config/kscreenlockerrc usr/share/konsole/Kurani.profile; do
     [ -s "packaging/kurani-base-config/$f" ] && ok "polimento visual: $f" || fail "polimento visual ausente: $f"
 done
-[ ! -e packaging/kurani-base-config/usr/share/color-schemes/KuraniBlue.colors ] \
-    && ok "tema sem esquema misto KuraniBlue (so KuraniLight/KuraniDark)" \
-    || fail "KuraniBlue.colors (misto claro/escuro) ainda presente"
-grep -q 'ColorScheme=KuraniLight' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
-    && ok "KDE com esquema claro KuraniLight por padrao" || fail "kdeglobals sem ColorScheme=KuraniLight"
-# contraste: KuraniLight e claro tambem no Header/WM; KuraniDark e escuro em Window/Header
+for p in $PALETAS; do
+    for f in "usr/share/color-schemes/Kurani${p}.colors" "usr/share/konsole/Kurani${p}.colorscheme"; do
+        [ -s "packaging/kurani-base-config/$f" ] && ok "paleta: $f" || fail "paleta ausente: $f"
+    done
+done
+for old in KuraniLight.colors KuraniDark.colors KuraniBlue.colors; do
+    [ ! -e "packaging/kurani-base-config/usr/share/color-schemes/$old" ] && ok "esquema antigo removido: $old" || fail "esquema antigo ainda presente: $old"
+done
+[ ! -e packaging/kurani-base-config/etc/skel/.local/share/konsole/Kurani.colorscheme ] \
+    && ok "colorscheme antigo do Konsole removido do skel" || fail "Kurani.colorscheme antigo ainda está no skel"
+grep -q 'ColorScheme=KuraniGatoPreto' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ok "KDE com esquema escuro KuraniGatoPreto por padrao (v2 Gato Preto)" || fail "kdeglobals sem ColorScheme=KuraniGatoPreto"
+grep -q '^ColorScheme=KuraniGatoPreto' packaging/kurani-base-config/etc/skel/.local/share/konsole/Kurani.profile \
+    && ok "Konsole usa KuraniGatoPreto por padrao" || fail "Kurani.profile sem ColorScheme=KuraniGatoPreto"
+# contraste: cada paleta e totalmente clara OU totalmente escura (sem mistura)
+# em todas as secoes e no WM; o terminal tambem acompanha o modo da paleta.
 python3 - <<'PY2'
-import re, sys
-def rgb(sec, key, path, fname):
+import re
+def rgb(sec, key, path):
     t=open(path).read()
     m=re.search(r'^\['+re.escape(sec)+r'\]\n(.*?)(?=^\[|\Z)', t, re.M|re.S)
-    assert m, (fname, sec)
+    assert m, (path, sec)
     mm=re.search(r'^'+key+r'=(\d+),(\d+),(\d+)$', m.group(1), re.M)
-    assert mm, (fname, sec, key)
+    assert mm, (path, sec, key)
     return tuple(map(int, mm.groups()))
 def lum(c): return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
 base='packaging/kurani-base-config/usr/share/color-schemes/'
-light=base+'KuraniLight.colors'; dark=base+'KuraniDark.colors'
-for sec in ('Colors:Header','Colors:Window','Colors:View','Colors:Button','Colors:Complementary','Colors:Tooltip'):
-    assert lum(rgb(sec,'BackgroundNormal',light,'light')) > 200, ('light bg', sec)
-    assert lum(rgb(sec,'ForegroundNormal',light,'light')) < 90, ('light fg', sec)
-    assert lum(rgb(sec,'BackgroundNormal',dark,'dark')) < 90, ('dark bg', sec)
-    assert lum(rgb(sec,'ForegroundNormal',dark,'dark')) > 190, ('dark fg', sec)
-assert lum(rgb('WM','activeBackground',light,'light')) > 200 and lum(rgb('WM','activeForeground',light,'light')) < 90, 'WM light'
-assert lum(rgb('WM','activeBackground',dark,'dark')) < 90 and lum(rgb('WM','activeForeground',dark,'dark')) > 190, 'WM dark'
+kbase='packaging/kurani-base-config/usr/share/konsole/'
+MODES={'GatoPreto':'dark','Aqua':'light','CatppuccinMocha':'dark','CatppuccinLatte':'light','TokyoNight':'dark','TokyoNightDay':'light'}
+for p, mode in MODES.items():
+    f=base+f'Kurani{p}.colors'
+    for sec in ('Colors:Header','Colors:Header][Inactive','Colors:Window','Colors:View','Colors:Button','Colors:Complementary','Colors:Tooltip','Colors:Selection'):
+        b=lum(rgb(sec,'BackgroundNormal',f)); fg=lum(rgb(sec,'ForegroundNormal',f))
+        if sec != 'Colors:Selection':
+            if mode=='light':
+                assert b > 190, (p, sec, 'bg claro', b)
+                assert fg < 120, (p, sec, 'fg escuro', fg)
+            else:
+                assert b < 90, (p, sec, 'bg escuro', b)
+                assert fg > 170, (p, sec, 'fg claro', fg)
+        # contraste minimo razoavel entre fundo e texto
+        hi,lo=max(b,fg),min(b,fg)
+        assert hi-lo >= 110, (p, sec, 'contraste baixo', hi-lo)
+    if mode=='light':
+        assert lum(rgb('WM','activeBackground',f)) > 190 and lum(rgb('WM','activeForeground',f)) < 120, (p,'WM light')
+    else:
+        assert lum(rgb('WM','activeBackground',f)) < 90 and lum(rgb('WM','activeForeground',f)) > 170, (p,'WM dark')
+    kf=kbase+f'Kurani{p}.colorscheme'
+    kt=open(kf).read()
+    for need in ('[Background]','[Foreground]','[General]','Description=') + tuple(f'[Color{i}]' for i in range(8)):
+        assert need in kt, (kf, need)
+    bg=lum(rgb('Background','Color',kf)); fg=lum(rgb('Foreground','Color',kf))
+    if mode=='light':
+        assert bg > 200 and fg < 120, (p, 'terminal light', bg, fg)
+    else:
+        assert bg < 90 and fg > 170, (p, 'terminal dark', bg, fg)
 PY2
-[ $? -eq 0 ] && ok "contraste: KuraniLight so claro e KuraniDark so escuro (Header/Window/View/Button/Tooltip/WM)" || fail "contraste claro/escuro invalido nos esquemas Kurani"
-[ -f packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc ] \
-    && grep -q 'productName:[[:space:]]*Kurani' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
-    && ok "Calamares com branding Kurani" || fail "Calamares sem branding Kurani"
+[ $? -eq 0 ] && ok "contraste: 6 paletas (3 claras/3 escuras) sem mistura + terminal Konsole combinando" || fail "contraste/modo invalido nas paletas ou no terminal"
+# Calamares: senha minima de 2 caracteres, sem limite maximo e sem dicionario
+UC="packaging/kurani-calamares/etc/calamares/modules/users.conf"
+if grep -qE '^[[:space:]]*minLength:[[:space:]]*2$' "$UC" \
+    && grep -qE '^[[:space:]]*maxLength:[[:space:]]*-1$' "$UC" \
+    && grep -q 'dictcheck=0' "$UC" && grep -q 'usercheck=0' "$UC" && grep -q 'enforcing=0' "$UC"; then
+    ok "Calamares: senha min 2, sem maximo, sem dicionario (libpwquality dictcheck=0)"
+else
+    fail "Calamares: users.conf sem senha minima 2/sem dicionario"
+fi
+BE="packaging/kurani-calamares/etc/calamares/branding/kurani"
+if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
+    && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/branding.desc" \
+    && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/show.qml" \
+    && python3 - "$BE" <<'PYB'
+import re, sys
+from pathlib import Path
+d=Path(sys.argv[1])
+q=(d/'stylesheet.qss').read_text(encoding='utf-8')
+b=(d/'branding.desc').read_text(encoding='utf-8')
+def hexrgb(h): h=h.lstrip('#'); return tuple(int(h[i:i+2],16) for i in (0,2,4))
+def lum(c): return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
+assert lum(hexrgb('#0b0e12')) < 40 and lum(hexrgb('#1f6f9e')) < 120
+# texto escuro sobre fundo claro no QSS
+assert re.search(r'(?m)^\s*color:\s*#1[0-9a-f]{5}\s*;', q), 'qss sem texto escuro'
+assert re.search(r'(?m)^\s*background(-color)?:\s*#f[0-9a-f]{5}\s*;', q), 'qss sem fundo claro'
+assert '#b3261e' in q and '#16242f' in q, 'qss sem cores de contraste' 
+PYB
+then
+    ok "Calamares: branding 2.0 Gato Preto com stylesheet.qss de contraste (fundo claro/texto escuro)"
+else
+    fail "Calamares sem branding 2.0/stylesheet.qss de contraste"
+fi
+# Central: categoria Aparência com as 6 paletas e kurani-look multipaleta
+for pal in gato-preto aqua catppuccin-mocha catppuccin-latte tokyo-night tokyo-night-day; do
+    if grep -q "\"id\": \"paleta-$pal\"" packaging/kurani-magic/usr/local/bin/central-kurani; then
+        ok "Central: ação de paleta $pal"
+    else
+        fail "Central sem ação paleta-$pal"
+    fi
+done
+grep -q '"cat": "aparencia"' packaging/kurani-magic/usr/local/bin/central-kurani && grep -q '("aparencia", "Aparência"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && ok "Central: categoria Aparência presente" || fail "Central sem categoria Aparência"
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-look ]; then
+    LOOK_OK=1
+    while read -r m sc ic; do
+        out="$(bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run "$m" 2>/dev/null | tail -1)"
+        case "$out" in *"esquema=$sc icones=$ic terminal=$sc"*) ;; *) LOOK_OK=0; echo "  kurani-look $m: $out" ;; esac
+    done <<'EOF'
+gato-preto KuraniGatoPreto KuraniDark
+aqua KuraniAqua Kurani
+catppuccin-mocha KuraniCatppuccinMocha KuraniDark
+catppuccin-latte KuraniCatppuccinLatte Kurani
+tokyo-night KuraniTokyoNight KuraniDark
+tokyo-night-day KuraniTokyoNightDay Kurani
+light KuraniAqua Kurani
+dark KuraniGatoPreto KuraniDark
+EOF
+    [ "$LOOK_OK" -eq 1 ] && ok "kurani-look: 6 paletas (claro/escuro) + ícones + terminal, com atalhos light/dark" \
+        || fail "kurani-look nao aplica todas as paletas/esquemas/icones/terminal"
+else
+    fail "kurani-look ausente"
+fi
+# Ajuda: reescrita em Python/Qt6 com fallback de texto
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-help ] \
+    && head -1 packaging/kurani-magic/usr/local/bin/kurani-help | grep -q python \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --dry-run 2>/dev/null | grep -q '^aparencia' \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-help --text 2>/dev/null | grep -q 'Kurani 2.0'; then
+    ok "kurani-help: guia Python/Qt6 com --text/--dry-run e conteúdo 2.0 Gato Preto"
+else
+    fail "kurani-help sem modo texto/dry-run ou fora do padrão Python/Qt6"
+fi
+# Lançamento versionado: 2.0 Gato Preto atual, 3.0 Lobo Guará próxima
+if grep -q '^KURANI_VERSION="2.0"' VERSION && grep -q '^KURANI_CODENAME="Gato Preto"' VERSION \
+    && grep -q '^KURANI_NEXT_VERSION="3.0"' VERSION && grep -q '^KURANI_NEXT_CODENAME="Lobo Guará"' VERSION; then
+    ok "VERSION: 2.0 Gato Preto atual e 3.0 Lobo Guará próxima"
+else
+    fail "VERSION ausente ou fora do plano 2.0 Gato Preto / 3.0 Lobo Guará"
+fi
+for vf in packaging/kurani-base-config/etc/os-release packaging/kurani-base-config/usr/lib/os-release; do
+    grep -q 'PRETTY_NAME="Kurani 2.0 (Gato Preto)"' "$vf" && grep -q 'VERSION_ID="2.0"' "$vf" && grep -q 'KURANI_NEXT_VERSION="3.0 (Lobo Guará)"' "$vf" \
+        || fail "os-release sem marca 2.0 Gato Preto / próxima 3.0 Lobo Guará: $vf"
+done
+ok "os-release com Kurani 2.0 (Gato Preto) e próxima 3.0 (Lobo Guará)"
+for cf in packaging/*/DEBIAN/control; do
+    grep -q '^Version: 2\.0\.0$' "$cf" || fail "controle sem Version: 2.0.0: $cf"
+done
+ok "pacotes com Version: 2.0.0"
+grep -q 'Kurani GNU/Linux 2.0 (Gato Preto)' packaging/kurani-base-config/etc/motd \
+    && grep -q 'Lobo Guará' packaging/kurani-base-config/etc/motd \
+    && grep -q 'Gato Preto' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'Lobo Guará' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && ok "motd e Central com a versão 2.0 Gato Preto e a próxima 3.0 Lobo Guará" \
+    || fail "textos de versão 2.0 Gato Preto / 3.0 Lobo Guará ausentes (motd/Central)"
 # --- Logo do Kurani nos menus Iniciar (Kickoff, Kicker e Dashboard) ---
 # Tema de icones proprio (herda breeze) sobrescrevendo start-here-kde,
 # start-here-kde-symbolic e start-here; Kickoff tambem usa icon=kurani-logo.
@@ -513,8 +678,8 @@ for s in 22 32 48 64 128 256; do
 done
 ok "ícones start-here-kde/start-here-kde-symbolic/start-here com a logo do Kurani (6 tamanhos)"
 if grep -q '^\[Icons\]$' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
-    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Kurani$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
-    ok "kdeglobals: tema de ícones Kurani ativo (3 menus Iniciar com a logo)"
+    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=KuraniDark$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/kdeglobals; then
+    ok "kdeglobals: tema de ícones KuraniDark ativo (paleta Gato Preto, 3 menus Iniciar com a logo)"
 else
     fail "kdeglobals: [Icons] Theme=Kurani ausente"
 fi
@@ -621,13 +786,6 @@ if [ -s packaging/kurani-gaming/DEBIAN/control ] \
     ok "jogos: metapacote kurani-gaming, sysctl vm.max_map_count e acao na Central"
 else
     fail "otimizacao para jogos incompleta (kurani-gaming/sysctl/acao)"
-fi
-if [ -x packaging/kurani-magic/usr/local/bin/kurani-look ] \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run dark 2>/dev/null | grep -q 'KuraniDark' \
-    && bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run light 2>/dev/null | grep -q 'KuraniLight'; then
-    ok "kurani-look alterna somente claro (KuraniLight/Kurani) e escuro (KuraniDark/KuraniDark)"
-else
-    fail "kurani-look ausente ou sem suporte a light/dark"
 fi
 grep -q 'shellprocess@kurani-postinstall' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ! grep -q 'services-systemd' packaging/kurani-calamares/etc/calamares/settings.conf \

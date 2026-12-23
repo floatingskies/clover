@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "kurani@localhost",
+                "Name": "Unsplash"
+            }
+        ],
+        "Id": "Kurani-eduardo-bresciani-2",
+        "License": "Unsplash",
+        "Name": "Kurani Eduardo Bresciani 2"
+    }
+}

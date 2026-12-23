@@ -24,7 +24,7 @@ Presentation
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text {
-                text: qsTr("Kurani 1.0 (kurani-next)")
+                text: qsTr("Kurani 2.0 (Gato Preto)")
                 font.pixelSize: 26; font.bold: true
                 color: "#14324a"
                 anchors.horizontalCenter: parent.horizontalCenter

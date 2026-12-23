@@ -22,11 +22,12 @@
 - **Metapacotes no repo:** `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
 - **Logo do Kurani em todo lugar:** tema de ícones `Kurani`/`KuraniDark` (Kickoff, Kicker e Dashboard com `kurani-logo`) e `fastfetch` com o ASCII art do `kurani-logo.txt` em azul-marinho: config padrão em `/etc/xdg/fastfetch/config.jsonc` (vale já no ISO) e patch `+kurani1` com detecção por `ID=kurani`.
 - **Customizações como pacotes `.deb` locais:** `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-repo`, `kurani-archive-keyring`, `kurani-apt-guard` — nada é copiado por cima de arquivos do Debian/Devuan.
-- **Central Kurani (Python + Qt6):** interface moderna com categorias, busca, cartões com estado instalado/não instalado, tema claro/escuro e prévia do comando real (NVIDIA, Broadcom, firmware, codecs, zram, Flatpak, Steam/Lutris, otimização para jogos, tema claro/escuro, LibreOffice Fresh, kernels atual/LTS, dev, design, TRIM, reparo de APT, GRUB, Timeshift, diagnóstico, recuperação, logs), com `--dry-run` e logs em `/var/log/kurani/`.
+- **Central Kurani (Python + Qt6):** interface moderna com categorias, busca, cartões com estado instalado/não instalado, tema claro/escuro e prévia do comando real (NVIDIA, Broadcom, firmware, codecs, zram, Flatpak, Steam/Lutris, otimização para jogos, paletas de cores (Aparência), LibreOffice Fresh, kernels atual/LTS, dev, design, TRIM, reparo de APT, GRUB, Timeshift, diagnóstico, recuperação, logs), com `--dry-run` e logs em `/var/log/kurani/`.
 - **Usabilidade:** `kurani-doctor` (diagnóstico), `kurani-services` (serviços SysVinit), `kurani-rescue`, `kurani-help`, `kurani-welcome`, instalador `kurani-install` (abre o Calamares).
 - **Anti-quebras:** `kurani-apt-guard` bloqueia `systemd`/`snapd` e a remoção da base; backports com pin 100; `verify-repo.sh` valida tudo no CI.
 - **Repositório próprio:** pacotes do Kurani + rebuilds de upstream com patches (`+kurani1`, exemplos: `nano`, `fastfetch`), `Acquire-By-Hash`, assinados com a chave do repositório e publicados no GitHub Pages.
-- **Visual e polimento:** 23 wallpapers em `/usr/share/backgrounds/kurani/`, logos em `pixmaps`/`hicolor`, temas **somente claro (`KuraniLight` + ícones `Kurani`) ou somente escuro (`KuraniDark` + ícones `KuraniDark`)**, alternados por `kurani-look light|dark` (sem mistura de cores; contraste validado no CI), SDDM/Konsole/lock screen/splash com a identidade Kurani e tema próprio de GRUB.
+- **Versão 2.0 "Gato Preto" (atual), próxima 3.0 "Lobo Guará":** plano em [`VERSION`](VERSION) e [`docs/versoes.md`](docs/versoes.md). Pacotes com `Version: 2.0.0`; marca nos arquivos do sistema, Calamares, Central, Ajuda e terminal.
+- **Visual e polimento (só Breeze, sem temas de terceiros):** 26 wallpapers em `/usr/share/backgrounds/kurani/` e cada um também como pacote de wallpaper nativo do KDE (`/usr/share/wallpapers/Kurani-*`: `metadata.json` + `contents/images` + `screenshot`), então aparecem no seletor de papéis de parede do Plasma; removidos os 4 wallpapers AI (`amazonia`, `lago-e-floresta`, `montanhas`, `praia`). Paletas completas — **Gato Preto** (escuro preto, padrão), **Aqua** (claro estilo macOS Sequoia), **Catppuccin Mocha/Latte**, **Tokyo Night/Day** — sem mistura claro/escuro, cada uma com seu esquema do Konsole (`kurani-look <paleta>`, ou Central > Aparência). SDDM/Konsole/lock screen/splash com a identidade Kurani, tema próprio de GRUB e Calamares com contraste corrigido (`stylesheet.qss`) e senha mínima de 2 caracteres, sem limite máximo e sem checagem de dicionário.
 
 ## Construir a ISO
 
@@ -60,7 +61,7 @@ upstream/    rebuild.conf + patches/ (ex.: nano e fastfetch +kurani1)
 kurani-logo.txt  ASCII art oficial do logo (usado no patch do fastfetch e na Central)
 scripts/     01/02/03 build da ISO, build.sh, make-local-pkgs.sh, build-repo.sh,
              rebuild-upstream.sh, verify-repo.sh, smoke-iso.sh
-docs/        documentação completa (propósito, features, build, APT, arquitetura, CI)
+docs/        documentação completa (propósito, features, versões, build, APT, arquitetura, CI)
 .github/     workflows build-iso.yml e build-repo.yml
 Makefile     build, verify, check-size, smoke-iso, repo, upstream-rebuild, clean
 ```
@@ -69,6 +70,7 @@ Makefile     build, verify, check-size, smoke-iso, repo, upstream-rebuild, clean
 
 - [Propósito e filosofia](docs/proposito.md)
 - [Recursos (features)](docs/features.md)
+- [Versões do Kurani (2.0 Gato Preto → 3.0 Lobo Guará)](docs/versoes.md)
 - [Arquitetura e pacotes](docs/arquitetura.md)
 - [Build da ISO e testes](docs/build.md)
 - [Repositório APT e rebuilds upstream](docs/repositorio-apt.md)

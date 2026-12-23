@@ -20,10 +20,10 @@ fi
 
 mkdir -p "$(dirname "$MARKER")"
 
-ESCOLHA=$($KD --menu "Bem-vindo ao Kurani 1.0 (kurani-next)!
+ESCOLHA=$($KD --menu "Bem-vindo ao Kurani 2.0 (Gato Preto)!
 
 Um sistema leve, livre e sem systemd — SysVinit, como o Devuan e o MX.
-Kurani 1.0 (base Debian 13 sem systemd), KDE Plasma 6 enxuto.
+Kurani 2.0 (Gato Preto, base Debian 13 sem systemd), KDE Plasma 6 enxuto.
 
 O que você quer fazer agora?" \
     --title "Bem-vindo ao Kurani" \
