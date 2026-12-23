@@ -306,6 +306,26 @@ else
     fail "os-release sem dpkg-divert; haveria sobrescrita silenciosa de base-files"
 fi
 
+# --- identidade visual: wallpapers e logos do Kurani presentes no pacote ---
+for asset in \
+    usr/share/backgrounds/kurani/kurani-montanhas.jpg \
+    usr/share/backgrounds/kurani/kurani-lago-e-floresta.jpg \
+    usr/share/backgrounds/kurani/kurani-amazonia.jpg \
+    usr/share/backgrounds/kurani/kurani-praia.jpg \
+    usr/share/pixmaps/kurani-logo.png \
+    usr/share/pixmaps/kurani-tux.png \
+    usr/share/pixmaps/kurani-wordmark.png \
+    usr/share/pixmaps/distributor-logo.png \
+    usr/share/icons/hicolor/256x256/apps/kurani-logo.png \
+    usr/share/icons/hicolor/512x512/apps/kurani-logo.png; do
+    [ -s "packaging/kurani-base-config/$asset" ] && ok "asset visual: $asset" || fail "asset visual ausente: $asset"
+done
+if grep -q 'Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg' packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc; then
+    ok "wallpaper padrão configurado (kurani-montanhas.jpg)"
+else
+    fail "wallpaper padrão não aponta para kurani-montanhas.jpg"
+fi
+
 # --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
     fail "build ainda copia overlay/ diretamente para o chroot"

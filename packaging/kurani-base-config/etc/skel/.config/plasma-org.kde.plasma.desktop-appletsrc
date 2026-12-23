@@ -70,8 +70,8 @@ plugin=org.kde.desktop
 wallpaperplugin=org.kde.image
 
 [Containments][2][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/backgrounds/kurani/wallpaper.svg
-PreviewImage=file:///usr/share/backgrounds/kurani/wallpaper.svg
+Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg
+PreviewImage=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg
 
 [ScreenMapping]
 itemsOnDisabledScreens=

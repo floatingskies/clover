@@ -41,7 +41,10 @@ O backports usado é o `excalibur-backports`, o equivalente Devuan do `trixie-ba
 │   │   ├── etc/xdg/baloofilerc                   # sem indexação pesada
 │   │   ├── etc/flatpak/remotes.d/flathub.flatpakrepo
 │   │   ├── etc/skel/                             # área de trabalho, KWin, layout Plasma, autostart
-│   │   └── usr/share/{backgrounds/kurani,icons/hicolor/...}
+│   │   └── usr/share/
+│   │       ├── backgrounds/kurani/               # wallpapers (montanhas, lago, amazônia, praia) + wordmark
+│   │       ├── pixmaps/                          # kurani-logo, kurani-tux, wordmark, distributor-logo
+│   │       └── icons/hicolor/{256x256,512x512}/apps/  # kurani-logo.png, kurani-tux.png
 │   └── kurani-magic/
 │       ├── DEBIAN/control
 │       ├── usr/local/bin/{central-kurani,kurani-magic-cmd,kurani-services,kurani-doctor,kurani-help,kurani-welcome,kurani-install}
@@ -233,6 +236,27 @@ espaço em disco, assinaturas/APT (`apt-get check`, sem `trusted=yes`, chaveiros
 
 ---
 
+## Visual e identidade visual
+
+- Wallpapers em `/usr/share/backgrounds/kurani/` (pacote `kurani-base-config`):
+  - `kurani-montanhas.jpg` — **padrão** do Plasma (em `plasma-org.kde.plasma.desktop-appletsrc`)
+  - `kurani-lago-e-floresta.jpg`, `kurani-amazonia.jpg`, `kurani-praia.jpg` — extras
+  - `kurani-wordmark.png` — assinatura "Kurani" em alta resolução
+- Logos:
+  - `kurani-logo.png` (marca "K", 256/512 px e pixmaps) — ícone do sistema e da Central Kurani
+  - `kurani-tux.png` (Tux + Kurani) — ícone do Instalador e das Boas-vindas
+  - `kurani-wordmark.png` (pixmaps) e `distributor-logo.png` (logo de distribuidor para SDDM/Plasma)
+- Layout do Plasma em `packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc`:
+  barra inferior, menu Kickoff à esquerda, gerenciador de tarefas, bandeja e relógio.
+- SDDM com tema Breeze e login automático do usuário live `kurani` (X11: `plasmax11.desktop`).
+
+## Hardware modesto
+
+- **zram**: `/etc/default/zramswap` com `ALGO=zstd`, `PERCENT=50`, `PRIORITY=100`; ativado por `/etc/init.d/zramswap` e habilitado por `update-rc.d`.
+- **sysctl**: `vm.swappiness=100` (swap é zram, comprimida na RAM), `vm.vfs_cache_pressure=50`.
+- **KWin**: sem blur, sem transparência, sem animações lentas (`etc/skel/.config/kwinrc` no pacote).
+- **Baloo**: indexação desligada (`etc/xdg/baloofilerc`).
+
 ## Testes automatizados (`scripts/verify-repo.sh`)
 
 Execute com `make verify` ou `bash scripts/verify-repo.sh [--iso CAMINHO] [--no-iso]`.
@@ -308,3 +332,4 @@ sudo dd if=dist/kurani-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 
 Kurani (`kurani-next`) é um projeto comunitário inspirado no Kurumin (Carlos E. Morimoto).
 Base Devuan GNU+Linux (Excalibur, derivada do Debian Trixie) — respeite as licenças dos pacotes distribuídos (GPL, BSD, etc.).
+Wallpapers e logos do Kurani fornecidos pelo autor do projeto; confira as licenças antes de redistribuir.
