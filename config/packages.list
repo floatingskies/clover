@@ -5,6 +5,9 @@
 
 # --- Base do sistema (SysVinit, sem systemd) ---
 sysvinit-core
+# Python 3 + PyQt6: Central Kurani (interface Qt6) e ferramentas locais
+python3
+python3-pyqt6
 sysv-rc
 initscripts
 sysvinit-utils

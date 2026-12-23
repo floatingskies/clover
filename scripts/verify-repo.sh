@@ -51,10 +51,22 @@ trap 'rm -rf "$TMP"' EXIT
 
 # ===========================================================================
 sec "1. Lint estático"
-# --- bash -n ---
+# --- bash -n (pula scripts Python, que usam shebang python) ---
 while IFS= read -r f; do
+    if head -1 "$f" | grep -q 'python'; then continue; fi
     if bash -n "$f" 2>"$TMP/err"; then ok "bash -n: $f"; else fail "bash -n: $f ($(head -1 "$TMP/err"))"; fi
 done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' \) | sort)
+
+# --- sintaxe Python (central-kurani e afins) ---
+while IFS= read -r f; do
+    if head -1 "$f" | grep -q 'python'; then
+        if python3 -c 'import sys; compile(open(sys.argv[1], encoding="utf-8").read(), sys.argv[1], "exec")' "$f" 2>"$TMP/err"; then
+            ok "python: $f"
+        else
+            fail "python: $f ($(head -1 "$TMP/err"))"
+        fi
+    fi
+done < <(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.py' \) | sort)
 
 # --- sh -n (scripts SysVinit e maintainer scripts) ---
 while IFS= read -r f; do
@@ -63,7 +75,7 @@ done < <(find packaging -type f \( -path '*/etc/init.d/*' -o -path '*/DEBIAN/pre
 
 # --- shellcheck (se disponível) ---
 if command -v shellcheck >/dev/null 2>&1; then
-    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort)
+    SC_FILES=$(find scripts packaging -type f \( -path '*/usr/local/bin/*' -o -name '*.sh' -o -path '*/etc/init.d/*' \) ! -name 'verify-repo.sh' | sort | while IFS= read -r f; do head -1 "$f" | grep -q 'python' || printf '%s\n' "$f"; done)
     # shellcheck disable=SC2086
     if shellcheck -S error --shell=bash $SC_FILES >"$TMP/sc" 2>&1; then
         ok "shellcheck: sem erros"
@@ -372,16 +384,22 @@ fi
 sec "4. Dry-run e smoke test das ferramentas locais"
 
 # central-kurani --dry-run lista comandos de todas as ações, sem systemctl
-if bash packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/dry" 2>&1; then
+# (a Central é Python/Qt6; o modo --dry-run funciona sem PyQt6/display)
+if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/dry" 2>&1; then
     ok "central-kurani --dry-run executou"
     if grep -qE 'systemctl|snap |curl.*\|' "$TMP/dry"; then
         fail "central-kurani --dry-run contém comando proibido (systemctl/snap/curl|sh)"
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia firmware codecs zram flatpak jogos office kernel lts dev design update clean doctor; do
+    for a in nvidia firmware codecs zram flatpak flatpak-update jogos office kernel lts dev design trim aptfix grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
+    if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
+        ok "central-kurani --dry-run office mostra o comando do LibreOffice"
+    else
+        fail "central-kurani --dry-run office não mostrou o comando"
+    fi
     if grep -q 'excalibur-backports' "$TMP/dry"; then ok "ações usam excalibur-backports"; else fail "ações sem referência ao backports"; fi
 else
     fail "central-kurani --dry-run falhou: $(head -2 "$TMP/dry" | tr '\n' ' ')"

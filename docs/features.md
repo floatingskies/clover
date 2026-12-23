@@ -14,9 +14,26 @@ Pacotes principais: `kde-plasma-desktop` com `--no-install-recommends`, `sddm`, 
 
 Sem `kmail`, `akregator`, `kontact`, `kde-full` ou suíte PIM.
 
-## Central Kurani (Ícones Mágicos)
+## Central Kurani (Python + Qt6)
 
-Ícone na Área de Trabalho e no menu. Cada ação é **idempotente**, mostra o **comando exato** no Konsole antes/durante a execução e grava **logs** em `/var/log/kurani/central-kurani.log` (fallback `~/.local/state/kurani/`).
+Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de categorias (Início, Hardware, Aplicativos, Sistema, Rede, Diagnóstico), busca instantânea (`Ctrl+F`, `Esc` limpa), cartões de ação com ícone, descrição, selo e estado **Instalado / Não instalado** (via `dpkg-query`), tema claro/escuro conforme o Plasma, atalhos (`F5` atualiza) e barra de status.
+
+- Clique em um cartão → diálogo mostra o **comando exato**, com **Copiar comando**, **Cancelar** e **Executar no Konsole** (via `kurani-magic-cmd`, com sudo e log).
+- Ferramentas na barra lateral: Diagnóstico, Serviços SysVinit, Recuperação, Ajuda e Instalar.
+- Também embutidos como cartões: **Logs da Central** (últimas 300 linhas) e **Sobre o Kurani** (relatório do sistema com botão Copiar).
+- Se o PyQt6 não estiver disponível, `central-kurani --dry-run`/`--text` continuam funcionando pela linha de comando.
+- Cada ação é **idempotente** e grava **logs** em `/var/log/kurani/central-kurani.log` (fallback `~/.local/state/kurani/`).
+
+Ícone na Área de Trabalho, no menu e na barra lateral.
+
+### Ações da Central
+
+- **Início:** Atualizar o sistema, Diagnóstico, LibreOffice Fresh, Kernel atual, zram, Recuperação.
+- **Hardware:** NVIDIA, firmwares, kernel atual (backports), kernel LTS (6.12), zram, TRIM em SSDs.
+- **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
+- **Sistema:** Atualizar, reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
+- **Rede:** Flatpak + Flathub, atualizar Flatpaks.
+- **Diagnóstico:** doctor, serviços SysVinit, recuperação, ajuda, instalador, logs e sobre.
 
 | Ação | Comando real (resumo) |
 |------|------------------------|
@@ -31,17 +48,24 @@ Sem `kmail`, `akregator`, `kontact`, `kde-full` ou suíte PIM.
 | LibreOffice Fresh | `apt-get install -y -t excalibur-backports libreoffice-{writer,calc,impress,draw,gtk3,l10n-pt-br}` |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
 | Design | `apt-get install -y kurani-design` |
+| TRIM em SSDs | `fstrim -av` |
+| Reparar pacotes | `apt-get update && dpkg --configure -a && apt-get install -f -y && apt-get autoremove --purge -y` |
+| Regenerar GRUB | `update-grub` |
+| Timeshift | instala (se faltar) e abre `timeshift-gtk` |
+| Atualizar Flatpaks | `flatpak update -y` |
 | Atualizar / Limpar | `apt update/upgrade/autoremove/clean` |
 | Doctor | abre o `kurani-doctor` |
 | Serviços (SysVinit) | abre o `kurani-services` |
 | Recuperação | abre o `kurani-rescue` |
-| Ajuda / Sobre | abre `kurani-help` ou informações do sistema (SO, init, kernel, memória, disco) |
+| Ajuda / Sobre / Logs | abre `kurani-help`, relatório do sistema ou o log da Central |
 
-Modo linha de comando:
+Modo linha de comando (não precisa de PyQt6 nem de display):
 
 ```bash
 central-kurani --dry-run            # lista os comandos de todas as ações
 central-kurani --dry-run nvidia     # mostra o comando exato de uma ação
+central-kurani --text               # resumo por categoria
+central-kurani --version            # versão da Central
 ```
 
 ### `kurani-magic-cmd`

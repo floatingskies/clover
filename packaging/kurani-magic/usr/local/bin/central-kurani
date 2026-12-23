@@ -1,161 +1,1106 @@
-#!/usr/bin/env bash
-# Kurani (kurani-next) - Central Kurani
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Kurani (kurani-next) - Central Kurani (Qt6 / PyQt6)
+=====================================================================
+Nova Central Kurani, reescrita em Python + Qt6 (PyQt6). Interface moderna
+com barra lateral de categorias, busca instantânea, cartões de ação com
+estado (instalado/não instalado), prévia do comando real, cópia do comando,
+execução no Konsole via kurani-magic-cmd (com log em /var/log/kurani/) e
+acesso rápido a diagnóstico, serviços, recuperação, ajuda e instalador.
+
+Modos de linha de comando (não precisam de PyQt6 nem de display):
+  central-kurani                 abre a janela (Qt6)
+  central-kurani --dry-run       lista todas as ações e seus comandos
+  central-kurani --dry-run ACAO  mostra o comando exato de uma ação
+  central-kurani --text          resumo das ações em texto (CI/terminal)
+  central-kurani --version       mostra a versão
+
+Base: Devuan Excalibur (Debian 13 Trixie) + SysVinit, sem systemd.
+"""
+
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+APP_NAME = "Central Kurani"
+APP_VERSION = "2.0.0"
+MAGIC = "/usr/local/bin/kurani-magic-cmd"
+DOCTOR = "/usr/local/bin/kurani-doctor"
+SERVICES = "/usr/local/bin/kurani-services"
+RESCUE = "/usr/local/bin/kurani-rescue"
+HELP = "/usr/local/bin/kurani-help"
+INSTALL = "/usr/local/bin/kurani-install"
+WELCOME = "/usr/local/bin/kurani-welcome"
+LOG_DIR = "/var/log/kurani"
+LOG_FILE = os.path.join(LOG_DIR, "central-kurani.log")
+LOGO_CANDIDATES = [
+    "/usr/share/pixmaps/kurani-logo.png",
+    "/usr/share/icons/hicolor/256x256/apps/kurani-logo.png",
+    "/usr/share/icons/hicolor/512x512/apps/kurani-logo.png",
+]
+
 # ---------------------------------------------------------------------------
-# GUI leve em kdialog/Bash: os "Ícones Mágicos" modernizados do Kurumin.
-# Cada botão executa uma tarefa comum no Debian/Devuan de forma IDEMPOTENTE,
-# e mostra o comando exato no Konsole (via kurani-magic-cmd) antes de executar.
-#
-# Uso:
-#   central-kurani                 # abre a janela
-#   central-kurani --dry-run       # lista os comandos de todas as ações
-#   central-kurani --dry-run AÇÃO  # mostra o comando de uma ação (nvidia, zram...)
-#
-# Base: Devuan Excalibur (Trixie) + SysVinit, sem systemd.
+# Catálogo de ações
+# Cada ação: id, título, descrição, categoria, ícone (tema KDE), comando shell
+# (idempotente, executado com sudo pelo kurani-magic-cmd), selo e pacotes para
+# detecção de estado.
 # ---------------------------------------------------------------------------
-set -u
+CATEGORIES = [
+    ("inicio", "Início", "Ações recomendadas e atalhos rápidos"),
+    ("hardware", "Hardware", "Drivers, firmwares, kernels e zram"),
+    ("apps", "Aplicativos", "Escritório, desenvolvimento, design e jogos"),
+    ("sistema", "Sistema", "Atualizações, reparos, limpeza e backups"),
+    ("rede", "Rede", "Flatpak e recursos de rede"),
+    ("diagnostico", "Diagnóstico", "Ferramentas do sistema — não requerem sudo"),
+]
 
-MAGIC="/usr/local/bin/kurani-magic-cmd"
-HELP="/usr/local/bin/kurani-help"
-SERVICES="/usr/local/bin/kurani-services"
-DOCTOR="/usr/local/bin/kurani-doctor"
-RESCUE="/usr/local/bin/kurani-rescue"
-KD="kdialog"
+ACTIONS = [
+    # ---------------- Início (atalhos destacados) ----------------
+    {
+        "id": "update",
+        "title": "Atualizar o sistema",
+        "desc": "apt update + upgrade + autoremove + clean. Mantém o Kurani em dia sem reinstalar nada.",
+        "cat": "sistema",
+        "icon": "system-software-update",
+        "badge": "Manutenção",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean",
+    },
+    {
+        "id": "doctor",
+        "title": "Diagnóstico do sistema",
+        "desc": "Abre o kurani-doctor: init SysVinit, APT, backports, GPU, zram, serviços e ausência de systemd/snap.",
+        "cat": "diagnostico",
+        "icon": "utilities-system-monitor",
+        "badge": "Leitura apenas",
+        "pkgs": [],
+        "tool": DOCTOR,
+    },
+    {
+        "id": "office",
+        "title": "LibreOffice Fresh",
+        "desc": "Instala/atualiza LibreOffice Fresh do backports: Writer, Calc, Impress, Draw, GTK3 e português.",
+        "cat": "apps",
+        "icon": "libreoffice-writer",
+        "badge": "Escritório",
+        "pkgs": ["libreoffice-writer"],
+        "cmd": "dpkg -s libreoffice-writer >/dev/null 2>&1 && echo \"LibreOffice já está instalado.\" || { apt-get update && (apt-get install -y --no-install-recommends -t excalibur-backports libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br || apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br); }",
+    },
+    {
+        "id": "kernel",
+        "title": "Kernel atual (backports)",
+        "desc": "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS da base continua no GRUB.",
+        "cat": "hardware",
+        "icon": "applications-system",
+        "badge": "Backports",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r",
+    },
+    {
+        "id": "zram",
+        "title": "zram (mais swap)",
+        "desc": "Ativa/ajusta o zram com zstd, 50% da RAM e prioridade 100 pelo serviço SysVinit do Kurani.",
+        "cat": "hardware",
+        "icon": "drive-harddisk",
+        "badge": "Pouca RAM",
+        "pkgs": [],
+        "cmd": "printf \"ALGO=zstd\\nPERCENT=50\\nPRIORITY=100\\n\" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h",
+    },
+    {
+        "id": "rescue",
+        "title": "Recuperação do Kurani",
+        "desc": "Abre o kurani-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.",
+        "cat": "diagnostico",
+        "icon": "drive-harddisk",
+        "badge": "Resgate",
+        "pkgs": [],
+        "tool": RESCUE,
+    },
+    # ---------------- Hardware ----------------
+    {
+        "id": "nvidia",
+        "title": "Drivers NVIDIA",
+        "desc": "Instala o driver proprietário nvidia-driver (backports) e firmware extra; não repete se já estiver instalado.",
+        "cat": "hardware",
+        "icon": "video-display",
+        "badge": "Backports",
+        "pkgs": ["nvidia-driver"],
+        "cmd": "dpkg -s nvidia-driver >/dev/null 2>&1 && echo \"nvidia-driver já está instalado.\" || { apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver firmware-misc-nonfree || apt-get install -y nvidia-driver firmware-misc-nonfree); }",
+    },
+    {
+        "id": "firmware",
+        "title": "Firmwares extras",
+        "desc": "Wi-Fi, vídeo e Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek e atheros.",
+        "cat": "hardware",
+        "icon": "network-wireless",
+        "badge": "Hardware",
+        "pkgs": ["firmware-iwlwifi"],
+        "cmd": "apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros",
+    },
+    {
+        "id": "lts",
+        "title": "Kernel LTS (base 6.12)",
+        "desc": "Reinstala/reafirma o kernel LTS da base Excalibur com prioridade da base. Escolha no GRUB se precisar.",
+        "cat": "hardware",
+        "icon": "applications-system",
+        "badge": "LTS",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64 && update-grub && echo \"Kernel LTS (base 6.12) instalado. Escolha no GRUB se precisar.\"",
+    },
+    {
+        "id": "trim",
+        "title": "TRIM em SSDs",
+        "desc": "Roda fstrim em todos os sistemas de arquivos montados com suporte a descarte (SSDs).",
+        "cat": "hardware",
+        "icon": "drive-harddisk-system",
+        "badge": "SSD",
+        "pkgs": ["util-linux"],
+        "cmd": "fstrim -av || echo \"Nenhum sistema de arquivos com suporte a TRIM montado.\"",
+    },
+    # ---------------- Aplicativos ----------------
+    {
+        "id": "codecs",
+        "title": "Codecs de multimídia",
+        "desc": "Vídeo, áudio e streaming: ffmpeg, VLC e plugins GStreamer (bad/ugly/libav/alsa).",
+        "cat": "apps",
+        "icon": "multimedia-video-player",
+        "badge": "Multimídia",
+        "pkgs": ["vlc"],
+        "cmd": "apt-get update && apt-get install -y --no-install-recommends ffmpeg vlc gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa",
+    },
+    {
+        "id": "flatpak",
+        "title": "Flatpak + Flathub",
+        "desc": "Instala o Flatpak e habilita o repositório Flathub. O Kurani não traz Flatpak por padrão.",
+        "cat": "rede",
+        "icon": "system-software-install",
+        "badge": "Opcional",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
+    },
+    {
+        "id": "flatpak-update",
+        "title": "Atualizar Flatpaks",
+        "desc": "Roda flatpak update -y para atualizar todos os aplicativos Flatpak instalados.",
+        "cat": "rede",
+        "icon": "system-software-update",
+        "badge": "Opcional",
+        "pkgs": ["flatpak"],
+        "cmd": "command -v flatpak >/dev/null 2>&1 && flatpak update -y || echo \"Flatpak não está instalado.\"",
+    },
+    {
+        "id": "jogos",
+        "title": "Steam e Lutris (Flatpak)",
+        "desc": "Instala Flatpak/Flathub e os aplicativos Steam e Lutris com --noninteractive --or-update.",
+        "cat": "apps",
+        "icon": "applications-games",
+        "badge": "Jogos",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris",
+    },
+    {
+        "id": "dev",
+        "title": "Desenvolvimento (kurani-devel)",
+        "desc": "git, build-essential, cmake, gdb, Python 3 com pip/venv, jq, tree, shellcheck e vim-tiny.",
+        "cat": "apps",
+        "icon": "accessories-text-editor",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-devel"],
+        "cmd": "apt-get update && apt-get install -y kurani-devel",
+    },
+    {
+        "id": "design",
+        "title": "Design (kurani-design)",
+        "desc": "GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio para imagem, vetor, 3D e vídeo.",
+        "cat": "apps",
+        "icon": "applications-graphics",
+        "badge": "Metapacote",
+        "pkgs": ["kurani-design"],
+        "cmd": "apt-get update && apt-get install -y kurani-design",
+    },
+    # ---------------- Sistema ----------------
+    {
+        "id": "aptfix",
+        "title": "Reparar pacotes (APT/dpkg)",
+        "desc": "dpkg --configure -a, apt -f install, autoremove e clean: resolve instalações interrompidas.",
+        "cat": "sistema",
+        "icon": "tools-wizard",
+        "badge": "Reparo",
+        "pkgs": [],
+        "cmd": "apt-get update && dpkg --configure -a && apt-get install -f -y && apt-get autoremove --purge -y && echo \"APT e dpkg verificados.\"",
+    },
+    {
+        "id": "clean",
+        "title": "Limpar caches e órfãos",
+        "desc": "Remove pacotes órfãos, cache do APT, listas antigas e temporários. Libera espaço sem risco.",
+        "cat": "sistema",
+        "icon": "edit-clear",
+        "badge": "Limpeza",
+        "pkgs": [],
+        "cmd": "apt-get autoremove --purge -y && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && echo \"Limpeza concluída.\"",
+    },
+    {
+        "id": "grub",
+        "title": "Regenerar o GRUB",
+        "desc": "Roda update-grub para atualizar o menu (kernels, memtest86+, nome Kurani, outros sistemas).",
+        "cat": "sistema",
+        "icon": "computer",
+        "badge": "Boot",
+        "pkgs": [],
+        "cmd": "update-grub && echo \"GRUB atualizado.\"",
+    },
+    {
+        "id": "timeshift",
+        "title": "Backups com Timeshift",
+        "desc": "Instala o Timeshift (se faltar) e abre a interface para criar/restaurar snapshots do sistema.",
+        "cat": "sistema",
+        "icon": "document-save",
+        "badge": "Backup",
+        "pkgs": ["timeshift"],
+        "cmd": "command -v timeshift-gtk >/dev/null 2>&1 && timeshift-gtk || { apt-get update && apt-get install -y timeshift && timeshift-gtk; }",
+    },
+    # ---------------- Diagnóstico / ferramentas ----------------
+    {
+        "id": "services",
+        "title": "Serviços (SysVinit)",
+        "desc": "Gerenciador gráfico de serviços /etc/init.d: estado, iniciar, parar, reiniciar e habilitar no boot.",
+        "cat": "diagnostico",
+        "icon": "preferences-system-services",
+        "badge": "SysVinit",
+        "pkgs": [],
+        "tool": SERVICES,
+    },
+    {
+        "id": "help",
+        "title": "Ajuda do Kurani",
+        "desc": "Guia rápido em português: rede, programas, atualizações, serviços SysVinit, drivers e instalação.",
+        "cat": "diagnostico",
+        "icon": "help-contents",
+        "badge": "Ajuda",
+        "pkgs": [],
+        "tool": HELP,
+    },
+    {
+        "id": "install",
+        "title": "Instalar o Kurani no disco",
+        "desc": "Abre o instalador Calamares (ou o instalador simples) para copiar o sistema live para o disco.",
+        "cat": "diagnostico",
+        "icon": "system-run",
+        "badge": "Instalador",
+        "pkgs": [],
+        "tool": INSTALL,
+    },
+    {
+        "id": "logs",
+        "title": "Logs da Central",
+        "desc": "Mostra as últimas linhas de /var/log/kurani/central-kurani.log — o histórico dos comandos executados.",
+        "cat": "diagnostico",
+        "icon": "text-x-log",
+        "badge": "Histórico",
+        "pkgs": [],
+        "internal": "logs",
+    },
+    {
+        "id": "about",
+        "title": "Sobre o Kurani",
+        "desc": "Informações do sistema (versão, kernel, init, memória, disco e hostname) com opção de copiar.",
+        "cat": "diagnostico",
+        "icon": "help-about",
+        "badge": "Sistema",
+        "pkgs": [],
+        "internal": "about",
+    },
+]
 
-DRY_RUN=0
-if [ "${1:-}" = "--dry-run" ]; then
-    DRY_RUN=1
-    shift
-fi
+ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
+SHORTCUT_IDS = ["update", "doctor", "office", "kernel", "zram", "rescue"]
 
-# Comandos de cada ação (executados com sudo dentro do wrapper kurani-magic-cmd).
-# Todos são idempotentes: repetir a ação não quebra nem duplica configuração.
-# Backports do Devuan Excalibur: flag -t excalibur-backports.
-action_cmd() {
-    case "$1" in
-        nvidia)
-            echo 'dpkg -s nvidia-driver >/dev/null 2>&1 && echo "nvidia-driver já está instalado." || { apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver firmware-misc-nonfree || apt-get install -y nvidia-driver firmware-misc-nonfree); }' ;;
-        firmware)
-            echo 'apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros' ;;
-        codecs)
-            echo 'apt-get update && apt-get install -y --no-install-recommends ffmpeg vlc gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa' ;;
-        zram)
-            echo 'printf "ALGO=zstd\nPERCENT=50\nPRIORITY=100\n" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h' ;;
-        flatpak)
-            echo 'apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version' ;;
-        jogos)
-            echo 'apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris' ;;
-        kernel)
-            echo 'apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r' ;;
-        lts)
-            echo 'apt-get update && apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64 && update-grub && echo "Kernel LTS (base 6.12) instalado. Escolha no GRUB se precisar."' ;;
-        office)
-            echo 'dpkg -s libreoffice-writer >/dev/null 2>&1 && echo "LibreOffice já está instalado." || { apt-get update && (apt-get install -y --no-install-recommends -t excalibur-backports libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br || apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br); }' ;;
-        dev)
-            echo 'apt-get update && apt-get install -y kurani-devel' ;;
-        design)
-            echo 'apt-get update && apt-get install -y kurani-design' ;;
-        update)
-            echo 'apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean' ;;
-        clean)
-            echo 'apt-get autoremove --purge -y && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && echo "Limpeza concluída."' ;;
-        doctor)
-            echo '/usr/local/bin/kurani-doctor --text' ;;
-        *)
-            return 1 ;;
-    esac
-}
 
-# --- Modo --dry-run (linha de comando; usado também nos testes do CI) ---
-if [ "$DRY_RUN" -eq 1 ]; then
-    if [ -n "${1:-}" ]; then
-        if CMD="$(action_cmd "$1")"; then
-            "$MAGIC" --text --dry-run "$1" "$CMD" 2>/dev/null || printf '%s\n' "$CMD"
-            exit 0
-        fi
-        echo "Ação desconhecida: $1" >&2
-        exit 2
-    fi
-    for a in nvidia firmware codecs zram flatpak jogos kernel lts office dev design update clean doctor; do
-        printf '%-9s %s\n' "$a" "$(action_cmd "$a")"
-    done
-    exit 0
-fi
+# ---------------------------------------------------------------------------
+# CLI (funciona sem PyQt6)
+# ---------------------------------------------------------------------------
+def cmd_for(action):
+    if action.get("tool"):
+        return action["tool"]
+    if action.get("internal") == "about":
+        return "exibe informações do sistema"
+    if action.get("internal") == "logs":
+        return "exibe o log da Central Kurani"
+    return action.get("cmd", "")
 
-if [ ! -x "$MAGIC" ]; then
-    $KD --error "kurani-magic-cmd não encontrado em $MAGIC." --title "Central Kurani"
-    exit 1
-fi
 
-# Texto de "Informações do sistema" (não precisa de root).
-sysinfo() {
-    local init_name="SysVinit"
-    local osname kernel uptime mem disk
-    osname=$(awk -F= '/^PRETTY_NAME=/ {print $2}' /etc/os-release | tr -d '"')
-    kernel=$(uname -r)
-    uptime=$(uptime | sed 's/.*up //; s/, *[0-9]* users.*//')
-    mem=$(free -h 2>/dev/null | awk '/^Mem:/ {print $3 " de " $2 " em uso"}')
-    disk=$(df -h / 2>/dev/null | awk 'NR==2 {print $3 " de " $2 " usados"}')
-    $KD --msgbox "Kurani — Informações do sistema
-────────────────────────────────────
-Sistema:      $osname
-Base:         Devuan Excalibur (Debian 13 Trixie)
-Init:         $init_name (PID 1 = /sbin/init, sem systemd)
-Desktop:      KDE Plasma 6
-Kernel:       $kernel
-Ligado há:    $uptime
-Memória:      $mem
-Disco (/):    $disk
+def print_dry_run(action_id=None):
+    if action_id:
+        act = ACTIONS_BY_ID.get(action_id)
+        if not act:
+            print(f"Ação desconhecida: {action_id}", file=sys.stderr)
+            return 2
+        print(cmd_for(act))
+        return 0
+    for act in ACTIONS:
+        print(f"{act['id']:<14} {cmd_for(act)}")
+    return 0
 
-Serviços:     /etc/init.d  (use a opção “Gerenciar serviços”)
-Backports:    apt -t excalibur-backports install <pacote>
-Logs:         /var/log/kurani/central-kurani.log
-" --title "Central Kurani — Sobre o Kurani"
-}
 
-while true; do
-    ESCOLHA=$($KD --menu "Central Kurani — Ícones Mágicos\nEscolha uma ação. Você verá o comando real antes de executar." \
-        --title "Central Kurani (kurani-next)" \
-        --cancel-label "Sair" \
-        nvidia   "Instalar drivers proprietários NVIDIA (backports) + firmware" \
-        firmware "Instalar firmwares extras (Wi-Fi, vídeo, etc.)" \
-        codecs   "Instalar codecs de multimídia (vídeo, áudio, streaming)" \
-        zram     "Ativar/ajustar zram (swap comprimida, pouca RAM)" \
-        flatpak  "Instalar Flatpak e habilitar o repositório Flathub" \
-        jogos    "Instalar ferramentas de jogos (Steam e Lutris via Flatpak)" \
-        office   "Instalar/atualizar LibreOffice Fresh (Writer, Calc, Impress, Draw)" \
-        kernel   "Instalar o kernel ATUAL pelo backports do Excalibur" \
-        lts      "Instalar/reinstalar o kernel LTS da base (6.12)" \
-        dev      "Instalar ferramentas de desenvolvimento (kurani-devel)" \
-        design   "Instalar ferramentas de design (kurani-design)" \
-        update   "Atualizar o sistema (apt upgrade)" \
-        clean    "Limpar caches e pacotes órfãos" \
-        doctor   "Diagnóstico do sistema (kurani-doctor)" \
-        rescue   "Recuperação e manutenção (kurani-rescue)" \
-        services "Gerenciar serviços do sistema (SysVinit)" \
-        help     "Ajuda rápida — como usar o Kurani" \
-        about    "Sobre o Kurani / informações do sistema" \
-        3>&1 1>&2 2>&3)
+def print_text():
+    print(f"{APP_NAME} {APP_VERSION} — ações disponíveis:")
+    current = None
+    for act in ACTIONS:
+        if act["cat"] != current:
+            current = act["cat"]
+            title = dict((c[0], c[1]) for c in CATEGORIES).get(current, current)
+            print(f"\n[{title}]")
+        print(f"  {act['id']:<14} {act['title']}: {cmd_for(act)}")
+    return 0
 
-    # Cancelar / fechar janela.
-    [ $? -ne 0 ] && exit 0
 
-    case "$ESCOLHA" in
-        nvidia|firmware|codecs|zram|flatpak|jogos|office|kernel|lts|dev|design|update|clean)
-            "$MAGIC" "Central Kurani: $ESCOLHA" "$(action_cmd "$ESCOLHA")"
-            ;;
-        doctor)
-            if [ -x "$DOCTOR" ]; then "$DOCTOR"; else $KD --error "kurani-doctor não encontrado."; fi
-            ;;
-        rescue)
-            if [ -x "${RESCUE:-/usr/local/bin/kurani-rescue}" ]; then "$RESCUE"; else $KD --error "kurani-rescue não encontrado."; fi
-            ;;
-        services)
-            if [ -x "$SERVICES" ]; then "$SERVICES"; else $KD --error "kurani-services não encontrado."; fi
-            ;;
-        help)
-            if [ -x "$HELP" ]; then "$HELP"; else $KD --error "kurani-help não encontrado."; fi
-            ;;
-        about)    sysinfo ;;
-        *)        exit 0 ;;
-    esac
-done
+def run_gui():
+    # Import tardio: --dry-run/--text funcionam sem PyQt6/display.
+    try:
+        from PyQt6.QtCore import (
+            Qt, QProcess, QSize, QTimer, QUrl, pyqtSignal,
+        )
+        from PyQt6.QtGui import (
+            QDesktopServices, QFont, QGuiApplication, QIcon, QKeySequence,
+            QShortcut,
+        )
+        from PyQt6.QtWidgets import (
+            QApplication, QDialog, QFrame, QGridLayout, QHBoxLayout,
+            QLabel, QLineEdit, QListWidget, QListWidgetItem, QMainWindow,
+            QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy,
+            QStackedWidget, QStatusBar, QVBoxLayout, QWidget,
+        )
+    except ImportError as exc:
+        print(
+            "ERRO: PyQt6 não está instalado (python3-pyqt6). "
+            f"Detalhe: {exc}\n"
+            "Instale com: sudo apt install python3-pyqt6 — ou use "
+            "'central-kurani --dry-run' para ver os comandos.",
+            file=sys.stderr,
+        )
+        return 1
+
+    # -----------------------------------------------------------------------
+    # Utilidades do sistema
+    # -----------------------------------------------------------------------
+    def read_file(path, default=""):
+        try:
+            return Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return default
+
+    def os_info():
+        data = {}
+        for line in read_file("/etc/os-release").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                data[k.strip()] = v.strip().strip('"')
+        return data
+
+    def run_quiet(args, timeout=4):
+        try:
+            res = subprocess.run(
+                args, capture_output=True, text=True, timeout=timeout,
+                check=False,
+            )
+            return res.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def kernel_version():
+        return run_quiet(["uname", "-r"]) or "?"
+
+    def init_state():
+        comm = run_quiet(["ps", "-p", "1", "-o", "comm="]).strip()
+        return comm or "?"
+
+    def pkg_installed(name):
+        if not name:
+            return None
+        status = run_quiet(
+            ["dpkg-query", "-W", "-f=${Status}", name], timeout=2,
+        )
+        return "install ok installed" in status
+
+    def mem_usage():
+        mem = run_quiet(["free", "-h"])
+        for line in mem.splitlines():
+            if line.startswith("Mem:"):
+                parts = line.split()
+                if len(parts) >= 3:
+                    return f"{parts[2]} de {parts[1]} em uso"
+        return "?"
+
+    def disk_usage():
+        out = run_quiet(["df", "-h", "/"])
+        lines = out.splitlines()
+        if len(lines) >= 2:
+            parts = lines[1].split()
+            if len(parts) >= 3:
+                return f"{parts[2]} de {parts[1]} usados ({parts[4] if len(parts) > 4 else ''})"
+        return "?"
+
+    def system_report():
+        info = os_info()
+        return (
+            f"Sistema:   {info.get('PRETTY_NAME', 'Kurani')}\n"
+            f"Base:      {info.get('HOME_URL', 'Devuan Excalibur (Debian 13 Trixie)')}\n"
+            f"Init:      SysVinit (PID 1 = {init_state()}, sem systemd)\n"
+            f"Desktop:   KDE Plasma 6\n"
+            f"Kernel:    {kernel_version()}\n"
+            f"Hostname:  {socket.gethostname()}\n"
+            f"Memória:   {mem_usage()}\n"
+            f"Disco (/): {disk_usage()}\n"
+            f"Backports: apt -t excalibur-backports install <pacote>\n"
+            f"Logs:      {LOG_FILE}\n"
+        )
+
+    def find_log():
+        for path in (LOG_FILE, os.path.expanduser("~/.local/state/kurani/central-kurani.log")):
+            if os.path.isfile(path):
+                return path
+        return ""
+
+    def logo_path():
+        for p in LOGO_CANDIDATES:
+            if os.path.isfile(p):
+                return p
+        return ""
+
+    def tool_exists(path):
+        return bool(path) and os.path.isfile(path) and os.access(path, os.X_OK)
+
+    # -----------------------------------------------------------------------
+    # Estilo (claro/escuro conforme o tema do Plasma)
+    # -----------------------------------------------------------------------
+    def is_dark_scheme():
+        try:
+            hints = QGuiApplication.styleHints()
+            if hasattr(hints, "colorScheme"):
+                scheme = hints.colorScheme()
+                if scheme == Qt.ColorScheme.Dark:
+                    return True
+        except Exception:
+            pass
+        return False
+
+    def build_qss(dark):
+        if dark:
+            bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#9db0bf"
+            sidebar_a, sidebar_b = "#0b1620", "#123349"
+            hover = "#213442"
+        else:
+            bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#5c6f7f"
+            sidebar_a, sidebar_b = "#0d2638", "#1b5d86"
+            hover = "#eef5fb"
+        return f"""
+        QMainWindow, QWidget#root {{ background: {bg}; }}
+        QWidget {{ color: {text}; font-size: 10pt; }}
+        QFrame#sidebar {{
+            background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+                stop:0 {sidebar_a}, stop:1 {sidebar_b});
+            border: none;
+        }}
+        QLabel#brand {{ color: #ffffff; font-size: 15pt; font-weight: 700; }}
+        QLabel#brandsub {{ color: #bfe0f4; font-size: 9pt; }}
+        QLabel#sidebarSection {{
+            color: #8fc3e0; font-size: 8pt; font-weight: 700;
+            padding: 10px 6px 2px 6px; letter-spacing: 1px;
+        }}
+        QPushButton#nav {{
+            text-align: left; padding: 10px 14px; border-radius: 9px;
+            border: none; color: #e8f3fb; background: transparent;
+            font-weight: 600;
+        }}
+        QPushButton#nav:hover {{ background: rgba(255,255,255,0.10); }}
+        QPushButton#nav:checked {{ background: rgba(255,255,255,0.20); color: #ffffff; }}
+        QPushButton#tool {{
+            text-align: left; padding: 8px 12px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.18); color: #e8f3fb;
+            background: rgba(255,255,255,0.06);
+        }}
+        QPushButton#tool:hover {{ background: rgba(255,255,255,0.16); }}
+        QPushButton#tool:disabled {{ color: #6f8fa4; border-color: rgba(255,255,255,0.08); }}
+        QLineEdit#search {{
+            background: {card}; border: 1px solid {border}; border-radius: 10px;
+            padding: 9px 14px; font-size: 10.5pt;
+        }}
+        QLineEdit#search:focus {{ border: 1.5px solid #1f6f9e; }}
+        QLabel#pageTitle {{ font-size: 17pt; font-weight: 700; }}
+        QLabel#pageDesc {{ color: {muted}; font-size: 10pt; }}
+        QLabel#pill {{
+            background: rgba(31,111,158,0.14); color: #1f6f9e;
+            border-radius: 10px; padding: 4px 10px; font-size: 9pt; font-weight: 600;
+        }}
+        QFrame#card {{
+            background: {card}; border: 1px solid {border}; border-radius: 14px;
+        }}
+        QFrame#card:hover {{ border: 1.5px solid #1f6f9e; background: {hover}; }}
+        QLabel#cardTitle {{ font-size: 11pt; font-weight: 700; }}
+        QLabel#cardDesc {{ color: {muted}; font-size: 9.5pt; }}
+        QLabel#badge {{
+            background: rgba(31,111,158,0.12); color: #1f6f9e;
+            border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
+        }}
+        QLabel#installed {{
+            background: rgba(34,150,84,0.15); color: #1f8f52;
+            border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
+        }}
+        QLabel#notinstalled {{
+            background: rgba(160,90,20,0.12); color: #a05a14;
+            border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
+        }}
+        QPushButton#primary {{
+            background: #1f6f9e; color: #ffffff; border: none; border-radius: 9px;
+            padding: 10px 18px; font-weight: 700;
+        }}
+        QPushButton#primary:hover {{ background: #185c85; }}
+        QPushButton#secondary {{
+            background: {card}; color: {text}; border: 1px solid {border};
+            border-radius: 9px; padding: 9px 16px; font-weight: 600;
+        }}
+        QPushButton#secondary:hover {{ border-color: #1f6f9e; }}
+        QPlainTextEdit, QTextEdit {{
+            background: {bg}; border: 1px solid {border}; border-radius: 9px;
+            font-family: "Hack", "DejaVu Sans Mono", monospace; font-size: 9.5pt;
+            padding: 8px;
+        }}
+        QScrollArea {{ border: none; background: transparent; }}
+        QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+        QScrollBar::handle:vertical {{ background: {border}; border-radius: 4px; min-height: 28px; }}
+        QStatusBar {{ color: {muted}; }}
+        QListWidget#navList {{
+            background: transparent; border: none; outline: none; color: #e8f3fb;
+        }}
+        QListWidget#navList::item {{
+            padding: 10px 12px; border-radius: 9px; margin: 2px 0;
+            font-weight: 600;
+        }}
+        QListWidget#navList::item:hover {{ background: rgba(255,255,255,0.08); }}
+        QListWidget#navList::item:selected {{ background: rgba(255,255,255,0.20); color: #ffffff; }}
+        """
+
+    # -----------------------------------------------------------------------
+    # Widgets
+    # -----------------------------------------------------------------------
+    class ActionCard(QFrame):
+        clicked = pyqtSignal(str)
+
+        def __init__(self, action, parent=None):
+            super().__init__(parent)
+            self.action = action
+            self.setObjectName("card")
+            self.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.setMinimumHeight(132)
+            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+            layout = QVBoxLayout(self)
+            layout.setContentsMargins(16, 14, 16, 14)
+            layout.setSpacing(6)
+
+            top = QHBoxLayout()
+            top.setSpacing(10)
+            icon_label = QLabel()
+            ic = QIcon.fromTheme(action.get("icon", ""))
+            if not ic.isNull():
+                icon_label.setPixmap(ic.pixmap(QSize(28, 28)))
+            else:
+                icon_label.setText("◆")
+                icon_label.setStyleSheet("font-size: 16pt; color: #1f6f9e;")
+            icon_label.setFixedSize(32, 32)
+            top.addWidget(icon_label)
+
+            title = QLabel(action["title"])
+            title.setObjectName("cardTitle")
+            title.setWordWrap(True)
+            top.addWidget(title, 1)
+
+            badge = QLabel(action.get("badge", ""))
+            badge.setObjectName("badge")
+            badge.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+            top.addWidget(badge, 0, Qt.AlignmentFlag.AlignTop)
+            layout.addLayout(top)
+
+            desc = QLabel(action["desc"])
+            desc.setObjectName("cardDesc")
+            desc.setWordWrap(True)
+            layout.addWidget(desc)
+
+            bottom = QHBoxLayout()
+            bottom.setSpacing(8)
+            state_text, state_obj = self._state()
+            if state_text:
+                st = QLabel(state_text)
+                st.setObjectName(state_obj)
+                st.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+                bottom.addWidget(st)
+            bottom.addStretch(1)
+            hint = QLabel("Clique para ver o comando e executar")
+            hint.setStyleSheet("color: #7c8f9f; font-size: 8.5pt;")
+            bottom.addWidget(hint)
+            layout.addLayout(bottom)
+
+        def _state(self):
+            if self.action.get("tool") or self.action.get("internal"):
+                return ("", "")
+            pkgs = self.action.get("pkgs") or []
+            if not pkgs:
+                return ("", "")
+            installed = [p for p in pkgs if pkg_installed(p)]
+            if not installed:
+                return ("Não instalado", "notinstalled")
+            if len(installed) == len(pkgs):
+                return ("Instalado", "installed")
+            return ("Parcialmente instalado", "notinstalled")
+
+        def mousePressEvent(self, event):  # noqa: N802 (API Qt)
+            if event.button() == Qt.MouseButton.LeftButton:
+                self.clicked.emit(self.action["id"])
+            super().mousePressEvent(event)
+
+    class CommandDialog(QDialog):
+        def __init__(self, action, parent=None):
+            super().__init__(parent)
+            self.action = action
+            self.setWindowTitle(f"{action['title']} — Central Kurani")
+            self.setMinimumSize(660, 420)
+            self.setModal(True)
+
+            layout = QVBoxLayout(self)
+            layout.setContentsMargins(22, 20, 22, 18)
+            layout.setSpacing(12)
+
+            title = QLabel(action["title"])
+            title.setObjectName("pageTitle")
+            layout.addWidget(title)
+
+            desc = QLabel(action["desc"])
+            desc.setObjectName("pageDesc")
+            desc.setWordWrap(True)
+            layout.addWidget(desc)
+
+            info = QLabel(
+                "O comando real é mostrado abaixo. Ao executar, ele abre no Konsole "
+                "(com sudo) e fica registrado em /var/log/kurani/central-kurani.log."
+                if not (action.get("tool") or action.get("internal"))
+                else "Esta ferramenta será aberta em uma janela separada."
+            )
+            info.setWordWrap(True)
+            info.setStyleSheet("color: #1f6f9e; font-weight: 600;")
+            layout.addWidget(info)
+
+            command = cmd_for(action)
+            editor = QPlainTextEdit()
+            editor.setPlainText(command)
+            editor.setReadOnly(True)
+            editor.setMinimumHeight(120)
+            layout.addWidget(editor, 1)
+
+            buttons = QHBoxLayout()
+            btn_copy = QPushButton("Copiar comando")
+            btn_copy.setObjectName("secondary")
+            btn_copy.setEnabled(bool(action.get("cmd")))
+            buttons.addWidget(btn_copy)
+
+            btn_cancel = QPushButton("Cancelar")
+            btn_cancel.setObjectName("secondary")
+            buttons.addWidget(btn_cancel)
+
+            buttons.addStretch(1)
+            is_cmd = bool(action.get("cmd"))
+            btn_run = QPushButton("Executar no Konsole" if is_cmd else "Abrir")
+            btn_run.setObjectName("primary")
+            buttons.addWidget(btn_run)
+            layout.addLayout(buttons)
+
+            self._toast = lambda msg: None
+
+            def copy_cmd():
+                QApplication.clipboard().setText(command)
+                btn_copy.setText("Copiado!")
+                QTimer.singleShot(1500, lambda: btn_copy.setText("Copiar comando"))
+
+            def run_action():
+                ok, msg = launch_action(action)
+                if ok:
+                    self.accept()
+                    self._toast(msg)
+                else:
+                    QMessageBox.warning(self, APP_NAME, msg)
+
+            btn_copy.clicked.connect(copy_cmd)
+            btn_cancel.clicked.connect(self.reject)
+            btn_run.clicked.connect(run_action)
+
+    # -----------------------------------------------------------------------
+    # Execução das ações
+    # -----------------------------------------------------------------------
+    def launch_tool(path):
+        if not tool_exists(path):
+            return False, f"Ferramenta não encontrada: {path}"
+        if not QProcess.startDetached(path, []):
+            return False, f"Não foi possível abrir {path}."
+        return True, "Ferramenta aberta."
+
+    def launch_action(action):
+        if action.get("tool"):
+            return launch_tool(action["tool"])
+        if action.get("internal"):
+            return True, ""
+        cmd = action.get("cmd", "")
+        if not cmd:
+            return False, "Nenhum comando definido."
+        title = f"Central Kurani: {action['id']}"
+        if tool_exists(MAGIC):
+            if QProcess.startDetached(MAGIC, [title, cmd]):
+                return True, "Comando enviado ao Konsole (sudo)."
+            return False, "Falha ao iniciar o kurani-magic-cmd."
+        # Fallback: Konsole direto com pkexec/sudo.
+        if not shutil.which("konsole"):
+            return False, "Konsole e kurani-magic-cmd não foram encontrados."
+        runner = ["pkexec", "bash", "-c", cmd] if shutil.which("pkexec") else ["sudo", "bash", "-c", cmd]
+        if QProcess.startDetached("konsole", ["-e"] + runner):
+            return True, "Comando enviado ao Konsole."
+        return False, "Falha ao abrir o Konsole."
+
+    # -----------------------------------------------------------------------
+    # Janela principal
+    # -----------------------------------------------------------------------
+    class MainWindow(QMainWindow):
+        def __init__(self):
+            super().__init__()
+            self.setWindowTitle(APP_NAME)
+            self.resize(1180, 780)
+            self.setMinimumSize(980, 640)
+            lp = logo_path()
+            if lp:
+                self.setWindowIcon(QIcon(lp))
+
+            self.dark = is_dark_scheme()
+            self.current_cat = "inicio"
+            self.search_text = ""
+
+            root = QWidget()
+            root.setObjectName("root")
+            self.setCentralWidget(root)
+            root_layout = QHBoxLayout(root)
+            root_layout.setContentsMargins(0, 0, 0, 0)
+            root_layout.setSpacing(0)
+
+            # ---------------- Sidebar ----------------
+            sidebar = QFrame()
+            sidebar.setObjectName("sidebar")
+            sidebar.setFixedWidth(250)
+            side = QVBoxLayout(sidebar)
+            side.setContentsMargins(16, 18, 16, 16)
+            side.setSpacing(8)
+
+            brand_row = QHBoxLayout()
+            brand_row.setSpacing(10)
+            if lp:
+                logo = QLabel()
+                logo.setPixmap(QIcon(lp).pixmap(QSize(42, 42)))
+                brand_row.addWidget(logo)
+            brand_col = QVBoxLayout()
+            brand_col.setSpacing(0)
+            brand = QLabel("Central Kurani")
+            brand.setObjectName("brand")
+            sub = QLabel("Kurani 1.0 · kurani-next")
+            sub.setObjectName("brandsub")
+            brand_col.addWidget(brand)
+            brand_col.addWidget(sub)
+            brand_row.addLayout(brand_col)
+            side.addLayout(brand_row)
+
+            section_lbl = QLabel("NAVEGAÇÃO")
+            section_lbl.setObjectName("sidebarSection")
+            side.addWidget(section_lbl)
+
+            self.nav = QListWidget()
+            self.nav.setObjectName("navList")
+            self.nav.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            for cid, title, _desc in CATEGORIES:
+                item = QListWidgetItem(title)
+                item.setData(Qt.ItemDataRole.UserRole, cid)
+                self.nav.addItem(item)
+            self.nav.currentRowChanged.connect(self.on_nav)
+            side.addWidget(self.nav)
+
+            side.addSpacing(6)
+            tools_lbl = QLabel("FERRAMENTAS")
+            tools_lbl.setObjectName("sidebarSection")
+            side.addWidget(tools_lbl)
+
+            for label, path in (
+                ("Diagnóstico do sistema", DOCTOR),
+                ("Serviços SysVinit", SERVICES),
+                ("Recuperação", RESCUE),
+                ("Ajuda rápida", HELP),
+                ("Instalar no disco", INSTALL),
+            ):
+                btn = QPushButton(label)
+                btn.setObjectName("tool")
+                btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                btn.setEnabled(tool_exists(path))
+                btn.clicked.connect(lambda _=False, p=path: self.launch_tool_ui(p))
+                side.addWidget(btn)
+
+            side.addStretch(1)
+            foot = QLabel(f"Kernel {kernel_version()} · init {init_state()}\nPython + Qt6 · v{APP_VERSION}")
+            foot.setObjectName("brandsub")
+            side.addWidget(foot)
+
+            root_layout.addWidget(sidebar)
+
+            # ---------------- Conteúdo ----------------
+            content = QWidget()
+            content_layout = QVBoxLayout(content)
+            content_layout.setContentsMargins(22, 18, 22, 10)
+            content_layout.setSpacing(12)
+
+            top_row = QHBoxLayout()
+            top_row.setSpacing(10)
+            self.search = QLineEdit()
+            self.search.setObjectName("search")
+            self.search.setPlaceholderText("Buscar ações…  (Ctrl+F)  ex.: kernel, zram, impressora, flatpak")
+            self.search.setClearButtonEnabled(True)
+            self.search.textChanged.connect(self.on_search)
+            top_row.addWidget(self.search, 1)
+
+            pill = QLabel(f"{os_info().get('PRETTY_NAME', 'Kurani')} · Kernel {kernel_version()} · SysVinit")
+            pill.setObjectName("pill")
+            pill.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+            top_row.addWidget(pill)
+            content_layout.addLayout(top_row)
+
+            self.page_title = QLabel()
+            self.page_title.setObjectName("pageTitle")
+            content_layout.addWidget(self.page_title)
+            self.page_desc = QLabel()
+            self.page_desc.setObjectName("pageDesc")
+            self.page_desc.setWordWrap(True)
+            content_layout.addWidget(self.page_desc)
+
+            self.scroll = QScrollArea()
+            self.scroll.setWidgetResizable(True)
+            self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.cards_host = QWidget()
+            self.cards_grid = QGridLayout(self.cards_host)
+            self.cards_grid.setContentsMargins(0, 4, 6, 10)
+            self.cards_grid.setHorizontalSpacing(14)
+            self.cards_grid.setVerticalSpacing(14)
+            self.scroll.setWidget(self.cards_host)
+            content_layout.addWidget(self.scroll, 1)
+
+            self.empty_label = QLabel("Nenhuma ação encontrada para essa busca.")
+            self.empty_label.setObjectName("pageDesc")
+            self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.empty_label.hide()
+            content_layout.addWidget(self.empty_label)
+
+            root_layout.addWidget(content, 1)
+
+            # Status bar
+            bar = QStatusBar()
+            self.setStatusBar(bar)
+            bar.showMessage("Pronto. Clique em um cartão para ver o comando exato antes de executar.")
+
+            # Atalhos
+            QShortcut(QKeySequence("Ctrl+F"), self, activated=self.focus_search)
+            QShortcut(QKeySequence("Escape"), self, activated=self.clear_search)
+            QShortcut(QKeySequence("F5"), self, activated=self.rebuild_cards)
+
+            self.nav.setCurrentRow(0)
+        # -------------------------------------------------------------------
+        def focus_search(self):
+            self.search.setFocus()
+            self.search.selectAll()
+
+        def clear_search(self):
+            if self.search.text():
+                self.search.clear()
+
+        def status(self, msg):
+            self.statusBar().showMessage(msg, 6000)
+
+        def on_nav(self, row):
+            if row < 0:
+                return
+            item = self.nav.item(row)
+            self.current_cat = item.data(Qt.ItemDataRole.UserRole)
+            self.rebuild_cards()
+
+        def on_search(self, text):
+            self.search_text = text.strip().lower()
+            self.rebuild_cards()
+
+        def visible_actions(self):
+            acts = ACTIONS
+            if self.current_cat == "inicio" and not self.search_text:
+                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS if i in ACTIONS_BY_ID]
+            elif self.current_cat != "inicio":
+                acts = [a for a in acts if a["cat"] == self.current_cat]
+            if self.search_text:
+                def match(a):
+                    hay = " ".join([
+                        a["id"], a["title"], a["desc"], a["cat"],
+                        a.get("badge", ""), cmd_for(a),
+                    ]).lower()
+                    return all(tok in hay for tok in self.search_text.split())
+                acts = [a for a in acts if match(a)]
+            return acts
+
+        def update_header(self, count):
+            if self.search_text:
+                self.page_title.setText("Busca")
+                self.page_desc.setText(
+                    f"{count} ação(ões) correspondem a “{self.search_text}”."
+                )
+            elif self.current_cat == "inicio":
+                self.page_title.setText("Olá! O que você quer fazer?")
+                self.page_desc.setText(
+                    "Ações recomendadas do Kurani. Tudo é idempotente: você vê o comando "
+                    "real antes de executar, e cada passo fica registrado no log."
+                )
+            else:
+                for cid, title, desc in CATEGORIES:
+                    if cid == self.current_cat:
+                        self.page_title.setText(title)
+                        self.page_desc.setText(desc)
+                        break
+
+        def rebuild_cards(self):
+            while self.cards_grid.count():
+                item = self.cards_grid.takeAt(0)
+                w = item.widget()
+                if w is not None:
+                    w.deleteLater()
+            acts = self.visible_actions()
+            self.update_header(len(acts))
+            self.empty_label.setVisible(len(acts) == 0)
+            self.scroll.setVisible(len(acts) > 0)
+            cols = 2 if self.width() < 1180 else 3
+            for idx, act in enumerate(acts):
+                card = ActionCard(act)
+                card.clicked.connect(self.open_action)
+                self.cards_grid.addWidget(card, idx // cols, idx % cols)
+            for c in range(cols):
+                self.cards_grid.setColumnStretch(c, 1)
+            self.cards_grid.setRowStretch(self.cards_grid.rowCount() + 1, 1)
+
+        def launch_tool_ui(self, path):
+            ok, msg = launch_tool(path)
+            if ok:
+                self.status(msg)
+            else:
+                QMessageBox.warning(self, APP_NAME, msg)
+
+        def open_action(self, action_id):
+            act = ACTIONS_BY_ID.get(action_id)
+            if not act:
+                return
+            if act.get("internal") == "about":
+                self.show_about()
+                return
+            if act.get("internal") == "logs":
+                self.show_logs()
+                return
+            dlg = CommandDialog(act, self)
+            dlg._toast = self.status
+            dlg.exec()
+
+        def show_about(self):
+            box = QMessageBox(self)
+            box.setWindowTitle("Sobre o Kurani")
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 1.0 (kurani-next)")
+            box.setInformativeText(
+                "Sistema brasileiro, tradicional e leve: Devuan Excalibur "
+                "(Debian 13 Trixie) sem systemd, com SysVinit, KDE Plasma 6 e "
+                "repositório APT próprio assinado."
+            )
+            box.setDetailedText(system_report())
+            copy_btn = box.addButton("Copiar informações", QMessageBox.ButtonRole.ActionRole)
+            box.addButton("Fechar", QMessageBox.ButtonRole.AcceptRole)
+            box.exec()
+            if box.clickedButton() == copy_btn:
+                QApplication.clipboard().setText(system_report())
+                self.status("Informações do sistema copiadas.")
+
+        def show_logs(self):
+            path = find_log()
+            dlg = QDialog(self)
+            dlg.setWindowTitle("Logs da Central Kurani")
+            dlg.resize(760, 500)
+            lay = QVBoxLayout(dlg)
+            lay.setContentsMargins(18, 16, 18, 16)
+            lay.setSpacing(10)
+            if path:
+                text = read_file(path)
+                lines = text.splitlines()[-300:]
+                header = QLabel(f"Últimas linhas de {path}")
+            else:
+                lines = ["Nenhum log encontrado ainda. Execute uma ação para gerar o histórico."]
+                header = QLabel("Logs")
+            header.setObjectName("pageDesc")
+            lay.addWidget(header)
+            view = QPlainTextEdit()
+            view.setPlainText("\n".join(lines))
+            view.setReadOnly(True)
+            lay.addWidget(view, 1)
+            row = QHBoxLayout()
+            row.addStretch(1)
+            btn_close = QPushButton("Fechar")
+            btn_close.setObjectName("secondary")
+            btn_close.clicked.connect(dlg.accept)
+            row.addWidget(btn_close)
+            lay.addLayout(row)
+            dlg.exec()
+
+        def resizeEvent(self, event):  # noqa: N802
+            super().resizeEvent(event)
+            if hasattr(self, "cards_grid"):
+                self.rebuild_cards()
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("central-kurani")
+    app.setApplicationDisplayName(APP_NAME)
+    app.setApplicationVersion(APP_VERSION)
+    app.setDesktopFileName("central-kurani")
+    lp = logo_path()
+    if lp:
+        app.setWindowIcon(QIcon(lp))
+    app.setStyleSheet(build_qss(is_dark_scheme()))
+    win = MainWindow()
+    win.show()
+    return app.exec()
+
+
+def main(argv):
+    args = argv[1:]
+    if not args:
+        return run_gui()
+    if args[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if args[0] == "--version":
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if args[0] == "--dry-run":
+        return print_dry_run(args[1] if len(args) > 1 else None)
+    if args[0] == "--text":
+        return print_text()
+    if args[0] == "--gui":
+        return run_gui()
+    print(f"Argumento desconhecido: {args[0]}\nUse --help para ver as opções.", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -20,7 +20,7 @@
 - **Áreas prontas:** desenvolvimento (git, build-essential, cmake, gdb, Python 3, jq, tree), design (GIMP, Inkscape no ISO; Krita, Blender, Kdenlive, OBS via `kurani-design`).
 - **Metapacotes no repo:** `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
 - **Customizações como pacotes `.deb` locais:** `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-repo`, `kurani-archive-keyring`, `kurani-apt-guard` — nada é copiado por cima de arquivos do Debian/Devuan.
-- **Central Kurani:** botões mágicos didáticos (NVIDIA, firmware, codecs, zram, Flatpak, Steam/Lutris, LibreOffice Fresh, kernels atual/LTS, dev, design, diagnóstico, recuperação) que mostram o comando real no Konsole, com `--dry-run` e logs em `/var/log/kurani/`.
+- **Central Kurani (Python + Qt6):** interface moderna com categorias, busca, cartões com estado instalado/não instalado, tema claro/escuro e prévia do comando real (NVIDIA, firmware, codecs, zram, Flatpak, Steam/Lutris, LibreOffice Fresh, kernels atual/LTS, dev, design, TRIM, reparo de APT, GRUB, Timeshift, diagnóstico, recuperação, logs), com `--dry-run` e logs em `/var/log/kurani/`.
 - **Usabilidade:** `kurani-doctor` (diagnóstico), `kurani-services` (serviços SysVinit), `kurani-rescue`, `kurani-help`, `kurani-welcome`, instalador `kurani-install` (abre o Calamares).
 - **Anti-quebras:** `kurani-apt-guard` bloqueia `systemd`/`snapd` e a remoção da base; backports com pin 100; `verify-repo.sh` valida tudo no CI.
 - **Repositório próprio:** pacotes do Kurani + rebuilds de upstream com patches (`+kurani1`, exemplo: `nano`), `Acquire-By-Hash`, assinados com a chave do repositório e publicados no GitHub Pages.
@@ -51,8 +51,8 @@ sudo apt install kurani-repo kurani-apt-guard
 
 ```text
 config/      listas de pacotes, fontes Devuan/backports, pinning e keyring Devuan
-packaging/   pacotes .deb locais (base-config, magic, calamares, repo, keyring,
-             apt-guard) + metapacotes (desktop, devel, design, rescue)
+packaging/   pacotes .deb locais (base-config, magic/Python+Qt6, calamares, repo,
+             keyring, apt-guard) + metapacotes (desktop, devel, design, rescue)
 repo/        chave pública e kurani.list do repositório APT
 upstream/    rebuild.conf + patches/ (ex.: nano +kurani1)
 scripts/     01/02/03 build da ISO, build.sh, make-local-pkgs.sh, build-repo.sh,

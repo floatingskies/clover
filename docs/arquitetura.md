@@ -56,9 +56,9 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### `kurani-magic`
 
-- `/usr/local/bin/`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-help`, `kurani-welcome`, `kurani-install`.
+- `/usr/local/bin/`: `central-kurani` (Python 3 + PyQt6/Qt6), `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install`.
 - `/usr/share/applications/*.desktop`.
-- Depende de `kdialog`, `konsole`, `bash`, `coreutils`, `apt`; recomenda `polkitd`.
+- Depende de `kdialog`, `konsole`, `bash`, `python3`, `python3-pyqt6`, `coreutils`, `apt`; recomenda `polkitd`. `python3-pyqt6` também está em `config/packages.list`.
 
 ### `kurani-calamares`
 

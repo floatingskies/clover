@@ -3,13 +3,14 @@ Version: 1.0.0
 Architecture: all
 Maintainer: Kurani Project <kurani@localhost>
 Installed-Size: 1
-Depends: kdialog, konsole, bash, coreutils, apt
+Depends: kdialog, konsole, bash, python3, python3-pyqt6, coreutils, apt
 Recommends: polkitd
 Section: admin
 Priority: optional
-Description: Central Kurani (magic buttons), doctor, help and installer
- Lightweight kdialog/Bash tools of the Kurani desktop: central-kurani
- (one-click actions with command preview), kurani-magic-cmd (shows and runs
- the exact command), kurani-services (SysVinit service manager),
- kurani-doctor (local health check), kurani-help, kurani-welcome and
- kurani-install (guided disk installer).
+Description: Central Kurani (Python + Qt6), doctor, help and installer
+ Tools of the Kurani desktop: central-kurani (modern Qt6/PyQt6 hub with
+ category sidebar, search, action cards with install state and exact command
+ preview), kurani-magic-cmd (shows and runs the exact command in Konsole),
+ kurani-services (SysVinit service manager), kurani-doctor (local health
+ check), kurani-rescue (recovery tools panel), kurani-help, kurani-welcome
+ and kurani-install (Calamares or simple kdialog+rsync fallback).

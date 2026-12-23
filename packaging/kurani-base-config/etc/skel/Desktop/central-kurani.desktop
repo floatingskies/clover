@@ -2,8 +2,8 @@
 Type=Application
 Name=Central Kurani
 Name[pt_BR]=Central Kurani
-Comment=Magic actions: NVIDIA drivers, zram, Flatpak, codecs, games and kernel.
-Comment[pt_BR]=Ações mágicas: drivers NVIDIA, zram, Flatpak, codecs, jogos e kernel.
+Comment=Modern hub (Python + Qt6): drivers, kernels, LibreOffice, zram, Flatpak, dev, design, rescue.
+Comment[pt_BR]=Central moderna (Python + Qt6): drivers, kernels, LibreOffice, zram, Flatpak, dev, design, recuperação.
 Exec=/usr/local/bin/central-kurani
 Icon=kurani-logo
 Terminal=false
