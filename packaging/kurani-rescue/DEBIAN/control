@@ -1,0 +1,11 @@
+Package: kurani-rescue
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: gparted, testdisk, smartmontools, gddrescue, partclone, fsarchiver, memtest86+, timeshift
+Section: metapackages
+Priority: optional
+Description: Ferramentas de recuperacao e manutencao do Kurani (metapacote)
+ GParted, TestDisk/PhotoRec, smartmontools, GNU ddrescue, partclone,
+ fsarchiver, memtest86+ e Timeshift, integrados ao kurani-rescue.

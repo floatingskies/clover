@@ -330,10 +330,35 @@ if [ "$WP_COUNT" -ge 20 ]; then
 else
     fail "poucos wallpapers em backgrounds/kurani ($WP_COUNT; esperado >= 20)"
 fi
-if grep -q 'Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg' packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc; then
+APPLETSRC="packaging/kurani-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if grep -q 'Image=file:///usr/share/backgrounds/kurani/kurani-montanhas.jpg' "$APPLETSRC"; then
     ok "wallpaper padrão configurado (kurani-montanhas.jpg)"
 else
     fail "wallpaper padrão não aponta para kurani-montanhas.jpg"
+fi
+# Todo SystrayContainmentId=N precisa de um bloco [Containments][N] com o
+# plugin org.kde.plasma.private.systemtray; senão o Plasma mostra
+# "Error loading Applet: package does not exist".
+SYSTRAY_BAD=0
+while IFS= read -r sid; do
+    [ -z "$sid" ] && continue
+    # awk POSIX (funciona com mawk/gawk): extrai o número do bloco sem match().
+    if awk -v id="$sid" '
+        /^\[Containments\]\[[0-9]+\]$/ {
+            line=$0; sub(/^\[Containments\]\[/, "", line); sub(/\]$/, "", line)
+            inside = (line == id); next
+        }
+        /^\[/ { inside=0 }
+        inside && /^plugin=org\.kde\.plasma\.private\.systemtray$/ { found=1 }
+        END { exit !found }' "$APPLETSRC"; then
+        ok "appletsrc: bandeja do sistema tem contêiner [$sid] definido"
+    else
+        fail "appletsrc: SystrayContainmentId=$sid sem bloco [Containments][$sid] válido (quebra o Plasma)"
+        SYSTRAY_BAD=1
+    fi
+done < <(sed -n 's/^SystrayContainmentId=//p' "$APPLETSRC")
+if [ "$SYSTRAY_BAD" -eq 0 ] && ! grep -q '^SystrayContainmentId=' "$APPLETSRC"; then
+    warn "appletsrc sem SystrayContainmentId (bandeja do sistema não configurada)"
 fi
 
 # --- sem sobrescrita silenciosa: nada de overlay copiado por cima do chroot ---
@@ -354,7 +379,7 @@ if bash packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/dry
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia firmware codecs zram flatpak jogos kernel update clean doctor; do
+    for a in nvidia firmware codecs zram flatpak jogos office kernel lts dev design update clean doctor; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if grep -q 'excalibur-backports' "$TMP/dry"; then ok "ações usam excalibur-backports"; else fail "ações sem referência ao backports"; fi
@@ -382,6 +407,31 @@ if grep -q 'Kurani Doctor' "$TMP/doc" && grep -qE '\[ (OK|AVISO|FALHA) \]' "$TMP
 else
     fail "kurani-doctor --text não produziu relatório válido: $(head -2 "$TMP/doc" | tr '\n' ' ')"
 fi
+
+# kurani-rescue: modos texto e dry-run funcionam sem executar nada
+if bash packaging/kurani-magic/usr/local/bin/kurani-rescue --text >"$TMP/rescue" 2>&1 && bash packaging/kurani-magic/usr/local/bin/kurani-rescue --dry-run >"$TMP/rescuedry" 2>&1; then
+    if grep -q 'testdisk' "$TMP/rescue" && grep -q 'gparted' "$TMP/rescuedry" && ! grep -qE 'systemctl|snap ' "$TMP/rescuedry"; then
+        ok "kurani-rescue --text/--dry-run lista ferramentas de recuperação"
+    else
+        fail "kurani-rescue não listou as ferramentas esperadas"
+    fi
+else
+    fail "kurani-rescue --text/--dry-run falhou"
+fi
+
+# branding sem Debian: issue/motd/lsb-release/GRUB do Kurani presentes
+for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-kurani-branding.cfg; do
+    [ -s "packaging/kurani-base-config/$f" ] && ok "branding Kurani: $f" || fail "branding ausente: $f"
+done
+grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
+    && ok "GRUB usa o nome Kurani" || fail "GRUB_DISTRIBUTOR não é Kurani"
+[ -f packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc ] \
+    && grep -q 'productName:[[:space:]]*Kurani' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
+    && ok "Calamares com branding Kurani" || fail "Calamares sem branding Kurani"
+grep -q 'shellprocess@kurani-postinstall' packaging/kurani-calamares/etc/calamares/settings.conf \
+    && ! grep -q 'services-systemd' packaging/kurani-calamares/etc/calamares/settings.conf \
+    && ok "Calamares configurado para SysVinit (sem services-systemd)" \
+    || fail "Calamares ainda usa services-systemd ou não tem pos-instalação Kurani"
 
 # init scripts: zramswap responde a 'status' (pode retornar 3 se parado)
 if sh packaging/kurani-base-config/etc/init.d/zramswap status >/dev/null 2>&1; then
@@ -461,7 +511,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in kurani-base-config kurani-magic kurani-archive-keyring kurani-repo kurani-apt-guard; do
+        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
         done
         if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then

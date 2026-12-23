@@ -26,10 +26,15 @@ Sem `kmail`, `akregator`, `kontact`, `kde-full` ou suíte PIM.
 | zram | reescreve `/etc/default/zramswap`, `update-rc.d zramswap defaults`, `/etc/init.d/zramswap restart` |
 | Flatpak + Flathub | instala `flatpak` e adiciona o remote `flathub` (`--if-not-exists`) |
 | Steam e Lutris | Flatpak com `--noninteractive --or-update` (Steam não está nos repositórios Debian/Devuan) |
-| Kernel do backports | `apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux` + `update-grub` |
+| Kernel atual (backports) | `apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64` + `update-grub` |
+| Kernel LTS (base) | `apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64` + `update-grub` |
+| LibreOffice Fresh | `apt-get install -y -t excalibur-backports libreoffice-{writer,calc,impress,draw,gtk3,l10n-pt-br}` |
+| Desenvolvimento | `apt-get install -y kurani-devel` |
+| Design | `apt-get install -y kurani-design` |
 | Atualizar / Limpar | `apt update/upgrade/autoremove/clean` |
 | Doctor | abre o `kurani-doctor` |
 | Serviços (SysVinit) | abre o `kurani-services` |
+| Recuperação | abre o `kurani-rescue` |
 | Ajuda / Sobre | abre `kurani-help` ou informações do sistema (SO, init, kernel, memória, disco) |
 
 Modo linha de comando:
@@ -70,6 +75,58 @@ Ajuda rápida em PT-BR, sem internet: internet/Wi-Fi, instalar programas, atuali
 ### `kurani-welcome`
 
 Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/.config/kurani-welcome.done`), com atalhos para Central Kurani, Instalar Kurani, Ajuda e Wi-Fi.
+
+## Escritório: LibreOffice Fresh
+
+- **LibreOffice 26.x (Fresh)** instalado do `excalibur-backports` (a base traz a 25.2, série Still): `libreoffice-writer`, `libreoffice-calc`, `libreoffice-impress`, `libreoffice-draw`, integração `libreoffice-gtk3` e `libreoffice-l10n-pt-br`.
+- Se o backports falhar, o build cai para a versão da base sem quebrar.
+- O botão **LibreOffice Fresh** da Central Kurani instala/atualiza a mesma combinação.
+
+## Kernels: atual (backports) + LTS
+
+- **Kernel atual:** metapacote `linux-image-amd64` do `excalibur-backports` (no build atual, 7.x) com `linux-headers-amd64` — padrão no GRUB e no live.
+- **Kernel LTS:** `linux-image-amd64` da base Excalibur (série 6.12 LTS) permanece instalado; o GRUB mostra as duas entradas ("Kurani GNU/Linux" para o mais novo e "Kurani GNU/Linux, com Linux 6.12..." para o LTS).
+- O botão **Kernel LTS** da Central reinstala a série LTS com prioridade da base (`-t excalibur`); o botão **Kernel atual** sobe pelo backports.
+- Firmware do backports: `firmware-linux` continua disponível pela Central.
+
+## Instalador: Calamares
+
+- Pacote `calamares` (3.3) + `kurani-calamares` (configuração própria, sem `calamares-settings-debian`).
+- `kurani-install` abre o Calamares (fallback `KURANI_USE_RSYNC=1 kurani-install` usa o instalador simples em kdialog+rsync).
+- Configuração **para SysVinit**: sem `services-systemd`; a etapa `shellprocess@kurani-postinstall` roda `/usr/lib/kurani/calamares-postinstall.sh` dentro do chroot instalado e:
+  - remove `/etc/sudoers.d/kurani-live`, `/etc/live`, autologin do SDDM e o serviço `live-config`;
+  - reativa `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck` e `cron` com `update-rc.d`;
+  - mantém teclado `br` quando o usuário não trocou;
+  - regenera o GRUB com o nome Kurani e os dois kernels.
+- Módulo `packages` (backend apt) remove `live-boot`, `live-config`, `live-config-sysvinit`, `live-tools`, `user-setup` e `kurani-calamares` do sistema instalado.
+- Branding próprio (`branding.desc`, `show.qml`, logo, Tux e wallpaper) e `finished.conf` com `reboot` em vez de `systemctl`.
+- Bootloader: GRUB para BIOS e UEFI (`efiBootLoader: grub`, `installEFIFallback: true`).
+
+## Recuperação e manutenção
+
+- **No ISO:** `gparted`, `testdisk` (TestDisk/PhotoRec), `smartmontools`, `gddrescue`, `partclone`, `fsarchiver`, `memtest86+` e `timeshift`.
+- **`kurani-rescue`** (menu kdialog + `--text`, `--dry-run`, `--diagnostico`):
+  - GParted, TestDisk, saúde dos discos (`smartctl`), instruções de clonagem (`ddrescue`/`fsarchiver`), Timeshift, terminal e pacote `/tmp/kurani-diagnostico-*.tar.gz` com `kurani-doctor`, `lsblk`, `df`, `lspci`, `dmesg`, `smartctl` e final do syslog.
+- Ícone na Área de Trabalho, item no menu e atalho na Central Kurani.
+- `memtest86+` aparece no GRUB (via `update-grub`).
+
+## Desenvolvedores, designers e outras áreas
+
+- **No ISO:** `git`, `build-essential`, `cmake`, `gdb`, `python3-pip`, `python3-venv`, `jq`, `tree`, `gimp`, `inkscape`.
+- **Metapacotes no repositório APT:**
+  - `kurani-desktop` — identidade, Central, Calamares, repositório e guarda;
+  - `kurani-devel` — git, build-essential, cmake, gdb, Python 3 (pip/venv), jq, tree, shellcheck, vim-tiny;
+  - `kurani-design` — GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio;
+  - `kurani-rescue` — ferramentas de recuperação.
+- Atalhos na Central: **Desenvolvimento** (`apt install kurani-devel`) e **Design** (`apt install kurani-design`).
+
+## Branding sem Debian
+
+- `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/lsb-release`: texto e ASCII art do Kurani 1.0.
+- `GRUB_DISTRIBUTOR="Kurani"` em `/etc/default/grub.d/99-kurani-branding.cfg`; `update-grub` roda no `postinst`.
+- `/etc/os-release` e `/usr/lib/os-release` já eram do Kurani.
+- Todos esses arquivos pertencem ao `kurani-base-config` e usam `dpkg-divert` sobre os arquivos do `base-files`, preservando os originais como `*.debian`.
+- Calamares, SDDM, Plasma e a Central Kurani usam a marca Kurani.
 
 ## Hardware modesto
 

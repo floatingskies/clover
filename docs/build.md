@@ -33,7 +33,7 @@ make clean               # desmonta o chroot e apaga temporários/artefatos
 |----------|--------|-----------|
 | `KURANI_WORK` | `/tmp/kurani-build` | Diretório de trabalho (chroot, logs, `pkgs/`) |
 | `KURANI_DIST` | `./dist` | Diretório de saída dos artefatos |
-| `KURANI_MAX_ISO_MB` | `2050` | Limite rígido de tamanho da ISO (MB decimal) |
+| `KURANI_MAX_ISO_MB` | `2050` | Limite rígido de tamanho da ISO (MB decimal); o build atual (LibreOffice Fresh + kernels + dev/design leve) fica em torno de 1,5–1,9 GB |
 | `KURANI_SQUASH_COMP` | `zstd` | `zstd` ou `xz` (com BCJ x86) |
 | `KURANI_ZSTD_LEVEL` | `19` | Nível de compressão zstd |
 | `KURANI_SQUASH_BLOCK` | `1M` | Bloco do SquashFS |
@@ -52,12 +52,13 @@ make clean               # desmonta o chroot e apaga temporários/artefatos
 ### `scripts/02-chroot-setup.sh`
 
 1. Monta `/proc`, `/sys`, `/dev`, `/dev/pts`, `/run` com *trap* que desmonta em ordem inversa (`/dev/pts` antes de `/dev`), com `umount` e `umount -l`.
-2. Instala os pacotes de `config/packages.list` com `--no-install-recommends`.
-3. Constrói os `.deb` locais (`make-local-pkgs.sh`) e instala com `dpkg -i` (glob expandido dentro do chroot), valida `dpkg --audit` e os 5 pacotes `kurani-*`.
-4. Verifica o init: aborta se `systemd` existir ou faltar `sysvinit-core`/`live-config-sysvinit`.
-5. Locales apenas `pt_BR.UTF-8` e `en_US.UTF-8`; teclado `br`.
-6. `update-rc.d`: `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck`, `live-config`; remove `networking`.
-7. Limpeza (APT, docs, man, locales extras, `machine-id`).
+2. Instala os pacotes de `config/packages.list` com `--no-install-recommends` (Calamares, recuperação, dev e design leve, kernel LTS).
+3. Instala o **LibreOffice Fresh** pelo backports (`-t excalibur-backports`, com fallback) e sobe o **kernel atual** pelo backports mantendo o **kernel LTS** da base (valida >= 2 kernels em `/boot`).
+4. Constrói os `.deb` locais (`make-local-pkgs.sh`) e instala `kurani-base-config`, `kurani-magic` e `kurani-calamares` com `dpkg -i` (glob expandido dentro do chroot), valida `dpkg --audit` e os pacotes `kurani-*`.
+5. Verifica o init: aborta se `systemd` existir ou faltar `sysvinit-core`/`live-config-sysvinit`.
+6. Locales apenas `pt_BR.UTF-8` e `en_US.UTF-8`; teclado `br`.
+7. `update-rc.d`: `network-manager`, `sddm`, `zramswap`, `kurani-bootcheck`, `live-config`, `cron`; remove `networking`.
+8. Limpeza (APT, docs, man, locales extras, `machine-id`).
 
 ### `scripts/03-build-iso.sh`
 

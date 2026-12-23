@@ -1,0 +1,11 @@
+Package: kurani-devel
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: git, build-essential, cmake, gdb, python3, python3-pip, python3-venv, jq, tree, shellcheck, vim-tiny
+Section: metapackages
+Priority: optional
+Description: Ferramentas para desenvolvedores no Kurani (metapacote)
+ Git, compiladores GCC/G++, make, cmake, gdb, Python 3 com pip/venv, jq,
+ tree, shellcheck e vim-tiny. Base pronta para C/C++, Python e shell.

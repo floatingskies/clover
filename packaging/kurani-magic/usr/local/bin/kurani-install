@@ -1,7 +1,22 @@
 #!/usr/bin/env bash
 # Kurani (kurani-next) - kurani-install
 # ---------------------------------------------------------------------------
-# Instalador gráfico simples (kdialog) para o modo Live.
+# Instalador do Kurani no modo Live. Usa o Calamares (pacote kurani-calamares)
+# quando disponível; senão, cai no instalador simples em kdialog+rsync.
+# Para forçar o instalador simples: KURANI_USE_RSYNC=1 kurani-install
+# ---------------------------------------------------------------------------
+if command -v calamares >/dev/null 2>&1 && [ "${KURANI_USE_RSYNC:-0}" != "1" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        exec calamares "$@"
+    fi
+    if command -v pkexec >/dev/null 2>&1; then
+        exec pkexec calamares "$@"
+    fi
+    exec sudo -E calamares "$@"
+fi
+
+# ---------------------------------------------------------------------------
+# Instalador gráfico simples (kdialog) para o modo Live (fallback).
 # Fluxo:
 #   1. Escolhe o disco de destino (AVISO: apaga o disco inteiro).
 #   2. Particiona: GPT + ESP (FAT32, 512MB) + raiz (ext4, resto).

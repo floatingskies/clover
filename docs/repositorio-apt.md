@@ -10,7 +10,9 @@ O Kurani publica um repositório APT próprio, assinado, no GitHub Pages:
 ## Conteúdo
 
 1. **Pacotes locais do Kurani** (`packaging/`):
-   - `kurani-base-config`, `kurani-magic`, `kurani-archive-keyring`, `kurani-repo`, `kurani-apt-guard`.
+   - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo`, `kurani-apt-guard`;
+   - metapacotes: `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
+   - `status`/índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` + `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Kurani e ganha versão `<versão>+kurani1`;
    - exemplo incluído: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão.
@@ -59,6 +61,15 @@ O script `scripts/build-repo.sh` aceita:
 - `--gpg-key KEYID` (ou `KURANI_GPG_KEY_ID`) — assina `InRelease`/`Release.gpg`.
 
 Sem chave, o script gera `Release` **não assinado** e avisa; o workflow de publicação exige assinatura e falha se o secret não existir.
+
+## Metapacotes disponíveis
+
+```bash
+sudo apt install kurani-desktop   # identidade + Central + Calamares + repo + guarda
+sudo apt install kurani-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
+sudo apt install kurani-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
+sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift
+```
 
 ## Adicionar um novo rebuild upstream
 

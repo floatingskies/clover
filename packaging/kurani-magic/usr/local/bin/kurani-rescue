@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-rescue
+# ---------------------------------------------------------------------------
+# Central de ferramentas de recuperacao e manutencao do Kurani:
+#   GParted, TestDisk/PhotoRec, smartctl, ddrescue/partclone/fsarchiver,
+#   Timeshift, memtest86+, terminal de recuperacao e pacote de diagnostico.
+#
+# Uso:
+#   kurani-rescue                 # abre o menu (kdialog)
+#   kurani-rescue --text          # lista as acoes (terminal/CI)
+#   kurani-rescue --diagnostico   # gera /tmp/kurani-diagnostico-*.tar.gz
+#   kurani-rescue --dry-run       # mostra os comandos sem executar
+# ---------------------------------------------------------------------------
+set -u
+
+MAGIC="/usr/local/bin/kurani-magic-cmd"
+KD="kdialog"
+
+action_cmd() {
+    case "$1" in
+        gparted)
+            echo 'gparted' ;;
+        testdisk)
+            echo 'konsole -e testdisk' ;;
+        smart)
+            echo 'for d in /dev/sd? /dev/nvme?n1; do [ -b "$d" ] && echo "===== $d =====" && smartctl -H -A "$d"; done' ;;
+        clone)
+            echo 'konsole -e sh -c "echo \"Use: ddrescue -d -r3 /dev/ORIGEM /dev/DESTINO mapa.log; ou fsarchiver savefs /caminho/backup.fsa /dev/PARTICAO\"; exec bash"' ;;
+        timeshift)
+            echo 'timeshift-gtk' ;;
+        diagnose)
+            echo '/usr/local/bin/kurani-rescue --diagnostico' ;;
+        terminal)
+            echo 'konsole' ;;
+        *)
+            return 1 ;;
+    esac
+}
+
+make_diagnostico() {
+    local out ts tmp
+    ts="$(date +%Y%m%d-%H%M%S)"
+    out="/tmp/kurani-diagnostico-$ts.tar.gz"
+    tmp="$(mktemp -d /tmp/kurani-diag-XXXXXX)"
+    {
+        echo "== data/uptime =="; date; uptime
+        echo "== uname =="; uname -a
+        echo "== os-release =="; cat /etc/os-release 2>/dev/null || true
+        echo "== pid 1 =="; ps -p 1 -o comm= 2>/dev/null || true
+        echo "== lsblk =="; lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null || true
+        echo "== df =="; df -hT 2>/dev/null || true
+        echo "== free =="; free -h 2>/dev/null || true
+        echo "== lspci =="; lspci -nnk 2>/dev/null || true
+        echo "== dmesg (final) =="; dmesg 2>/dev/null | tail -100 || true
+        echo "== kernel =="; ls -l /boot 2>/dev/null || true
+    } > "$tmp/summary.txt" 2>&1
+    if [ -x /usr/local/bin/kurani-doctor ]; then
+        /usr/local/bin/kurani-doctor --text > "$tmp/doctor.txt" 2>&1 || true
+    fi
+    for d in /dev/sd? /dev/nvme?n1; do
+        if [ -b "$d" ] && command -v smartctl >/dev/null 2>&1; then
+            smartctl -H -A "$d" > "$tmp/smartctl-$(basename "$d").txt" 2>&1 || true
+        fi
+    done
+    [ -f /var/log/syslog ] && tail -300 /var/log/syslog > "$tmp/syslog-tail.txt" 2>/dev/null || true
+    if command -v tar >/dev/null 2>&1; then
+        tar czf "$out" -C "$tmp" . 2>/dev/null || true
+    fi
+    rm -rf "$tmp"
+    echo "$out"
+}
+
+MODE="${1:-gui}"
+case "$MODE" in
+    --diagnostico)
+        make_diagnostico
+        exit 0 ;;
+    --dry-run)
+        for a in gparted testdisk smart clone timeshift diagnose terminal; do
+            printf '%-9s %s\n' "$a" "$(action_cmd "$a")"
+        done
+        exit 0 ;;
+    --text)
+        echo "kurani-rescue — ferramentas de recuperação e manutenção"
+        echo "  gparted   — editar partições (GParted)"
+        echo "  testdisk  — recuperar partições e arquivos (TestDisk/PhotoRec)"
+        echo "  smart     — estado dos discos (smartctl)"
+        echo "  clone     — duplicar disco com ddrescue/fsarchiver (instruções)"
+        echo "  timeshift — backups do sistema (Timeshift)"
+        echo "  diagnose  — gerar pacote de diagnóstico em /tmp"
+        echo "  terminal  — abrir terminal de recuperação"
+        exit 0 ;;
+    gui|"") : ;;
+    -h|--help)
+        sed -n '2,14p' "$0"
+        exit 0 ;;
+    *)
+        echo "Uso: kurani-rescue [--text|--dry-run|--diagnostico|--help]" >&2
+        exit 2 ;;
+esac
+
+if [ ! -x "$MAGIC" ]; then
+    echo "kurani-magic-cmd não encontrado em $MAGIC." >&2
+    exit 1
+fi
+
+while true; do
+    ESCOLHA="$($KD --menu "Kurani — Recuperação e manutenção\nFerramentas para consertar, diagnosticar e fazer backup do sistema." \
+        --title "Kurani Rescue" \
+        --cancel-label "Sair" \
+        gparted   "Editar partições e discos (GParted)" \
+        testdisk  "Recuperar partições e arquivos (TestDisk / PhotoRec)" \
+        smart     "Ver saúde dos discos (smartctl)" \
+        clone     "Clonar disco ou particionar com ddrescue / fsarchiver (instruções)" \
+        timeshift "Fazer backup/restaurar o sistema (Timeshift)" \
+        diagnose  "Gerar pacote de diagnóstico em /tmp" \
+        terminal  "Abrir o Konsole" \
+        3>&1 1>&2 2>&3)" || exit 0
+
+    case "$ESCOLHA" in
+        gparted|testdisk|smart|clone|timeshift|diagnose|terminal)
+            "$MAGIC" "Kurani Rescue: $ESCOLHA" "$(action_cmd "$ESCOLHA")"
+            ;;
+        *) exit 0 ;;
+    esac
+done

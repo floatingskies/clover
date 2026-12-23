@@ -47,7 +47,8 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 ### `kurani-base-config`
 
 - `DEBIAN/control`, `conffiles`, `preinst`, `postinst`, `postrm`.
-- `/etc/os-release` e `/usr/lib/os-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package kurani-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
+- `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package kurani-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
+- `/etc/default/grub.d/99-kurani-branding.cfg`: `GRUB_DISTRIBUTOR="Kurani"` (o `postinst` roda `update-grub`).
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/kurani-bootcheck`: zram e marcador de boot; `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-kurani.conf`, `/etc/sudoers.d/kurani-live` (0440), `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/skel/`: `.config/kwinrc`, layout do Plasma, autostart das boas-vindas e ícones da Área de Trabalho.
@@ -58,6 +59,16 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/usr/local/bin/`: `central-kurani`, `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-help`, `kurani-welcome`, `kurani-install`.
 - `/usr/share/applications/*.desktop`.
 - Depende de `kdialog`, `konsole`, `bash`, `coreutils`, `apt`; recomenda `polkitd`.
+
+### `kurani-calamares`
+
+- Depende de `calamares`, `bash`, `rsync`; conflita/substitui `calamares-settings-debian`.
+- `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@kurani-postinstall`) + branding em `/etc/calamares/branding/kurani/`.
+- `/usr/lib/kurani/calamares-postinstall.sh`: limpeza pós-instalação para SysVinit (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d`, regenera o GRUB).
+
+### Metapacotes
+
+- `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`: só declaram `Depends`; publicados no repositório APT.
 
 ### `kurani-archive-keyring`
 

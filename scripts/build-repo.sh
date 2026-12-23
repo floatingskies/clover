@@ -85,6 +85,16 @@ if command -v bzip2 >/dev/null 2>&1; then
     bzip2 -9 -c "$DIST/$COMP/binary-$ARCH/Packages" > "$DIST/$COMP/binary-$ARCH/Packages.bz2"
 fi
 
+# --- 3b. by-hash (Acquire-By-Hash): evita download quebrado durante atualizações ---
+BYHASH="$DIST/$COMP/binary-$ARCH/by-hash/SHA256"
+mkdir -p "$BYHASH"
+for f in Packages Packages.gz Packages.bz2; do
+    src="$DIST/$COMP/binary-$ARCH/$f"
+    [ -s "$src" ] || continue
+    h="$(sha256sum "$src" | awk '{print $1}')"
+    cp "$src" "$BYHASH/$h"
+done
+
 # --- 4. Release ---
 log "Gerando Release..."
 apt-ftparchive \
@@ -96,6 +106,8 @@ apt-ftparchive \
     -o "APT::FTPArchive::Release::Components=$COMP" \
     -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Kurani (Devuan Excalibur + SysVinit)" \
     release "$DIST" > "$DIST/Release"
+# Índices imutáveis por hash (o apt busca pelo SHA256, sem race em updates).
+sed -i '/^Description:/a Acquire-By-Hash: yes' "$DIST/Release"
 
 # --- 5. Assinatura (InRelease + Release.gpg) ---
 SIGNED=0
@@ -123,37 +135,48 @@ if [ "$SIGNED" -eq 1 ]; then
     cp "$DIST/InRelease" "$OUT_DIR/InRelease"
 fi
 
+COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
+PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
 cat > "$OUT_DIR/index.html" <<EOF
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Kurani APT Repository</title>
-<style>body{font-family:sans-serif;max-width:52rem;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1b2a38}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}</style></head>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kurani APT Repository</title>
+<style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
 <h1>Repositório APT do Kurani (kurani-next)</h1>
-<p>Distribuição brasileira baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit).</p>
-<p><strong>Assinado:</strong> $([ "$SIGNED" -eq 1 ] && echo "sim (InRelease / Release.gpg)" || echo "não") &middot; <strong>Suíte:</strong> $SUITE &middot; <strong>Componente:</strong> $COMP &middot; <strong>Arquitetura:</strong> $ARCH</p>
+<p><strong>Kurani</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+kuraniN</code>).</p>
+<p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
 <h2>Como usar</h2>
 <pre>sudo install -m 0644 kurani-archive-keyring.gpg /usr/share/keyrings/
 echo "deb [signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg] $BASE_URL/debian $SUITE $COMP" \\
   | sudo tee /etc/apt/sources.list.d/kurani.list
 sudo apt update</pre>
-<p>Ou instale os pacotes <code>kurani-archive-keyring</code> e <code>kurani-repo</code>.</p>
+<p>Ou instale <code>kurani-archive-keyring</code>, <code>kurani-repo</code> e <code>kurani-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
+<h2>Metapacotes Kurani</h2>
+<ul>
+<li><code>kurani-desktop</code> — identidade, Central Kurani, Calamares, repositório e guarda.</li>
+<li><code>kurani-devel</code> — desenvolvimento: git, build-essential, cmake, gdb, Python 3, jq, shellcheck.</li>
+<li><code>kurani-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
+<li><code>kurani-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
+</ul>
+<h2>Pacotes neste repositório ($COUNT pacotes)</h2>
+<table><thead><tr><th>Pacote</th><th>Versão</th></tr></thead><tbody>
+$PKG_ROWS
+</tbody></table>
 <h2>Arquivos</h2>
 <ul>
-<li><a href="kurani.list">kurani.list</a></li>
-<li><a href="kurani-archive-keyring.gpg">kurani-archive-keyring.gpg</a></li>
-<li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a></li>
-<li><a href="debian/dists/$SUITE/Release">debian/dists/$SUITE/Release</a></li>
-<li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a></li>
+<li><a href="kurani.list">kurani.list</a> &middot; <a href="kurani-archive-keyring.gpg">kurani-archive-keyring.gpg</a></li>
+<li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a> &middot; <a href="debian/dists/$SUITE/Release">Release</a> &middot; <a href="debian/dists/$SUITE/Release.gpg">Release.gpg</a></li>
+<li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
 </ul>
+<p>Repositório: <a href="https://github.com/floatingskies/kurani-next">github.com/floatingskies/kurani-next</a></p>
 </body></html>
 EOF
 
 # --- 7. Resumo / checagem mínima ---
-COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in kurani-base-config kurani-magic kurani-archive-keyring kurani-repo kurani-apt-guard; do
+for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

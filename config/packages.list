@@ -61,7 +61,12 @@ firmware-realtek
 firmware-atheros
 
 # --- Kernel e sistema live (SysVinit) ---
+# Kernel LTS da base (6.12 no Excalibur): instalado aqui e mantido no sistema.
+# O kernel ATUAL vem do backports (02-chroot-setup.sh instala linux-image-amd64
+# com -t excalibur-backports, que sobe o metapacote para a série mais nova sem
+# remover o LTS). No GRUB aparecem as duas entradas.
 linux-image-amd64
+linux-headers-amd64
 initramfs-tools
 # zstd: compressão do initramfs (update-initramfs) e do SquashFS
 zstd
@@ -115,6 +120,33 @@ pipewire-pulse
 pipewire-alsa
 wireplumber
 alsa-utils
+
+# --- Instalador (Calamares + configuração própria kurani-calamares) ---
+calamares
+
+# --- Recuperação e manutenção ---
+gparted
+testdisk
+smartmontools
+gddrescue
+partclone
+fsarchiver
+memtest86+
+timeshift
+
+# --- Desenvolvimento ---
+git
+build-essential
+cmake
+gdb
+python3-pip
+python3-venv
+jq
+tree
+
+# --- Design e criação ---
+gimp
+inkscape
 
 # --- Otimizações para hardware modesto ---
 # zram NÃO vem do pacote zram-tools (ele só traz unidade systemd e é dono de

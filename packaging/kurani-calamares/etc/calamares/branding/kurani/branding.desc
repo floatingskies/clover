@@ -1,0 +1,40 @@
+---
+componentName: kurani
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 860px, 560px
+windowPlacement: center
+
+strings:
+    productName:         Kurani GNU/Linux
+    shortProductName:    Kurani
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       Kurani 1.0 (kurani-next)
+    shortVersionedName:  Kurani 1.0
+    bootloaderEntryName: Kurani
+    productUrl:          https://github.com/floatingskies/kurani-next
+    supportUrl:          https://github.com/floatingskies/kurani-next/issues
+    knownIssuesUrl:      https://github.com/floatingskies/kurani-next/issues
+    releaseNotesUrl:     https://github.com/floatingskies/kurani-next/releases
+    donateUrl:           https://github.com/floatingskies/kurani-next
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "kurani-logo.png"
+    productIcon:         "kurani-logo.png"
+    productWelcome:      "kurani-welcome.png"
+
+slideshow: "show.qml"
+
+style:
+    SidebarBackground:         "#14324a"
+    SidebarText:               "#FFFFFF"
+    SidebarTextCurrent:        "#FFFFFF"
+    SidebarBackgroundCurrent:  "#1f6f9e"
+
+slideshowAPI: 2

@@ -1,0 +1,11 @@
+Package: kurani-design
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: gimp, inkscape, krita, blender, kdenlive, obs-studio
+Section: metapackages
+Priority: optional
+Description: Ferramentas para designers e criadores no Kurani (metapacote)
+ GIMP (imagem), Inkscape (vetor), Krita (pintura digital), Blender (3D),
+ Kdenlive (video) e OBS Studio (gravacao/transmissao).

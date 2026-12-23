@@ -18,6 +18,7 @@ MAGIC="/usr/local/bin/kurani-magic-cmd"
 HELP="/usr/local/bin/kurani-help"
 SERVICES="/usr/local/bin/kurani-services"
 DOCTOR="/usr/local/bin/kurani-doctor"
+RESCUE="/usr/local/bin/kurani-rescue"
 KD="kdialog"
 
 DRY_RUN=0
@@ -45,6 +46,14 @@ action_cmd() {
             echo 'apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris' ;;
         kernel)
             echo 'apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r' ;;
+        lts)
+            echo 'apt-get update && apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64 && update-grub && echo "Kernel LTS (base 6.12) instalado. Escolha no GRUB se precisar."' ;;
+        office)
+            echo 'dpkg -s libreoffice-writer >/dev/null 2>&1 && echo "LibreOffice já está instalado." || { apt-get update && (apt-get install -y --no-install-recommends -t excalibur-backports libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br || apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br); }' ;;
+        dev)
+            echo 'apt-get update && apt-get install -y kurani-devel' ;;
+        design)
+            echo 'apt-get update && apt-get install -y kurani-design' ;;
         update)
             echo 'apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean' ;;
         clean)
@@ -66,7 +75,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
         echo "Ação desconhecida: $1" >&2
         exit 2
     fi
-    for a in nvidia firmware codecs zram flatpak jogos kernel update clean doctor; do
+    for a in nvidia firmware codecs zram flatpak jogos kernel lts office dev design update clean doctor; do
         printf '%-9s %s\n' "$a" "$(action_cmd "$a")"
     done
     exit 0
@@ -113,10 +122,15 @@ while true; do
         zram     "Ativar/ajustar zram (swap comprimida, pouca RAM)" \
         flatpak  "Instalar Flatpak e habilitar o repositório Flathub" \
         jogos    "Instalar ferramentas de jogos (Steam e Lutris via Flatpak)" \
-        kernel   "Atualizar o kernel pelo backports do Excalibur" \
+        office   "Instalar/atualizar LibreOffice Fresh (Writer, Calc, Impress, Draw)" \
+        kernel   "Instalar o kernel ATUAL pelo backports do Excalibur" \
+        lts      "Instalar/reinstalar o kernel LTS da base (6.12)" \
+        dev      "Instalar ferramentas de desenvolvimento (kurani-devel)" \
+        design   "Instalar ferramentas de design (kurani-design)" \
         update   "Atualizar o sistema (apt upgrade)" \
         clean    "Limpar caches e pacotes órfãos" \
         doctor   "Diagnóstico do sistema (kurani-doctor)" \
+        rescue   "Recuperação e manutenção (kurani-rescue)" \
         services "Gerenciar serviços do sistema (SysVinit)" \
         help     "Ajuda rápida — como usar o Kurani" \
         about    "Sobre o Kurani / informações do sistema" \
@@ -126,11 +140,14 @@ while true; do
     [ $? -ne 0 ] && exit 0
 
     case "$ESCOLHA" in
-        nvidia|firmware|codecs|zram|flatpak|jogos|kernel|update|clean)
+        nvidia|firmware|codecs|zram|flatpak|jogos|office|kernel|lts|dev|design|update|clean)
             "$MAGIC" "Central Kurani: $ESCOLHA" "$(action_cmd "$ESCOLHA")"
             ;;
         doctor)
             if [ -x "$DOCTOR" ]; then "$DOCTOR"; else $KD --error "kurani-doctor não encontrado."; fi
+            ;;
+        rescue)
+            if [ -x "${RESCUE:-/usr/local/bin/kurani-rescue}" ]; then "$RESCUE"; else $KD --error "kurani-rescue não encontrado."; fi
             ;;
         services)
             if [ -x "$SERVICES" ]; then "$SERVICES"; else $KD --error "kurani-services não encontrado."; fi

@@ -80,6 +80,34 @@ mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/config/packages.list" |
 log "Instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
 in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 
+# --- LibreOffice Fresh: o backports do Excalibur traz a série 26.x (Fresh),
+# enquanto a base tem a 25.2 (Still). Instala com -t excalibur-backports; se o
+# backports não tiver o pacote/versão, o apt resolve pela base normalmente.
+log "Instalando LibreOffice Fresh (backports) + idioma pt-BR..."
+if in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
+        libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
+        libreoffice-gtk3 libreoffice-l10n-pt-br; then
+    log "LibreOffice: $(in_chroot dpkg-query -W -f='${Version}' libreoffice-writer 2>/dev/null || echo '?')"
+else
+    log "AVISO: LibreOffice pelo backports falhou; tentando pela base."
+    in_chroot apt-get install -y --no-install-recommends \
+        libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw \
+        libreoffice-gtk3 libreoffice-l10n-pt-br \
+        || die "Falha ao instalar o LibreOffice."
+fi
+
+# --- Kernel ATUAL via backports, mantendo o kernel LTS da base (6.12) ---
+# A lista acima já instalou o linux-image-amd64 LTS (main, 6.12.x). Agora o
+# metapacote sobe para a série mais nova do excalibur-backports (ex.: 7.x);
+# o pacote linux-image-6.12.x continua instalado como opção LTS no GRUB.
+log "Instalando kernel atual do backports (mantendo o kernel LTS da base)..."
+in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
+    linux-image-amd64 linux-headers-amd64 \
+    || die "Falha ao instalar o kernel do backports."
+KERNELS="$(ls -1 "$CHROOT_DIR"/boot/vmlinuz-* 2>/dev/null | wc -l)"
+log "Kernels no /boot: $(ls -1 "$CHROOT_DIR"/boot/vmlinuz-* 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+[ "$KERNELS" -ge 2 ] || die "Esperados 2 kernels (atual do backports + LTS da base), encontrei $KERNELS."
+
 # --- Pacotes locais do Kurani (.deb construídos a partir de packaging/) ---
 # Nenhuma customização é copiada "na mão" para dentro do chroot: branding,
 # sysctl, zram, skel, atalhos e as ferramentas da Central Kurani pertencem a
@@ -89,13 +117,13 @@ bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
 rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
 cp "$WORK_DIR"/pkgs/kurani-*.deb "$CHROOT_DIR/tmp/"
 
-log "Instalando kurani-base-config e kurani-magic via dpkg -i..."
+log "Instalando kurani-base-config, kurani-magic e kurani-calamares via dpkg -i..."
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg -i /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb' \
+in_chroot sh -c 'dpkg -i /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb /tmp/kurani-calamares_*.deb' \
     || die "Falha ao instalar os pacotes locais do Kurani (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
-for p in kurani-base-config kurani-magic; do
+for p in kurani-base-config kurani-magic kurani-calamares; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
@@ -138,6 +166,7 @@ in_chroot update-rc.d sddm defaults || true
 in_chroot update-rc.d zramswap defaults || true
 in_chroot update-rc.d kurani-bootcheck defaults || true
 in_chroot update-rc.d live-config defaults || true
+in_chroot update-rc.d cron defaults || true
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
 in_chroot update-rc.d -f networking remove 2>/dev/null || true
 

@@ -13,3 +13,9 @@
 /etc/skel/Desktop/central-kurani.desktop
 /etc/skel/Desktop/kurani-help.desktop
 /etc/skel/Desktop/kurani-install.desktop
+/etc/issue
+/etc/issue.net
+/etc/motd
+/etc/lsb-release
+/etc/default/grub.d/99-kurani-branding.cfg
+/etc/skel/Desktop/kurani-rescue.desktop

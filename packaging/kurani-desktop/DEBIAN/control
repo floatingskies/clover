@@ -1,0 +1,11 @@
+Package: kurani-desktop
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: kurani-base-config, kurani-magic, kurani-calamares, kurani-repo, kurani-archive-keyring, kurani-apt-guard
+Section: metapackages
+Priority: optional
+Description: Conjunto completo do desktop Kurani (metapacote)
+ Instala a identidade, a Central Kurani, o instalador Calamares, o
+ repositorio APT assinado e a protecao contra quebras (apt-guard).

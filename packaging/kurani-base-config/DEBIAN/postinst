@@ -11,6 +11,12 @@ if [ "$1" = "configure" ]; then
     update-rc.d zramswap defaults >/dev/null 2>&1 || true
     update-rc.d kurani-bootcheck defaults >/dev/null 2>&1 || true
 
+    # Regenera o grub.cfg para aplicar GRUB_DISTRIBUTOR="Kurani" e incluir
+    # todos os kernels instalados (backports atual + LTS da base) e o memtest86+.
+    if [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
+        /usr/sbin/update-grub >/dev/null 2>&1 || true
+    fi
+
     # Aplica o sysctl do Kurani (pode falhar dentro do chroot; é opcional).
     if command -v sysctl >/dev/null 2>&1; then
         sysctl -e -p /etc/sysctl.d/99-kurani.conf >/dev/null 2>&1 || true
