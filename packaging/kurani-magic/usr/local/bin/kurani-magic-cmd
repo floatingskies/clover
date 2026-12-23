@@ -63,7 +63,7 @@ EXPLICACAO="Comando que será executado:
 
     $CMD
 
-Veja no Konsole: cada linha digitada é um comando Debian/Devuan real.
+Veja no Konsole: cada linha digitada é um comando real do Kurani (base Debian 13).
 Pressione ENTER para fechar a janela quando terminar."
 
 if [ "$DRY_RUN" -eq 1 ]; then

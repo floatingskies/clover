@@ -23,7 +23,7 @@ mkdir -p "$(dirname "$MARKER")"
 ESCOLHA=$($KD --menu "Bem-vindo ao Kurani 1.0 (kurani-next)!
 
 Um sistema leve, livre e sem systemd — SysVinit, como o Devuan e o MX.
-Base Devuan Excalibur (Debian 13 Trixie), KDE Plasma 6 enxuto.
+Kurani 1.0 (base Debian 13 sem systemd), KDE Plasma 6 enxuto.
 
 O que você quer fazer agora?" \
     --title "Bem-vindo ao Kurani" \

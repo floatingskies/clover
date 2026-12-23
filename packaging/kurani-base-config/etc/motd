@@ -4,7 +4,7 @@
  |_____|___|_||_|_| |_| |_|__|
 
  Kurani GNU/Linux 1.0 (kurani-next)
- Brasileiro, tradicional e leve - Devuan Excalibur + SysVinit + KDE Plasma 6
+ Brasileiro, tradicional e leve - SysVinit + KDE Plasma 6 (base Debian 13)
 
  - Central Kurani: aplicativos > Sistema > Central Kurani (ou desktop)
  - Instalar no disco:  kurani-install  (Calamares)

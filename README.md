@@ -17,15 +17,16 @@
 - **ISO enxuto (~1 GB):** o desktop essencial (Plasma 6, Calamares, recuperação, dois kernels, `fastfetch`) cabe em 900+ MB. O que pesa (LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio, toolchain de desenvolvimento) fica no metapacote **`kurani-extras`**, do repositório APT.
 - **Instalador Calamares** com configuração própria para SysVinit (`kurani-calamares`): particiona, instala GRUB BIOS/UEFI, remove resíduos do live e reativa serviços com `update-rc.d`.
 - **Recuperação:** GParted, TestDisk/PhotoRec, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift e a central `kurani-rescue` (com pacote de diagnóstico).
-- **Extras sob demanda:** `kurani-extras` (escritório, design e desenvolvimento), além de `kurani-devel` e `kurani-design`.
-- **Metapacotes no repo:** `kurani-desktop`, `kurani-extras`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
-- **Logo do Kurani em todo lugar:** tema de ícones `Kurani` (Kickoff, Kicker e Dashboard com `kurani-logo`) e patch do `fastfetch` com o ASCII art do `kurani-logo.txt` em azul-marinho (`+kurani1`).
+- **Extras sob demanda:** `kurani-extras` (escritório, design e desenvolvimento), `kurani-gaming` (GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos, estilo MX Linux), além de `kurani-devel` e `kurani-design`.
+- **Drivers sob demanda:** Central com **NVIDIA** (driver 550 do backports, nvidia-settings, Vulkan, GSP) e **Broadcom** (firmware `firmware-brcm80211`/brcmfmac no ISO + `broadcom-sta-dkms`/wl e `firmware-b43-installer`).
+- **Metapacotes no repo:** `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
+- **Logo do Kurani em todo lugar:** tema de ícones `Kurani`/`KuraniDark` (Kickoff, Kicker e Dashboard com `kurani-logo`) e `fastfetch` com o ASCII art do `kurani-logo.txt` em azul-marinho: config padrão em `/etc/xdg/fastfetch/config.jsonc` (vale já no ISO) e patch `+kurani1` com detecção por `ID=kurani`.
 - **Customizações como pacotes `.deb` locais:** `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-repo`, `kurani-archive-keyring`, `kurani-apt-guard` — nada é copiado por cima de arquivos do Debian/Devuan.
-- **Central Kurani (Python + Qt6):** interface moderna com categorias, busca, cartões com estado instalado/não instalado, tema claro/escuro e prévia do comando real (NVIDIA, firmware, codecs, zram, Flatpak, Steam/Lutris, LibreOffice Fresh, kernels atual/LTS, dev, design, TRIM, reparo de APT, GRUB, Timeshift, diagnóstico, recuperação, logs), com `--dry-run` e logs em `/var/log/kurani/`.
+- **Central Kurani (Python + Qt6):** interface moderna com categorias, busca, cartões com estado instalado/não instalado, tema claro/escuro e prévia do comando real (NVIDIA, Broadcom, firmware, codecs, zram, Flatpak, Steam/Lutris, otimização para jogos, tema claro/escuro, LibreOffice Fresh, kernels atual/LTS, dev, design, TRIM, reparo de APT, GRUB, Timeshift, diagnóstico, recuperação, logs), com `--dry-run` e logs em `/var/log/kurani/`.
 - **Usabilidade:** `kurani-doctor` (diagnóstico), `kurani-services` (serviços SysVinit), `kurani-rescue`, `kurani-help`, `kurani-welcome`, instalador `kurani-install` (abre o Calamares).
 - **Anti-quebras:** `kurani-apt-guard` bloqueia `systemd`/`snapd` e a remoção da base; backports com pin 100; `verify-repo.sh` valida tudo no CI.
 - **Repositório próprio:** pacotes do Kurani + rebuilds de upstream com patches (`+kurani1`, exemplos: `nano`, `fastfetch`), `Acquire-By-Hash`, assinados com a chave do repositório e publicados no GitHub Pages.
-- **Visual e polimento:** 23 wallpapers em `/usr/share/backgrounds/kurani/`, logos em `pixmaps`/`hicolor`, esquema de cores `KuraniBlue`, SDDM/Konsole/lock screen/splash com a identidade Kurani e tema próprio de GRUB.
+- **Visual e polimento:** 23 wallpapers em `/usr/share/backgrounds/kurani/`, logos em `pixmaps`/`hicolor`, temas **somente claro (`KuraniLight` + ícones `Kurani`) ou somente escuro (`KuraniDark` + ícones `KuraniDark`)**, alternados por `kurani-look light|dark` (sem mistura de cores; contraste validado no CI), SDDM/Konsole/lock screen/splash com a identidade Kurani e tema próprio de GRUB.
 
 ## Construir a ISO
 
@@ -53,7 +54,7 @@ sudo apt install kurani-repo kurani-apt-guard
 ```text
 config/      listas de pacotes, fontes Devuan/backports, pinning e keyring Devuan
 packaging/   pacotes .deb locais (base-config, magic/Python+Qt6, calamares, repo,
-             keyring, apt-guard) + metapacotes (desktop, extras, devel, design, rescue)
+             keyring, apt-guard) + metapacotes (desktop, extras, gaming, devel, design, rescue)
 repo/        chave pública e kurani.list do repositório APT
 upstream/    rebuild.conf + patches/ (ex.: nano e fastfetch +kurani1)
 kurani-logo.txt  ASCII art oficial do logo (usado no patch do fastfetch e na Central)

@@ -30,7 +30,7 @@ plugin=org.kde.plasma.kickoff
 popupDirection=3
 
 [Containments][1][Applets][2][Configuration][General]
-favorites=applications:systemsettings.desktop,applications:dolphin.desktop,applications:konsole.desktop,applications:firefox-esr.desktop,applications:org.kde.kate.desktop
+favorites=applications:systemsettings.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:firefox-esr.desktop,applications:org.kde.kate.desktop
 # Botão "Iniciar" com a logo do Kurani (Kickoff). Kicker e Dashboard usam
 # os ícones start-here-kde/start-here-kde-symbolic do tema Kurani.
 icon=kurani-logo
@@ -44,7 +44,7 @@ immutability=1
 plugin=org.kde.plasma.taskmanager
 
 [Containments][1][Applets][4][Configuration][General]
-launchers=applications:systemsettings.desktop,applications:dolphin.desktop,applications:konsole.desktop,applications:firefox-esr.desktop,preferred://filemanager,preferred://browser
+launchers=applications:systemsettings.desktop,applications:org.kde.dolphin.desktop,applications:org.kde.konsole.desktop,applications:firefox-esr.desktop
 
 [Containments][1][Applets][5]
 immutability=1

@@ -1,6 +1,6 @@
 # Kurani (kurani-next) - Padrões visuais do KDE Plasma 6
 [General]
-ColorScheme=KuraniBlue
+ColorScheme=KuraniLight
 AccentColor=31,111,158
 BrowserApplication=firefox-esr.desktop
 FixedFont=Noto Sans Mono,10,-1,5,50,0,0,0,0,0

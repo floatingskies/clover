@@ -36,7 +36,7 @@ Presentation
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text {
-                text: qsTr("Devuan Excalibur (Debian 13 Trixie) · SysVinit · KDE Plasma 6")
+                text: qsTr("SysVinit · KDE Plasma 6 · Repositório APT próprio Kurani")
                 font.pixelSize: 13
                 color: "#556"
                 anchors.horizontalCenter: parent.horizontalCenter

@@ -11,7 +11,7 @@ O Kurani publica um repositório APT próprio, assinado, no GitHub Pages:
 
 1. **Pacotes locais do Kurani** (`packaging/`):
    - `kurani-base-config`, `kurani-magic`, `kurani-calamares`, `kurani-archive-keyring`, `kurani-repo`, `kurani-apt-guard`;
-   - metapacotes: `kurani-desktop`, `kurani-extras`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
+   - metapacotes: `kurani-desktop`, `kurani-extras`, `kurani-gaming`, `kurani-devel`, `kurani-design`, `kurani-rescue`.
    - `status`/índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` + `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Kurani e ganha versão `<versão>+kurani1`;
@@ -67,6 +67,7 @@ Sem chave, o script gera `Release` **não assinado** e avisa; o workflow de publ
 ```bash
 sudo apt install kurani-desktop   # identidade + Central + Calamares + repo + guarda
 sudo apt install kurani-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + dev (o que pesa e fica fora do ISO padrão)
+sudo apt install kurani-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux)
 sudo apt install kurani-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install kurani-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
 sudo apt install kurani-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift

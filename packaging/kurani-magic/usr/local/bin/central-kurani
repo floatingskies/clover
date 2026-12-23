@@ -126,12 +126,12 @@ ACTIONS = [
     {
         "id": "nvidia",
         "title": "Drivers NVIDIA",
-        "desc": "Instala o driver proprietário nvidia-driver (backports) e firmware extra; não repete se já estiver instalado.",
+        "desc": "Driver proprietário NVIDIA 550 do backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp (GPU, controle de energia e Vulkan/CUDA).",
         "cat": "hardware",
         "icon": "video-display",
         "badge": "Backports",
         "pkgs": ["nvidia-driver"],
-        "cmd": "dpkg -s nvidia-driver >/dev/null 2>&1 && echo \"nvidia-driver já está instalado.\" || { apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver firmware-misc-nonfree || apt-get install -y nvidia-driver firmware-misc-nonfree); }",
+        "cmd": "apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree || apt-get install -y nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree) && echo \"Drivers NVIDIA instalados. Reinicie a sessão para usar o driver proprietário.\"",
     },
     {
         "id": "firmware",
@@ -141,7 +141,17 @@ ACTIONS = [
         "icon": "network-wireless",
         "badge": "Hardware",
         "pkgs": ["firmware-iwlwifi"],
-        "cmd": "apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros",
+        "cmd": "apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211",
+    },
+    {
+        "id": "broadcom",
+        "title": "Wi-Fi Broadcom (firmware / wl)",
+        "desc": "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms (driver wl proprietário, via dkms; usa os headers do kernel), com firmware-b43-installer como alternativa para placas BCM43xx antigas.",
+        "cat": "hardware",
+        "icon": "network-wireless",
+        "badge": "Hardware",
+        "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms"],
+        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 && (apt-get install -y -t excalibur-backports broadcom-sta-dkms || apt-get install -y broadcom-sta-dkms || apt-get install -y firmware-b43-installer) && update-initramfs -u",
     },
     {
         "id": "lts",
@@ -197,7 +207,7 @@ ACTIONS = [
     {
         "id": "jogos",
         "title": "Steam e Lutris (Flatpak)",
-        "desc": "Instala Flatpak/Flathub e os aplicativos Steam e Lutris com --noninteractive --or-update.",
+        "desc": "Instala Flatpak/Flathub e os aplicativos Steam e Lutris (--noninteractive --or-update). Para desempenho, use junto o kurani-gaming.",
         "cat": "apps",
         "icon": "applications-games",
         "badge": "Jogos",
@@ -213,6 +223,16 @@ ACTIONS = [
         "badge": "Metapacote",
         "pkgs": ["kurani-extras"],
         "cmd": "apt-get update && apt-get install -y kurani-extras",
+    },
+    {
+        "id": "gaming",
+        "title": "Otimização para jogos (kurani-gaming)",
+        "desc": "Metapacote e ajustes de jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e vm.max_map_count alto para Steam/Proton/Lutris (estilo MX Linux).",
+        "cat": "apps",
+        "icon": "applications-games",
+        "badge": "Jogos",
+        "pkgs": ["kurani-gaming"],
+        "cmd": "apt-get update && apt-get install -y kurani-gaming && sysctl --system >/dev/null && echo \"kurani-gaming instalado: gamemoderun %command% e MANGOHUD=1 nos jogos.\"",
     },
     {
         "id": "dev",
@@ -235,6 +255,26 @@ ACTIONS = [
         "cmd": "apt-get update && apt-get install -y kurani-design",
     },
     # ---------------- Sistema ----------------
+    {
+        "id": "tema-claro",
+        "title": "Tema claro (KuraniLight)",
+        "desc": "Aplica o tema KuraniLight (somente claro: janelas, painel, menus e ícones claros) e o tema de ícones Kurani.",
+        "cat": "sistema",
+        "icon": "preferences-desktop-color",
+        "badge": "Aparência",
+        "pkgs": [],
+        "cmd": "kurani-look light",
+    },
+    {
+        "id": "tema-escuro",
+        "title": "Tema escuro (KuraniDark)",
+        "desc": "Aplica o tema KuraniDark (somente escuro: janelas, painel, menus e ícones claros no escuro) e o tema de ícones KuraniDark.",
+        "cat": "sistema",
+        "icon": "preferences-desktop-color",
+        "badge": "Aparência",
+        "pkgs": [],
+        "cmd": "kurani-look dark",
+    },
     {
         "id": "aptfix",
         "title": "Reparar pacotes (APT/dpkg)",
@@ -460,7 +500,7 @@ def run_gui():
         info = os_info()
         return (
             f"Sistema:   {info.get('PRETTY_NAME', 'Kurani')}\n"
-            f"Base:      {info.get('HOME_URL', 'Devuan Excalibur (Debian 13 Trixie)')}\n"
+            f"Base:      Kurani 1.0 (compativel com Debian 13 Trixie, sem systemd)\n"
             f"Init:      SysVinit (PID 1 = {init_state()}, sem systemd)\n"
             f"Desktop:   KDE Plasma 6\n"
             f"Kernel:    {kernel_version()}\n"
@@ -501,14 +541,24 @@ def run_gui():
         return False
 
     def build_qss(dark):
+        # Somente claro OU somente escuro: barra lateral, cartões, textos e
+        # ícones seguem o mesmo modo. Nada de barra lateral escura no claro.
         if dark:
             bg, card, border, text, muted = "#121c24", "#1a2732", "#2a3a48", "#eef4f9", "#9db0bf"
-            sidebar_a, sidebar_b = "#0b1620", "#123349"
             hover = "#213442"
+            sidebar_a, sidebar_b = "#0b1620", "#123349"
+            sb_fg, sb_muted, sb_section = "#e8f3fb", "#bfe0f4", "#8fc3e0"
+            sb_hover, sb_checked, sb_checked_fg = "rgba(255,255,255,0.08)", "rgba(255,255,255,0.20)", "#ffffff"
+            sb_tool_border, sb_tool_bg = "rgba(255,255,255,0.18)", "rgba(255,255,255,0.06)"
+            sb_tool_hover, sb_tool_disabled = "rgba(255,255,255,0.16)", "#6f8fa4"
         else:
             bg, card, border, text, muted = "#f2f6fa", "#ffffff", "#dbe5ee", "#16242f", "#5c6f7f"
-            sidebar_a, sidebar_b = "#0d2638", "#1b5d86"
             hover = "#eef5fb"
+            sidebar_a, sidebar_b = "#e8f1f8", "#d3e3f1"
+            sb_fg, sb_muted, sb_section = "#16242f", "#3f5a70", "#1f6f9e"
+            sb_hover, sb_checked, sb_checked_fg = "rgba(31,111,158,0.10)", "rgba(31,111,158,0.20)", "#14324a"
+            sb_tool_border, sb_tool_bg = "rgba(31,111,158,0.32)", "rgba(255,255,255,0.65)"
+            sb_tool_hover, sb_tool_disabled = "rgba(31,111,158,0.14)", "#8fa3b3"
         return f"""
         QMainWindow, QWidget#root {{ background: {bg}; }}
         QWidget {{ color: {text}; font-size: 10pt; }}
@@ -517,32 +567,32 @@ def run_gui():
                 stop:0 {sidebar_a}, stop:1 {sidebar_b});
             border: none;
         }}
-        QLabel#brand {{ color: #ffffff; font-size: 15pt; font-weight: 700; }}
-        QLabel#brandsub {{ color: #bfe0f4; font-size: 9pt; }}
+        QLabel#brand {{ color: {sb_fg}; font-size: 15pt; font-weight: 700; }}
+        QLabel#brandsub {{ color: {sb_muted}; font-size: 9pt; }}
         QLabel#sidebarSection {{
-            color: #8fc3e0; font-size: 8pt; font-weight: 700;
+            color: {sb_section}; font-size: 8pt; font-weight: 700;
             padding: 10px 6px 2px 6px; letter-spacing: 1px;
         }}
         QPushButton#nav {{
             text-align: left; padding: 10px 14px; border-radius: 9px;
-            border: none; color: #e8f3fb; background: transparent;
+            border: none; color: {sb_fg}; background: transparent;
             font-weight: 600;
         }}
-        QPushButton#nav:hover {{ background: rgba(255,255,255,0.10); }}
-        QPushButton#nav:checked {{ background: rgba(255,255,255,0.20); color: #ffffff; }}
+        QPushButton#nav:hover {{ background: {sb_hover}; }}
+        QPushButton#nav:checked {{ background: {sb_checked}; color: {sb_checked_fg}; }}
         QPushButton#tool {{
             text-align: left; padding: 8px 12px; border-radius: 8px;
-            border: 1px solid rgba(255,255,255,0.18); color: #e8f3fb;
-            background: rgba(255,255,255,0.06);
+            border: 1px solid {sb_tool_border}; color: {sb_fg};
+            background: {sb_tool_bg};
         }}
-        QPushButton#tool:hover {{ background: rgba(255,255,255,0.16); }}
-        QPushButton#tool:disabled {{ color: #6f8fa4; border-color: rgba(255,255,255,0.08); }}
+        QPushButton#tool:hover {{ background: {sb_tool_hover}; }}
+        QPushButton#tool:disabled {{ color: {sb_tool_disabled}; border-color: {sb_hover}; }}
         QLineEdit#search {{
-            background: {card}; border: 1px solid {border}; border-radius: 10px;
+            background: {card}; color: {text}; border: 1px solid {border}; border-radius: 10px;
             padding: 9px 14px; font-size: 10.5pt;
         }}
         QLineEdit#search:focus {{ border: 1.5px solid #1f6f9e; }}
-        QLabel#pageTitle {{ font-size: 17pt; font-weight: 700; }}
+        QLabel#pageTitle {{ font-size: 17pt; font-weight: 700; color: {text}; }}
         QLabel#pageDesc {{ color: {muted}; font-size: 10pt; }}
         QLabel#pill {{
             background: rgba(31,111,158,0.14); color: #1f6f9e;
@@ -552,18 +602,18 @@ def run_gui():
             background: {card}; border: 1px solid {border}; border-radius: 14px;
         }}
         QFrame#card:hover {{ border: 1.5px solid #1f6f9e; background: {hover}; }}
-        QLabel#cardTitle {{ font-size: 11pt; font-weight: 700; }}
+        QLabel#cardTitle {{ font-size: 11pt; font-weight: 700; color: {text}; }}
         QLabel#cardDesc {{ color: {muted}; font-size: 9.5pt; }}
         QLabel#badge {{
-            background: rgba(31,111,158,0.12); color: #1f6f9e;
+            background: rgba(31,111,158,0.16); color: {sb_section};
             border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
         }}
         QLabel#installed {{
-            background: rgba(34,150,84,0.15); color: #1f8f52;
+            background: rgba(34,150,84,0.18); color: #1f8f52;
             border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
         }}
         QLabel#notinstalled {{
-            background: rgba(160,90,20,0.12); color: #a05a14;
+            background: rgba(160,90,20,0.16); color: #a05a14;
             border-radius: 8px; padding: 2px 8px; font-size: 8pt; font-weight: 700;
         }}
         QPushButton#primary {{
@@ -577,7 +627,7 @@ def run_gui():
         }}
         QPushButton#secondary:hover {{ border-color: #1f6f9e; }}
         QPlainTextEdit, QTextEdit {{
-            background: {bg}; border: 1px solid {border}; border-radius: 9px;
+            background: {bg}; color: {text}; border: 1px solid {border}; border-radius: 9px;
             font-family: "Hack", "DejaVu Sans Mono", monospace; font-size: 9.5pt;
             padding: 8px;
         }}
@@ -586,14 +636,14 @@ def run_gui():
         QScrollBar::handle:vertical {{ background: {border}; border-radius: 4px; min-height: 28px; }}
         QStatusBar {{ color: {muted}; }}
         QListWidget#navList {{
-            background: transparent; border: none; outline: none; color: #e8f3fb;
+            background: transparent; border: none; outline: none; color: {sb_fg};
         }}
         QListWidget#navList::item {{
             padding: 10px 12px; border-radius: 9px; margin: 2px 0;
             font-weight: 600;
         }}
-        QListWidget#navList::item:hover {{ background: rgba(255,255,255,0.08); }}
-        QListWidget#navList::item:selected {{ background: rgba(255,255,255,0.20); color: #ffffff; }}
+        QListWidget#navList::item:hover {{ background: {sb_hover}; }}
+        QListWidget#navList::item:selected {{ background: {sb_checked}; color: {sb_checked_fg}; }}
         """
 
     # -----------------------------------------------------------------------
@@ -1031,8 +1081,8 @@ def run_gui():
             box.setIcon(QMessageBox.Icon.Information)
             box.setText(f"{APP_NAME} {APP_VERSION} — Kurani 1.0 (kurani-next)")
             box.setInformativeText(
-                "Sistema brasileiro, tradicional e leve: Devuan Excalibur "
-                "(Debian 13 Trixie) sem systemd, com SysVinit, KDE Plasma 6 e "
+                "Sistema brasileiro, tradicional e leve: Kurani 1.0 (base "
+                "Debian 13 Trixie sem systemd), com SysVinit, KDE Plasma 6 e "
                 "repositório APT próprio assinado."
             )
             box.setDetailedText(system_report())

@@ -62,6 +62,9 @@ firmware-misc-nonfree
 firmware-iwlwifi
 firmware-realtek
 firmware-atheros
+# Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
+# broadcom-sta-dkms e instalado sob demanda pela Central Kurani).
+firmware-brcm80211
 
 # --- Kernel e sistema live (SysVinit) ---
 # Kernel LTS da base (6.12 no Excalibur): instalado aqui e mantido no sistema.

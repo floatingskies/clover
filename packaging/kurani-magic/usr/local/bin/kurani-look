@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Kurani (kurani-next) - kurani-look
+# ---------------------------------------------------------------------------
+# Alterna a aparencia do Plasma entre SOMENTE claro e SOMENTE escuro:
+#   kurani-look light   -> KuraniLight (cores) + tema de icones Kurani
+#   kurani-look dark    -> KuraniDark  (cores) + tema de icones KuraniDark
+# Sem mistura de cores: cada esquema define janela, cabecalho, menus, dicas e
+# icones com contraste correto.
+#
+# Funciona como usuario normal ou via sudo (da Central Kurani): quando roda
+# como root, aplica na conta do usuario que chamou (SUDO_USER).
+#
+# Uso:
+#   kurani-look light|dark
+#   kurani-look --dry-run light|dark   (so mostra os comandos)
+#   kurani-look --text                 (mostra o modo atual)
+# ---------------------------------------------------------------------------
+set -u
+
+DRY_RUN=0
+TEXT=0
+MODE=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY_RUN=1; shift ;;
+        --text)    TEXT=1; shift ;;
+        light|claro)  MODE="light"; shift ;;
+        dark|escuro)  MODE="dark"; shift ;;
+        -h|--help)    MODE="help"; shift ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use light ou dark)" >&2; exit 2 ;;
+    esac
+done
+
+TARGET_USER="${SUDO_USER:-$(id -un)}"
+TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$TARGET_HOME" ] || TARGET_HOME="${HOME:-/root}"
+TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || echo 0)"
+KDEGLOBALS="$TARGET_HOME/.config/kdeglobals"
+
+current_mode() {
+    local cur=""
+    if [ -f "$KDEGLOBALS" ]; then
+        cur="$(sed -n 's/^ColorScheme=//p' "$KDEGLOBALS" | head -1)"
+    fi
+    case "$cur" in
+        KuraniDark) echo "dark" ;;
+        KuraniLight) echo "light" ;;
+        *) echo "light (padrao; configuracao atual: ${cur:-desconhecida})" ;;
+    esac
+}
+
+if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
+    echo "kurani-look - aparencia do Kurani (somente claro ou escuro)"
+    [ -n "$MODE" ] && printf '\n'
+    echo "Uso: kurani-look light|dark  [--dry-run] [--text]"
+    echo "Modo atual: $(current_mode)"
+    [ "$MODE" = "help" ] || true
+    exit 0
+fi
+
+if [ "$MODE" = "dark" ]; then
+    SCHEME="KuraniDark"; ICONS="KuraniDark"
+else
+    SCHEME="KuraniLight"; ICONS="Kurani"
+fi
+
+KW="$(command -v kwriteconfig6 2>/dev/null || command -v kwriteconfig5 2>/dev/null || true)"
+PLASMA_APPLY="$(command -v plasma-apply-colorscheme 2>/dev/null || true)"
+QDBUS="$(command -v qdbus6 2>/dev/null || command -v qdbus-qt6 2>/dev/null || command -v qdbus 2>/dev/null || true)"
+
+if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+    run_user() {
+        runuser -u "$TARGET_USER" -- env HOME="$TARGET_HOME" \
+            XDG_RUNTIME_DIR="/run/user/$TARGET_UID" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$TARGET_UID/bus" \
+            DISPLAY="${DISPLAY:-}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" \
+            "$@"
+    }
+else
+    run_user() { "$@"; }
+fi
+
+CMD_KW_SCHEME=("$KW" --file "$KDEGLOBALS" --group General --key ColorScheme "$SCHEME")
+CMD_KW_ICONS=("$KW" --file "$KDEGLOBALS" --group Icons --key Theme "$ICONS")
+
+if [ "$TEXT" -eq 1 ]; then
+    echo "Modo: $MODE (cores $SCHEME, icones $ICONS)"
+    exit 0
+fi
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    echo "plasma-apply-colorscheme $SCHEME"
+    echo "$KW --file $KDEGLOBALS --group General --key ColorScheme $SCHEME"
+    echo "$KW --file $KDEGLOBALS --group Icons --key Theme $ICONS"
+    echo "modo=$MODE esquema=$SCHEME icones=$ICONS"
+    exit 0
+fi
+
+mkdir -p "$TARGET_HOME/.config"
+if [ -n "$PLASMA_APPLY" ]; then
+    run_user "$PLASMA_APPLY" "$SCHEME" >/dev/null 2>&1 || true
+fi
+if [ -n "$KW" ]; then
+    run_user "${CMD_KW_SCHEME[@]}" || true
+    run_user "${CMD_KW_ICONS[@]}" || true
+else
+    echo "AVISO: kwriteconfig6/5 nao encontrado; instale kde-config-gtk-style ou plasma-workspace." >&2
+    exit 1
+fi
+if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+    chown "$TARGET_USER:" "$KDEGLOBALS" 2>/dev/null || true
+fi
+if [ -n "$QDBUS" ]; then
+    run_user "$QDBUS" org.kde.KGlobalSettings /KGlobalSettings \
+        org.kde.KGlobalSettings.notifyChange 0 0 >/dev/null 2>&1 || true
+fi
+echo "Kurani: aparencia aplicada -> $MODE (cores $SCHEME, icones $ICONS)."

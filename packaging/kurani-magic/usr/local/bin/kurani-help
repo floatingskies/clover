@@ -2,7 +2,7 @@
 # Kurani (kurani-next) - kurani-help
 # ---------------------------------------------------------------------------
 # Ajuda rápida e didática em PT-BR. Explica as tarefas mais comuns no Kurani
-# (Devuan Excalibur + SysVinit, sem systemd) sem precisar abrir o navegador.
+# (base Debian 13 + SysVinit, sem systemd) sem precisar abrir o navegador.
 # ---------------------------------------------------------------------------
 set -u
 
@@ -95,7 +95,8 @@ Sessão/energia: elogind  (equivalente ao logind do systemd)" --title "Ajuda —
 ────────────────────────────────────
 • Placa NVIDIA: Central Kurani > \"Instalar drivers NVIDIA\"
   O comando real (visível no Konsole):
-    sudo apt -t excalibur-backports install nvidia-driver
+    sudo apt -t excalibur-backports install nvidia-driver nvidia-settings nvidia-vulkan-icd
+    # Wi-Fi Broadcom: sudo apt install firmware-brcm80211 broadcom-sta-dkms
 • Wi-Fi/áudio/vídeo sem funcionar: Central Kurani > \"Instalar firmwares extras\".
 • Pouca RAM: zram já vem configurado (50% da RAM com zstd).
     /etc/init.d/zramswap status

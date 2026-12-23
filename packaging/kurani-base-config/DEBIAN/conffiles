@@ -25,5 +25,8 @@
 /etc/skel/.config/konsolerc
 /etc/skel/.local/share/konsole/Kurani.profile
 /etc/skel/.local/share/konsole/Kurani.colorscheme
-/usr/share/color-schemes/KuraniBlue.colors
+/usr/share/color-schemes/KuraniLight.colors
+/usr/share/color-schemes/KuraniDark.colors
 /usr/share/sddm/themes/breeze/theme.conf.user
+/etc/xdg/fastfetch/config.jsonc
+/etc/sysctl.d/99-kurani-gaming.conf

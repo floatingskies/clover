@@ -1,0 +1,15 @@
+Package: kurani-gaming
+Version: 1.0.0
+Architecture: all
+Maintainer: Kurani Project <kurani@localhost>
+Installed-Size: 1
+Depends: gamemode, mangohud, goverlay, vkbasalt, vulkan-tools, mesa-vulkan-drivers, libvulkan1, vulkan-validationlayers, wine, wine64, mesa-utils
+Section: metapackages
+Priority: optional
+Description: Otimizacao para jogos no Kurani (metapacote, estilo MX Linux)
+ Pilha de jogos do Kurani: GameMode (gamemoderun), MangoHud e GOverlay
+ (desempenho na tela), vkBasalt, Vulkan/Mesa (radv/ANV), ferramentas Vulkan,
+ validacao Vulkan, Wine 10 e utilitarios Mesa. Junto com o sysctl
+ vm.max_map_count alto (99-kurani-gaming.conf) e o Steam/Lutris via Flatpak
+ (acao Jogos da Central), deixa o sistema pronto para Proton, Wine e
+ emuladores. Para NVIDIA, instale tambem o driver pela acao Drivers NVIDIA.

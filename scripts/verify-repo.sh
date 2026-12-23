@@ -409,7 +409,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia firmware codecs zram flatpak flatpak-update jogos office kernel lts extras dev design trim aptfix grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim tema-claro tema-escuro aptfix grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -464,11 +464,36 @@ grep -q 'GRUB_DISTRIBUTOR="Kurani"' packaging/kurani-base-config/etc/default/gru
     && [ -s packaging/kurani-base-config/boot/grub/themes/kurani/background.jpg ] \
     && grep -q 'GRUB_THEME="/boot/grub/themes/kurani/theme.txt"' packaging/kurani-base-config/etc/default/grub.d/99-kurani-branding.cfg \
     && ok "GRUB com tema visual Kurani" || fail "tema do GRUB ausente ou GRUB_THEME não configurado"
-for f in etc/skel/.config/kdeglobals usr/share/color-schemes/KuraniBlue.colors usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.colorscheme etc/skel/.config/kscreenlockerrc; do
+for f in etc/skel/.config/kdeglobals usr/share/color-schemes/KuraniLight.colors usr/share/color-schemes/KuraniDark.colors usr/share/sddm/themes/breeze/theme.conf.user etc/skel/.local/share/konsole/Kurani.colorscheme etc/skel/.config/kscreenlockerrc; do
     [ -s "packaging/kurani-base-config/$f" ] && ok "polimento visual: $f" || fail "polimento visual ausente: $f"
 done
-grep -q 'ColorScheme=KuraniBlue' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
-    && ok "KDE com esquema de cores KuraniBlue" || fail "kdeglobals sem KuraniBlue"
+[ ! -e packaging/kurani-base-config/usr/share/color-schemes/KuraniBlue.colors ] \
+    && ok "tema sem esquema misto KuraniBlue (so KuraniLight/KuraniDark)" \
+    || fail "KuraniBlue.colors (misto claro/escuro) ainda presente"
+grep -q 'ColorScheme=KuraniLight' packaging/kurani-base-config/etc/skel/.config/kdeglobals \
+    && ok "KDE com esquema claro KuraniLight por padrao" || fail "kdeglobals sem ColorScheme=KuraniLight"
+# contraste: KuraniLight e claro tambem no Header/WM; KuraniDark e escuro em Window/Header
+python3 - <<'PY2'
+import re, sys
+def rgb(sec, key, path, fname):
+    t=open(path).read()
+    m=re.search(r'^\['+re.escape(sec)+r'\]\n(.*?)(?=^\[|\Z)', t, re.M|re.S)
+    assert m, (fname, sec)
+    mm=re.search(r'^'+key+r'=(\d+),(\d+),(\d+)$', m.group(1), re.M)
+    assert mm, (fname, sec, key)
+    return tuple(map(int, mm.groups()))
+def lum(c): return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
+base='packaging/kurani-base-config/usr/share/color-schemes/'
+light=base+'KuraniLight.colors'; dark=base+'KuraniDark.colors'
+for sec in ('Colors:Header','Colors:Window','Colors:View','Colors:Button','Colors:Complementary','Colors:Tooltip'):
+    assert lum(rgb(sec,'BackgroundNormal',light,'light')) > 200, ('light bg', sec)
+    assert lum(rgb(sec,'ForegroundNormal',light,'light')) < 90, ('light fg', sec)
+    assert lum(rgb(sec,'BackgroundNormal',dark,'dark')) < 90, ('dark bg', sec)
+    assert lum(rgb(sec,'ForegroundNormal',dark,'dark')) > 190, ('dark fg', sec)
+assert lum(rgb('WM','activeBackground',light,'light')) > 200 and lum(rgb('WM','activeForeground',light,'light')) < 90, 'WM light'
+assert lum(rgb('WM','activeBackground',dark,'dark')) < 90 and lum(rgb('WM','activeForeground',dark,'dark')) > 190, 'WM dark'
+PY2
+[ $? -eq 0 ] && ok "contraste: KuraniLight so claro e KuraniDark so escuro (Header/Window/View/Button/Tooltip/WM)" || fail "contraste claro/escuro invalido nos esquemas Kurani"
 [ -f packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc ] \
     && grep -q 'productName:[[:space:]]*Kurani' packaging/kurani-calamares/etc/calamares/branding/kurani/branding.desc \
     && ok "Calamares com branding Kurani" || fail "Calamares sem branding Kurani"
@@ -497,6 +522,50 @@ if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1
     ok "Kickoff configurado com icon=kurani-logo"
 else
     fail "Kickoff (appletsrc) sem icon=kurani-logo"
+fi
+# tema de icones escuro (breeze-dark) para o KuraniDark
+ITD="packaging/kurani-base-config/usr/share/icons/KuraniDark"
+if [ -s "$ITD/index.theme" ] && grep -q '^Inherits=breeze-dark,hicolor' "$ITD/index.theme" && [ -s "$ITD/48x48/apps/start-here-kde.png" ]; then
+    ok "tema de icones KuraniDark (herda breeze-dark) presente"
+else
+    fail "tema de icones KuraniDark ausente"
+fi
+# painel: IDs de .desktop reais (dolphin/konsole no Plasma 6 sao org.kde.*);
+# atalhos errados apareciam como icones vazios/duplicados no painel.
+if grep -qE 'applications:(dolphin|konsole)\.desktop' "$APPLETSRC"; then
+    fail "appletsrc usa IDs de .desktop inexistentes (dolphin.desktop/konsole.desktop)"
+else
+    ok "painel/appletsrc sem IDs de .desktop quebrados (dolphin/konsole)"
+fi
+for did in applications:org.kde.dolphin.desktop applications:org.kde.konsole.desktop; do
+    grep -q "$did" "$APPLETSRC" && ok "painel: $did configurado" || fail "painel sem $did"
+done
+if grep -q 'preferred://' "$APPLETSRC"; then
+    fail "appletsrc com preferred:// (duplica/gera icone vazio no painel)"
+else
+    ok "painel sem atalhos preferred:// duplicados"
+fi
+# fastfetch no ISO: config do sistema usa o ASCII da raiz (sem logo Debian/Devuan)
+FFCFG="packaging/kurani-base-config/usr/share/kurani/kurani-logo.txt"
+if [ -s "$FFCFG" ] && python3 - "$FFCFG" kurani-logo.txt <<'PY3'
+import sys
+inst=[l.rstrip('\n') for l in open(sys.argv[1], encoding='utf-8').read().splitlines()]
+root=[l.rstrip() for l in open(sys.argv[2], encoding='utf-8').read().splitlines()]
+assert len(inst)==len(root), (len(inst), len(root))
+for a,b in zip(inst,root):
+    assert a == (('$1'+b) if b else ''), (repr(a), repr(b))
+PY3
+then
+    ok "fastfetch: /usr/share/kurani/kurani-logo.txt e o ASCII da raiz com \$1"
+else
+    fail "fastfetch: /usr/share/kurani/kurani-logo.txt nao corresponde ao kurani-logo.txt da raiz"
+fi
+if [ -s packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc ] \
+    && grep -q '/usr/share/kurani/kurani-logo.txt' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc \
+    && grep -q '38;5;24' packaging/kurani-base-config/etc/xdg/fastfetch/config.jsonc; then
+    ok "fastfetch: config padrao com logo Kurani azul-marinho (sem logo Debian/Devuan)"
+else
+    fail "fastfetch: config padrao ausente ou sem a logo do Kurani"
 fi
 
 # --- Fastfetch: patch do logo Kurani + metapacote kurani-extras ---
@@ -528,6 +597,37 @@ if [ -s packaging/kurani-extras/DEBIAN/control ] && grep -q 'libreoffice-writer 
     ok "metapacote kurani-extras (extras fora do ISO padrão) presente"
 else
     fail "metapacote kurani-extras ausente ou sem LibreOffice Fresh (>= 4:26~)"
+fi
+# drivers Broadcom + NVIDIA e otimizacao para jogos
+if grep -q '"id": "nvidia"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'nvidia-vulkan-icd' packaging/kurani-magic/usr/local/bin/central-kurani; then
+    ok "Central: acao NVIDIA com driver, nvidia-settings, Vulkan e firmware"
+else
+    fail "Central sem acao NVIDIA completa"
+fi
+if grep -q '"id": "broadcom"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'broadcom-sta-dkms' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'firmware-brcm80211' config/packages.list; then
+    ok "Broadcom: acao (firmware brcmfmac + broadcom-sta-dkms) e firmware-brcm80211 no ISO"
+else
+    fail "suporte Broadcom incompleto"
+fi
+if [ -s packaging/kurani-gaming/DEBIAN/control ] \
+    && grep -q 'gamemode' packaging/kurani-gaming/DEBIAN/control \
+    && grep -q 'mangohud' packaging/kurani-gaming/DEBIAN/control \
+    && grep -q 'mesa-vulkan-drivers' packaging/kurani-gaming/DEBIAN/control \
+    && grep -q 'vm.max_map_count' packaging/kurani-base-config/etc/sysctl.d/99-kurani-gaming.conf \
+    && grep -q '"id": "gaming"' packaging/kurani-magic/usr/local/bin/central-kurani; then
+    ok "jogos: metapacote kurani-gaming, sysctl vm.max_map_count e acao na Central"
+else
+    fail "otimizacao para jogos incompleta (kurani-gaming/sysctl/acao)"
+fi
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-look ] \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run dark 2>/dev/null | grep -q 'KuraniDark' \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run light 2>/dev/null | grep -q 'KuraniLight'; then
+    ok "kurani-look alterna somente claro (KuraniLight/Kurani) e escuro (KuraniDark/KuraniDark)"
+else
+    fail "kurani-look ausente ou sem suporte a light/dark"
 fi
 grep -q 'shellprocess@kurani-postinstall' packaging/kurani-calamares/etc/calamares/settings.conf \
     && ! grep -q 'services-systemd' packaging/kurani-calamares/etc/calamares/settings.conf \
@@ -612,7 +712,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
+        for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repositório contém $need" || fail "repositório sem $need"
         done
         if grep -qE '^Version: .*\+kurani[0-9]+' "$RPACK"; then

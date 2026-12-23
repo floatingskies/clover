@@ -22,6 +22,7 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 - Ferramentas na barra lateral: Diagnóstico, Serviços SysVinit, Recuperação, Ajuda e Instalar.
 - Também embutidos como cartões: **Logs da Central** (últimas 300 linhas) e **Sobre o Kurani** (relatório do sistema com botão Copiar).
 - Se o PyQt6 não estiver disponível, `central-kurani --dry-run`/`--text` continuam funcionando pela linha de comando.
+- O tema da Central segue o modo ativo: **somente claro** ou **somente escuro** (barra lateral, cartões e textos no mesmo modo, sem misturar).
 - Cada ação é **idempotente** e grava **logs** em `/var/log/kurani/central-kurani.log` (fallback `~/.local/state/kurani/`).
 
 Ícone na Área de Trabalho, no menu e na barra lateral.
@@ -29,15 +30,16 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 ### Ações da Central
 
 - **Início:** Atualizar o sistema, Diagnóstico, LibreOffice Fresh, Kernel atual, zram, Recuperação.
-- **Hardware:** NVIDIA, firmwares, kernel atual (backports), kernel LTS (6.12), zram, TRIM em SSDs.
-- **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Extras (`kurani-extras`), Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
-- **Sistema:** Atualizar, reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
+- **Hardware:** NVIDIA, Broadcom (Wi-Fi), firmwares, kernel atual (backports), kernel LTS (6.12), zram, TRIM em SSDs.
+- **Aplicativos:** LibreOffice Fresh, codecs, Flatpak + Flathub, atualizar Flatpaks, Steam/Lutris, Otimização para jogos (`kurani-gaming`), Extras (`kurani-extras`), Desenvolvimento (`kurani-devel`), Design (`kurani-design`).
+- **Sistema:** Atualizar, tema claro (`tema-claro`/`KuraniLight`), tema escuro (`tema-escuro`/`KuraniDark`), reparar pacotes (APT/dpkg), limpar caches/órfãos, regenerar GRUB, backups com Timeshift.
 - **Rede:** Flatpak + Flathub, atualizar Flatpaks.
 - **Diagnóstico:** doctor, serviços SysVinit, recuperação, ajuda, instalador, logs e sobre.
 
 | Ação | Comando real (resumo) |
 |------|------------------------|
-| Drivers NVIDIA | instala `nvidia-driver` via `-t excalibur-backports` (pula se já instalado) |
+| Drivers NVIDIA | `apt-get install -y -t excalibur-backports nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree` (fallback sem backports) |
+| Wi-Fi Broadcom | `firmware-brcm80211` + `broadcom-sta-dkms` (wl, via dkms/backports) + `firmware-b43-installer` como alternativa |
 | Firmwares extras | `firmware-linux`, `firmware-linux-nonfree`, `firmware-misc-nonfree`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-atheros` |
 | Codecs de multimídia | `ffmpeg`, `vlc`, plugins GStreamer |
 | zram | reescreve `/etc/default/zramswap`, `update-rc.d zramswap defaults`, `/etc/init.d/zramswap restart` |
@@ -47,6 +49,8 @@ Reescrita em **Python 3 + Qt6 (PyQt6)**: interface moderna com barra lateral de 
 | Kernel LTS (base) | `apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64` + `update-grub` |
 | LibreOffice Fresh | `apt-get install -y -t excalibur-backports libreoffice-{writer,calc,impress,draw,gtk3,l10n-pt-br}` |
 | Extras do Kurani | `apt-get install -y kurani-extras` (LibreOffice Fresh 26.x + design + dev) |
+| Otimização para jogos | `apt-get install -y kurani-gaming && sysctl --system` (GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine, vm.max_map_count) |
+| Tema claro/escuro | `kurani-look light` / `kurani-look dark` (cores + tema de ícones) |
 | Desenvolvimento | `apt-get install -y kurani-devel` |
 | Design | `apt-get install -y kurani-design` |
 | TRIM em SSDs | `fstrim -av` |
@@ -108,6 +112,19 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
 - **LibreOffice Fresh:** o metapacote depende de `libreoffice-writer/calc/impress/draw/gtk3 (>= 4:26~)`, o que puxa a série **26.x Fresh do `excalibur-backports`** em vez da 25.2 (Still) da base. `libreoffice-l10n-pt-br` completa o português.
 - O botão **LibreOffice Fresh** da Central continua instalando só o LibreOffice (via backports, com fallback para a base).
 
+## Drivers: NVIDIA, Broadcom e firmwares
+
+- **NVIDIA:** ação `nvidia` instala do `excalibur-backports` o driver proprietário 550 (`nvidia-driver`), `nvidia-settings`, `nvidia-vulkan-icd` (Vulkan) e `firmware-nvidia-gsp`, com fallback para a base. `kurani-doctor` avisa quando há GPU NVIDIA sem driver.
+- **Broadcom Wi-Fi:** `firmware-brcm80211` (brcmfmac, Wi-Fi Broadcom modernos) já vem no ISO para funcionar no live; a ação `broadcom` instala `firmware-brcm80211`, `broadcom-sta-dkms` (driver `wl` proprietário, via DKMS com os headers do kernel e backports) e, se falhar, `firmware-b43-installer` (BCM43xx antigos). A ação termina com `update-initramfs -u`.
+- **Firmwares extras:** ação `firmware` instala `firmware-linux`, `firmware-linux-nonfree`, `firmware-misc-nonfree`, `firmware-iwlwifi`, `firmware-realtek`, `firmware-atheros` e `firmware-brcm80211`.
+
+## Jogos: `kurani-gaming` (estilo MX Linux)
+
+- Metapacote **`kurani-gaming`**: `gamemode` (`gamemoderun`), `mangohud`, `goverlay`, `vkbasalt`, `vulkan-tools`, `mesa-vulkan-drivers`, `libvulkan1`, `vulkan-validationlayers`, `wine`, `wine64` e `mesa-utils`.
+- `/etc/sysctl.d/99-kurani-gaming.conf`: `vm.max_map_count = 2147483642` (Proton/Wine/Steam/Lutris).
+- Ação **Otimização para jogos** na Central instala o metapacote e aplica o sysctl; a ação **Steam e Lutris** instala os dois via Flatpak. Com o driver NVIDIA instalado, o `nvidia-vulkan-icd` entra junto.
+- Dicas no fim da ação: `gamemoderun %command%` e `MANGOHUD=1` nas opções de inicialização dos jogos.
+
 ## Kernels: atual (backports) + LTS
 
 - **Kernel atual:** metapacote `linux-image-amd64` do `excalibur-backports` (no build atual, 7.x) com `linux-headers-amd64` — padrão no GRUB e no live.
@@ -147,6 +164,11 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
   - `kurani-rescue` — ferramentas de recuperação.
 - Atalhos na Central: **Extras** (`apt install kurani-extras`), **Desenvolvimento** (`apt install kurani-devel`) e **Design** (`apt install kurani-design`).
 
+## Marca própria (base técnica Debian 13 / Devuan Excalibur)
+
+- O que aparece para o usuário é **Kurani**: `motd`, `issue`, `lsb-release`, `os-release` (`ID=kurani`), GRUB, Calamares, Central, boas-vindas e fastfetch. A base Devuan Excalibur/Debian 13 continua sendo usada nos pacotes e nas fontes APT, mas não aparece como se fosse a distro.
+- `ID_LIKE="devuan debian"` e os codinomes ficam no `os-release` só para compatibilidade de scripts/APT.
+
 ## Branding sem Debian
 
 - `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/lsb-release`: texto e ASCII art do Kurani 1.0.
@@ -174,8 +196,10 @@ Janela de boas-vindas no primeiro login (autostart, uma única vez; marcador `~/
   - `kurani-wordmark.png`, `kurani-tux.png`, `distributor-logo.png` em `/usr/share/pixmaps/`.
 - Layout clássico modernizado: barra inferior, menu Kickoff à esquerda com favoritos, gerenciador de tarefas, bandeja do sistema própria (`[Containments][8]`: rede, volume, notificações, clipboard, dispositivos) e relógio; SDDM Breeze com autologin do live em X11 (`plasmax11.desktop`).
 - **Logo nos três menus Iniciar:** tema de ícones próprio `/usr/share/icons/Kurani/` (herda `breeze,hicolor`) com `start-here-kde`, `start-here-kde-symbolic` e `start-here` = `kurani-logo.png` em 6 tamanhos; `[Icons] Theme=Kurani` no `kdeglobals`; no Kickoff, `icon=kurani-logo` no `appletsrc`. Assim Kickoff, Kicker e Dashboard mostram a logo do Kurani.
-- **Fastfetch com logo do Kurani:** patch `upstream/patches/fastfetch/kurani-logo.patch` recompila o `fastfetch` (`+kurani1` no repositório APT) com `src/logo/ascii/kurani-logo.txt` (ASCII art do `kurani-logo.txt` da raiz) e detecção por `ID=kurani`; logo em azul-marinho (256/24).
-- **Polimento do desktop:** esquema de cores `KuraniBlue` (azul #1f6f9e) e `kdeglobals` (Noto Sans 10, tema de ícones `Kurani`, accent Kurani); SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil e esquema de cores `Kurani`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
+- **Fastfetch com logo do Kurani:** `/etc/xdg/fastfetch/config.jsonc` (parte do `kurani-base-config`, vale já no ISO) usa `/usr/share/kurani/kurani-logo.txt` (ASCII art do `kurani-logo.txt` da raiz com `$1`) em azul-marinho (256/24) e chaves em azul do Kurani — sem logo nem cores do Debian/Devuan. O patch `upstream/patches/fastfetch/kurani-logo.patch` recompila o `fastfetch` (`+kurani1` no repositório APT) com o mesmo ASCII embutido e detecção por `ID=kurani`.
+- **Temas somente claro ou somente escuro:** `KuraniLight` (claro, padrão) e `KuraniDark` (escuro), com janela, cabeçalho, barra de ferramentas, menus, dicas e decoração no mesmo modo (sem mistura claro/escuro — era a causa de ícones escuros sobre barra escura no Dolphin). Tema de ícones `Kurani` (herda `breeze`) e `KuraniDark` (herda `breeze-dark`), ambos com a logo do Kurani nos menus Iniciar. `kurani-look light|dark` alterna cores + ícones (também na Central: Tema claro / Tema escuro).
+- **Painel:** atalhos com IDs reais dos `.desktop` (`org.kde.dolphin.desktop`, `org.kde.konsole.desktop`, `systemsettings.desktop`, `firefox-esr.desktop`) e sem duplicatas `preferred://`, eliminando ícones vazios/quebrados na barra de tarefas.
+- **Polimento do desktop:** `kdeglobals` (Noto Sans 10, tema de ícones `Kurani`, accent Kurani #1f6f9e); Central Kurani com modo claro/escuro coerente; SDDM Breeze com logo e wallpaper do Kurani; Konsole com perfil e esquema de cores `Kurani`; tela de bloqueio com o wallpaper padrão; splash Breeze; KWin com decoração Breeze e efeitos pesados desligados; tema de GRUB `kurani` com o wallpaper da distro e nome "Kurani".
 - Ícones na Área de Trabalho: Central Kurani, Instalar Kurani, Ajuda do Kurani e Recuperação do Kurani.
 
 ## Live Boot e instalação
