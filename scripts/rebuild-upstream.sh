@@ -57,8 +57,12 @@ install_extra_src_dep() {
             curl -fsSL https://github.com/ibireme/yyjson/archive/refs/tags/0.10.0.tar.gz -o "$t/yyjson.tar.gz" \
                 || die "falha ao baixar o yyjson 0.10.0"
             tar -xzf "$t/yyjson.tar.gz" -C "$t"
+            # Estática + PIC: o fastfetch embute o yyjson e não depende de
+            # /usr/local/lib. Compartilhada quebraria o dpkg-shlibdeps e o
+            # pacote exigiria uma libyyjson0 local em runtime.
             cmake -S "$t/yyjson-0.10.0" -B "$t/build" -DCMAKE_BUILD_TYPE=Release \
-                -DCMAKE_INSTALL_PREFIX=/usr/local -DBUILD_SHARED_LIBS=ON \
+                -DCMAKE_INSTALL_PREFIX=/usr/local -DBUILD_SHARED_LIBS=OFF \
+                -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
                 -DYYJSON_BUILD_TESTS=OFF -DYYJSON_BUILD_EXAMPLES=OFF \
                 -DYYJSON_BUILD_DOCS=OFF -DYYJSON_ENABLE_COVERAGE=OFF >/dev/null \
                 || die "cmake do yyjson falhou"
