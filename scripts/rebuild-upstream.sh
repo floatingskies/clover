@@ -44,6 +44,11 @@ IFS='|' read -r _pkg PATCH_DIR DESC <<< "$LINE"
 PATCH_DIR="${PATCH_DIR:-upstream/patches/$PKG}"
 DESC="${DESC:-melhorias de usabilidade do Kurani}"
 
+# Chave pública do arquivo Devuan (versionada em config/), usada com signed-by
+# na lista temporária de fontes. Sem isso o apt do runner não verifica o InRelease.
+DEVUAN_KEYRING="$REPO_ROOT/config/devuan-archive-keyring.gpg"
+[ -s "$DEVUAN_KEYRING" ] || die "keyring do Devuan ausente: $DEVUAN_KEYRING"
+
 WORK="$WORK_ROOT/$PKG"
 rm -rf "$WORK"
 mkdir -p "$WORK" "$WORK/lists/partial" "$OUT_DIR"
@@ -52,15 +57,16 @@ cd "$WORK"
 # --- 1. Lista deb-src temporária (não mexe no sources.list do sistema) ---
 SRC_LIST="$WORK/sources-src.list"
 cat > "$SRC_LIST" <<EOF
-deb-src $MIRROR $SUITE main contrib non-free non-free-firmware
-deb-src $MIRROR $SUITE-updates main contrib non-free non-free-firmware
-deb-src $MIRROR $SUITE-security main contrib non-free non-free-firmware
+deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE main contrib non-free non-free-firmware
+deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-updates main contrib non-free non-free-firmware
+deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-security main contrib non-free non-free-firmware
 EOF
 APT_OPTS=(
     -o "Dir::Etc::sourcelist=$SRC_LIST"
     -o "Dir::Etc::sourceparts=-"
     -o "Dir::State::lists=$WORK/lists"
     -o "APT::Get::List-Cleanup=0"
+    -o "APT::Sandbox::User=root"
 )
 
 log "Atualizando índices de fontes (deb-src)..."
