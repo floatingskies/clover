@@ -62,11 +62,11 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### `clover-magic`
 
-- `/usr/local/bin/`: `central-clover` (inclui a ação App store (Discover) e Serviços do Brasil), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza e sincroniza sem reinstalar), `clover-typography-sync` e `clover-wallpaper-sync`.
+- `/usr/local/bin/`: `central-clover` (inclui a ação App store (Discover) e Serviços do Brasil), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza, faz backup de `/etc` e sincroniza sem reinstalar; `--rollback` restaura), `clover-typography-sync`, `clover-wallpaper-sync`, `clover-update-check` (aviso diário de atualizações no login) e `clover-backup` (backup da pasta pessoal em tar.gz).
 - `/usr/share/applications/clover-wallpaper-sync.desktop`: atalho "Usar wallpaper do Plasma no SDDM".
 - `clover-brasil` também instala `/usr/local/bin/clover-brasil` (Serviços do Brasil, Python + GTK 3) com atalho na área de trabalho e no menu.
 - A loja é o KDE Discover (`plasma-discover`, do APT via PackageKit), com o atalho `clover-store.desktop` na área de trabalho. O backend Flatpak entra pela ação Flatpak + Flathub.
-- `/usr/share/applications/*.desktop`.
+- `/usr/share/applications/*.desktop` e `/etc/xdg/autostart/clover-update-check.desktop` (aviso diário de atualizações).
 - Dependências: `zenity`, `konsole`, `bash`, `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `coreutils`, `apt`. Recomenda: `polkitd`, `kdialog`.
 
 ### `clover-calamares`

@@ -66,7 +66,14 @@ jobs:
             ca-certificates curl wget xz-utils gpgv \
             xorriso squashfs-tools zstd mtools dosfstools \
             grub-pc-bin grub-efi-amd64-bin grub-common \
-            dpkg-dev python3-yaml
+            dpkg-dev python3-yaml ovmf
+
+      - name: Cache do debootstrap e dos pacotes
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/clover-build/cache
+          key: clover-debootstrap-${{ hashFiles('config/sources.list', 'config/packages.list') }}
+          restore-keys: clover-debootstrap-
 
       - name: Construir a ISO (SysVinit)
         env:
@@ -171,10 +178,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Instalar QEMU e xorriso
+      - name: Instalar QEMU, OVMF e xorriso
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf xorriso
 
       - name: Baixar artefato da ISO
         uses: actions/download-artifact@v4
@@ -182,5 +189,8 @@ jobs:
           name: clover-iso
           path: dist
 
-      - name: Smoke boot em QEMU (SysVinit)
-        run: bash scripts/smoke-iso.sh "dist/clover-amd64.iso" 300
+      - name: Smoke boot em QEMU BIOS (SysVinit)
+        run: bash scripts/smoke-iso.sh "dist/clover-amd64.iso" 600
+
+      - name: Smoke boot em QEMU UEFI (OVMF, CD-ROM)
+        run: bash scripts/smoke-iso.sh --uefi "dist/clover-amd64.iso" 600

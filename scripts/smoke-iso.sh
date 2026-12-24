@@ -12,16 +12,26 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO="${1:-$REPO_ROOT/dist/clover-amd64.iso}"
-TIMEOUT="${2:-300}"
+ISO=""
+TIMEOUT="300"
+UEFI=0
+for arg in "$@"; do
+    case "$arg" in
+        --uefi) UEFI=1 ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        *) if [ -z "$ISO" ]; then ISO="$arg"; elif [ "$TIMEOUT" = "300" ]; then TIMEOUT="$arg"; fi ;;
+    esac
+done
+ISO="${ISO:-$REPO_ROOT/dist/clover-amd64.iso}"
 
 log() { printf '\033[1;34m[clover-smoke]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 [ -f "$ISO" ] || die "ISO não encontrada: $ISO"
-for t in xorriso qemu-system-x86_64; do
-    command -v "$t" >/dev/null 2>&1 || die "'$t' não encontrado."
-done
+command -v qemu-system-x86_64 >/dev/null 2>&1 || die "'qemu-system-x86_64' não encontrado."
+if [ "$UEFI" -eq 0 ]; then
+    command -v xorriso >/dev/null 2>&1 || die "'xorriso' não encontrado."
+fi
 
 TMP="$(mktemp -d /tmp/clover-smoke-XXXXXX)"
 cleanup() {
@@ -31,22 +41,44 @@ cleanup() {
 }
 trap cleanup EXIT
 
-log "Extraindo kernel/initrd da ISO..."
-xorriso -osirrox on -indev "$ISO" \
-    -extract /live/vmlinuz "$TMP/vmlinuz" \
-    -extract /live/initrd.img "$TMP/initrd.img" >/dev/null 2>&1 \
-    || die "Não foi possível extrair kernel/initrd da ISO."
-
 SERIAL="$TMP/serial.log"
 EXPECT_PID1="init"
-ARGS=(
-    -m 2048 -smp 2 -display none -no-reboot
-    -cdrom "$ISO"
-    -kernel "$TMP/vmlinuz" -initrd "$TMP/initrd.img"
-    -append "boot=live components username=clover console=ttyS0,115200n8 nosplash"
-    -serial "file:$SERIAL"
-    -monitor none
-)
+if [ "$UEFI" -eq 1 ]; then
+    # Boot real da ISO pela UEFI (OVMF): testa o GRUB e a entrada híbrida.
+    OVMF_CODE=""
+    for c in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/OVMF.fd; do
+        [ -f "$c" ] && { OVMF_CODE="$c"; break; }
+    done
+    OVMF_VARS=""
+    for v in /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd; do
+        [ -f "$v" ] && { OVMF_VARS="$v"; break; }
+    done
+    [ -n "$OVMF_CODE" ] && [ -n "$OVMF_VARS" ] || die "OVMF não encontrado (instale o pacote ovmf)."
+    cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
+    log "Boot UEFI (OVMF) da ISO como CD-ROM..."
+    ARGS=(
+        -m 4096 -smp 2 -machine q35 -display none -no-reboot -boot d
+        -drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
+        -drive "if=pflash,format=raw,unit=1,file=$TMP/OVMF_VARS.fd"
+        -cdrom "$ISO"
+        -serial "file:$SERIAL"
+        -monitor none
+    )
+else
+    log "Extraindo kernel/initrd da ISO..."
+    xorriso -osirrox on -indev "$ISO" \
+        -extract /live/vmlinuz "$TMP/vmlinuz" \
+        -extract /live/initrd.img "$TMP/initrd.img" >/dev/null 2>&1 \
+        || die "Não foi possível extrair kernel/initrd da ISO."
+    ARGS=(
+        -m 2048 -smp 2 -display none -no-reboot
+        -cdrom "$ISO"
+        -kernel "$TMP/vmlinuz" -initrd "$TMP/initrd.img"
+        -append "boot=live components username=clover console=ttyS0,115200n8 nosplash"
+        -serial "file:$SERIAL"
+        -monitor none
+    )
+fi
 if [ -w /dev/kvm ]; then
     log "KVM disponível: usando aceleração."
     ARGS+=(-enable-kvm -cpu host)

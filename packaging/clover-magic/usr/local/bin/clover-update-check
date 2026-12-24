@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Clover (clover) - clover-update-check
+# ---------------------------------------------------------------------------
+# Aviso diario de atualizacoes: conta os pacotes atualizaveis e mostra uma
+# notificacao discreta (sem instalar nada e sem pedir senha).
+# Uso:
+#   clover-update-check            mostra o aviso (no maximo 1x por dia)
+#   clover-update-check --force    ignora o intervalo de 24h
+#   clover-update-check --text     so o texto (para scripts)
+#   clover-update-check --dry-run  mostra o que seria feito
+# ---------------------------------------------------------------------------
+set -u
+
+MODE="gui"
+FORCE=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --force) FORCE=1; shift ;;
+        --text) MODE="text"; shift ;;
+        --dry-run) MODE="dry"; shift ;;
+        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+        *) echo "ERRO: opcao desconhecida: $1" >&2; exit 2 ;;
+    esac
+done
+
+STAMP_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/clover"
+STAMP="$STAMP_DIR/update-check.stamp"
+
+if [ "$MODE" = "dry" ]; then
+    echo "test -f $STAMP || continua"
+    echo "apt-get -s -o Debug::NoLocking=1 upgrade | grep -c '^Inst '"
+    echo "notify-send -i clover-logo 'Clover' 'N atualizacoes disponiveis...'"
+    exit 0
+fi
+
+if [ "$FORCE" -eq 0 ] && [ "$MODE" = "gui" ] && [ -f "$STAMP" ]; then
+    NOW="$(date +%s 2>/dev/null || echo 0)"
+    LAST="$(cat "$STAMP" 2>/dev/null || echo 0)"
+    if [ "$NOW" -gt 0 ] && [ "$LAST" -gt 0 ] && [ $((NOW - LAST)) -lt 86400 ]; then
+        exit 0
+    fi
+fi
+
+COUNT=0
+if command -v apt-get >/dev/null 2>&1; then
+    COUNT="$(apt-get -s -o Debug::NoLocking=1 -o APT::Get::List-Cleanup=0 upgrade 2>/dev/null | grep -c '^Inst ' || true)"
+fi
+[ -n "$COUNT" ] || COUNT=0
+
+mkdir -p "$STAMP_DIR" 2>/dev/null || true
+date +%s > "$STAMP" 2>/dev/null || true
+
+MSG="Clover: $COUNT atualizacoes disponiveis. Abra a Central Clover > Atualizar sistema ou rode: sudo clover-update"
+if [ "$COUNT" -eq 0 ]; then
+    MSG="Clover: tudo atualizado."
+fi
+
+if [ "$MODE" = "text" ]; then
+    echo "$MSG"
+    exit 0
+fi
+
+[ "$COUNT" -gt 0 ] || exit 0
+if command -v notify-send >/dev/null 2>&1; then
+    notify-send -i clover-logo "Clover" "$MSG" >/dev/null 2>&1 || true
+elif command -v kdialog >/dev/null 2>&1; then
+    kdialog --title "Clover" --passivepopup "$MSG" 20 >/dev/null 2>&1 || true
+fi
+exit 0

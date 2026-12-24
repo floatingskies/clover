@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Clover (clover) - clover-backup
+# ---------------------------------------------------------------------------
+# Backup simples da pasta pessoal do usuario: gera um .tar.gz em
+# ~/Clover-Backups sem caches, lixeira, jogos e o proprio diretorio de backup.
+# Uso:
+#   clover-backup                 cria o backup em ~/Clover-Backups
+#   clover-backup --dest DIR      escolhe outro diretorio de destino
+#   clover-backup --dry-run       mostra o comando, sem criar o arquivo
+#   clover-backup --help
+# ---------------------------------------------------------------------------
+set -u
+
+DEST="${HOME:-/root}/Clover-Backups"
+DRY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dest) DEST="${2:?--dest precisa de um diretorio}"; shift 2 ;;
+        --dry-run) DRY=1; shift ;;
+        --text) shift ;;
+        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+        *) echo "ERRO: opcao desconhecida: $1" >&2; exit 2 ;;
+    esac
+done
+
+HOME_DIR="${HOME:-/root}"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+OUT="$DEST/clover-backup-$STAMP.tar.gz"
+EXCLUDES=(--exclude='./.cache' --exclude='./.local/share/Trash' --exclude='./.var/app' --exclude='./snap' --exclude='./.steam' --exclude='./.wine' --exclude='./Clover-Backups')
+
+if [ "$DRY" -eq 1 ]; then
+    echo "# Clover: backup da pasta pessoal"
+    echo "mkdir -p \"$DEST\""
+    echo "tar -C \"$HOME_DIR\" ${EXCLUDES[*]} -czf \"$OUT\" ."
+    echo "echo \"Backup criado: $OUT\""
+    exit 0
+fi
+
+if [ ! -d "$HOME_DIR" ]; then
+    echo "ERRO: pasta pessoal nao encontrada: $HOME_DIR" >&2
+    exit 1
+fi
+mkdir -p "$DEST" || { echo "ERRO: nao foi possivel criar $DEST" >&2; exit 1; }
+if ! tar -C "$HOME_DIR" "${EXCLUDES[@]}" -czf "$OUT" .; then
+    echo "ERRO: o backup falhou." >&2
+    exit 1
+fi
+MSG="Backup criado: $OUT ($(du -h "$OUT" 2>/dev/null | cut -f1)). Para restaurar: tar -xzf \"$OUT\" -C \"$HOME_DIR\""
+echo "$MSG"
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v notify-send >/dev/null 2>&1; then
+    notify-send -i document-save "Clover" "$MSG" >/dev/null 2>&1 || true
+fi
+exit 0

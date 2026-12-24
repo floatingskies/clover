@@ -56,9 +56,22 @@ done
 
 download() {
     # $1 = URL, $2 = destino
-    curl -fsSL --retry 3 --max-time 180 "$1" -o "$2" \
-        || wget -q -T 60 -O "$2" "$1" \
-        || die "Falha ao baixar $1"
+    local url="$1" out="$2"
+    if curl -fsSL --retry 3 --max-time 180 "$url" -o "$out" \
+        || wget -q -T 60 -O "$out" "$url"; then
+        return 0
+    fi
+    # Fallback: tenta HTTPS no mesmo espelho antes de desistir.
+    case "$url" in
+        http://deb.devuan.org/*)
+            url="https://deb.devuan.org/${url#http://deb.devuan.org/}"
+            log "AVISO: HTTP falhou; tentando $url" >&2
+            curl -fsSL --retry 3 --max-time 180 "$url" -o "$out" \
+                || wget -q -T 60 -O "$out" "$url" \
+                || die "Falha ao baixar $1 (HTTP e HTTPS)"
+            ;;
+        *) die "Falha ao baixar $1" ;;
+    esac
 }
 
 # Descobre o caminho (Filename) de um pacote no índice do Devuan Excalibur.
@@ -93,8 +106,14 @@ KEY_FN="$(fetch_pkg_filename devuan-keyring)"
 [[ "$DB_FN"  =~ ^pool/ ]] || die "debootstrap não encontrado no índice do Devuan (retorno: '$DB_FN')."
 [[ "$KEY_FN" =~ ^pool/ ]] || die "devuan-keyring não encontrado no índice do Devuan (retorno: '$KEY_FN')."
 
-download "$MIRROR/$DB_FN"  "$CACHE_DIR/debootstrap.deb"
-download "$MIRROR/$KEY_FN" "$CACHE_DIR/devuan-keyring.deb"
+# Cache: reaproveita os .deb baixados em builds anteriores (CI e local).
+if [ -s "$CACHE_DIR/debootstrap.deb" ] && dpkg-deb -I "$CACHE_DIR/debootstrap.deb" >/dev/null 2>&1 \
+    && [ -s "$CACHE_DIR/devuan-keyring.deb" ] && dpkg-deb -I "$CACHE_DIR/devuan-keyring.deb" >/dev/null 2>&1; then
+    log "Usando debootstrap e devuan-keyring do cache ($CACHE_DIR)."
+else
+    download "$MIRROR/$DB_FN"  "$CACHE_DIR/debootstrap.deb"
+    download "$MIRROR/$KEY_FN" "$CACHE_DIR/devuan-keyring.deb"
+fi
 
 rm -rf "$DB_DIR" "$KEY_DIR"
 mkdir -p "$DB_DIR" "$KEY_DIR"
@@ -120,11 +139,13 @@ log "Executando debootstrap (suite=$SUITE, arch=$ARCH, variant=minbase)..."
 # --variant=minbase: apenas o essencial (apt, dpkg, bash, coreutils...).
 # O script do Devuan já inclui devuan-keyring e sysvinit-core no minbase.
 # --components=main: pacotes não livres e firmwares entram depois via sources.list.
+mkdir -p "$CACHE_DIR/apt"
 DEBOOTSTRAP_DIR="$DB_DIR/usr/share/debootstrap" \
 "$DB_DIR/usr/sbin/debootstrap" \
     --variant=minbase \
     --arch="$ARCH" \
     --components=main \
+    --cache-dir="$CACHE_DIR/apt" \
     "$SUITE" "$CHROOT_DIR" "$MIRROR"
 
 # --- 2. Configuração do APT (fontes oficiais, sem testing/sid) ---

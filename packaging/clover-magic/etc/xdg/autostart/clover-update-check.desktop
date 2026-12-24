@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Update Check
+Comment=Mostra uma notificacao quando ha atualizacoes disponiveis (1x por dia).
+Exec=/usr/local/bin/clover-update-check
+Icon=system-software-update
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

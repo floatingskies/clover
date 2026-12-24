@@ -8,13 +8,14 @@ Jobs:
 
 1. **verify** (`ubuntu-24.04`): instala `shellcheck`, `python3-yaml` e `dpkg-dev`, e roda `scripts/verify-repo.sh --no-iso`.
 2. **build-iso** (depende do verify):
-   - instala `curl`, `wget`, `xz-utils`, `gpgv`, `xorriso`, `squashfs-tools`, `zstd`, `mtools`, `dosfstools`, `grub-pc-bin`, `grub-efi-amd64-bin`, `grub-common`, `dpkg-dev` e `python3-yaml`;
+   - instala `curl`, `wget`, `xz-utils`, `gpgv`, `xorriso`, `squashfs-tools`, `zstd`, `mtools`, `dosfstools`, `grub-pc-bin`, `grub-efi-amd64-bin`, `grub-common`, `dpkg-dev`, `python3-yaml` e `ovmf`;
+   - guarda em cache (`actions/cache`) o `debootstrap`, a chave do Devuan e os `.deb` baixados (`$CLOVER_WORK/cache`), e tenta HTTPS se o HTTP do espelho falhar;
    - roda `scripts/build.sh` uma vez, com `CLOVER_MAX_ISO_MB=2050`, gerando `clover-amd64.iso` (SysVinit);
    - roda `make check-size MAX_ISO_MB=2050` (tamanho e `SHA256SUMS`);
    - roda `verify-repo.sh --iso dist/clover-amd64.iso`;
    - publica os artefatos `clover-amd64.iso`, `SHA256SUMS`, `packages.manifest` e `backports.policy`, além dos logs em `build-logs`;
    - em tags `v*`, cria uma GitHub Release com todos esses arquivos.
-3. **smoke-iso** (depende do build-iso): instala `qemu-system-x86` e `xorriso`, baixa a ISO e roda `scripts/smoke-iso.sh` em `clover-amd64.iso` (espera `CLOVER_BOOT_OK init=init`).
+3. **smoke-iso** (depende do build-iso): instala `qemu-system-x86`, `ovmf` e `xorriso`, baixa a ISO e roda o boot em QEMU no modo BIOS (kernel/initrd extraídos) e no modo UEFI (`smoke-iso.sh --uefi`, boot real da ISO como CD-ROM pelo OVMF, com o GRUB). Os dois esperam `CLOVER_BOOT_OK init=init` na serial.
 
 ## `.github/workflows/build-repo.yml`
 

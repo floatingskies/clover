@@ -602,7 +602,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store loja-catalogo servicos-brasil flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam brasil trabalho financas cidadao apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store loja-catalogo servicos-brasil flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam brasil trabalho financas cidadao apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -717,6 +717,17 @@ if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
     ok "CI: builds and publishes the single SysVinit ISO (clover-amd64.iso)"
 else
     fail "CI workflow not aligned with the single ISO build"
+fi
+if grep -q 'smoke-iso.sh --uefi' .github/workflows/build-iso.yml \
+    && grep -q 'ovmf' .github/workflows/build-iso.yml \
+    && grep -q 'actions/cache@v4' .github/workflows/build-iso.yml \
+    && grep -q -- '--uefi' scripts/smoke-iso.sh \
+    && grep -q 'OVMF_CODE' scripts/smoke-iso.sh \
+    && grep -q 'actions/cache@v4' .github/workflows/build-iso.yml \
+    && grep -q -- '--cache-dir' scripts/01-debootstrap.sh; then
+    ok "CI: BIOS and UEFI (OVMF CD-ROM) smoke boots in QEMU plus debootstrap/package cache"
+else
+    fail "CI missing UEFI smoke boot, ovmf or build cache"
 fi
 if grep -q 'update-rc.d' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && ! grep -qE 'openrc|rc-update' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
@@ -901,11 +912,37 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-migrate ] \
     && printf '%s\n' "$MIG_DRY" | grep -q 'apt-get full-upgrade' \
     && printf '%s\n' "$MIG_DRY" | grep -q 'clover-wallpaper-sync' \
     && printf '%s\n' "$MIG_DRY" | grep -q 'clover-typography-sync' \
+    && printf '%s\n' "$MIG_DRY" | grep -q '/var/backups/clover/clover-etc-' \
+    && grep -q -- '--rollback' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && bash packaging/clover-magic/usr/local/bin/clover-migrate --help 2>/dev/null | grep -q 'rollback' \
     && grep -q 'clover-migrate' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-migrate' packaging/clover-base-config/etc/motd; then
-    ok "clover-migrate: updates and syncs an existing install without reinstalling (--check/--dry-run)"
+    ok "clover-migrate: updates and syncs an existing install without reinstalling, backs up /etc before full-upgrade and supports --rollback (--check/--dry-run)"
 else
-    fail "clover-migrate incomplete (--check/--dry-run or listing)"
+    fail "clover-migrate incomplete (--check/--dry-run/--rollback or listing)"
+fi
+UPD_TEXT="$(bash packaging/clover-magic/usr/local/bin/clover-update-check --text 2>/dev/null || true)"
+UPD_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-update-check --dry-run 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-update-check ] \
+    && printf '%s\n' "$UPD_TEXT" | grep -q 'Clover:' \
+    && printf '%s\n' "$UPD_DRY" | grep -q 'notify-send' \
+    && [ -s packaging/clover-magic/etc/xdg/autostart/clover-update-check.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/clover-update-check$' packaging/clover-magic/etc/xdg/autostart/clover-update-check.desktop \
+    && grep -q '^/etc/xdg/autostart/clover-update-check.desktop$' packaging/clover-magic/DEBIAN/conffiles; then
+    ok "clover-update-check: daily update notice at KDE login (--text/--dry-run) with autostart entry"
+else
+    fail "clover-update-check missing or without autostart/conffile"
+fi
+BK_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-backup --dry-run 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-backup ] \
+    && printf '%s\n' "$BK_DRY" | grep -q 'clover-backup-' \
+    && printf '%s\n' "$BK_DRY" | grep -q 'tar -C' \
+    && grep -q '"id": "backup"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "seguranca"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'ufw default deny incoming' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-backup and Security/backup kit: home tar.gz backup action + UFW/Timeshift one-click action in Control Center"
+else
+    fail "clover-backup or security/backup actions missing"
 fi
 HELP_DRY="$(python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null || true)"
 HELP_TEXT="$(python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null || true)"

@@ -96,8 +96,11 @@ O que ele confere:
 O script extrai o kernel e o initrd da ISO, inicia com `boot=live components username=clover console=ttyS0,115200n8 nosplash` e espera o serviço `clover-bootcheck` gravar `CLOVER_BOOT_OK init=init ...` (SysVinit) na serial. Falha se aparecer `Kernel panic`, `CLOVER_FAIL` ou se passar do tempo. Usa KVM quando `/dev/kvm` existe.
 
 ```bash
-bash scripts/smoke-iso.sh dist/clover-amd64.iso 300
+bash scripts/smoke-iso.sh dist/clover-amd64.iso 300         # BIOS (kernel/initrd)
+bash scripts/smoke-iso.sh --uefi dist/clover-amd64.iso 300  # UEFI (OVMF, CD-ROM)
 ```
+
+O workflow `build-iso.yml` roda os dois modos em QEMU no CI; não é preciso buildar a ISO na sua máquina.
 
 ## Verificação manual
 

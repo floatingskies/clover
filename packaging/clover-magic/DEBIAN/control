@@ -18,6 +18,8 @@ Description: Clover Control Center and tools (Python + GTK 3, native theme)
  clover-welcome, clover-install (Calamares or simple fallback), clover-migrate
  (update and sync without reinstalling), clover-typography-sync (merge
  typography/hinting/DPI into existing profiles without overwriting
- preferences) and clover-wallpaper-sync (copy the Plasma wallpaper to the
- SDDM Breeze theme). All graphical tools are Python + GTK 3 and use the
+ preferences), clover-wallpaper-sync (copy the Plasma wallpaper to the
+ SDDM Breeze theme), clover-update-check (daily update notification),
+ clover-backup (simple home folder backup) and clover-store-catalog
+ (Discover AppStream catalog). All graphical tools are Python + GTK 3 and use the
  native GTK 3 theme (no custom styling).

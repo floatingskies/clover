@@ -16,13 +16,17 @@ set -u
 
 MODE="migrate"
 DRY=0
+ROLLBACK_FILE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --check) MODE="check"; shift ;;
         --dry-run) DRY=1; shift ;;
+        --rollback)
+            MODE="rollback"; shift
+            if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then ROLLBACK_FILE="$1"; shift; fi ;;
         --text) shift ;;
         -h|--help) MODE="help"; shift ;;
-        *) echo "ERRO: opcao desconhecida: $1 (use --check, --dry-run ou --help)" >&2; exit 2 ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use --check, --rollback, --dry-run ou --help)" >&2; exit 2 ;;
     esac
 done
 
@@ -35,8 +39,11 @@ clover-migrate - atualiza uma instalacao existente do Clover sem reinstalar
   clover-migrate            garante o repo, atualiza os pacotes, sincroniza o SDDM,
                             aplica tipografia/pastas/perfil do Konsole e confere a versao
   clover-migrate --check    mostra a versao atual e o estado do repositorio
+  clover-migrate --rollback [ARQUIVO]
+                            restaura /etc a partir do backup feito antes da ultima migracao
   clover-migrate --dry-run  mostra os comandos, sem executar
 Nada e reinstalado: /home, programas e ajustes do usuario continuam.
+Antes do full-upgrade, /etc vai para /var/backups/clover (ultimos 3 backups).
 EOF
     exit 0
 fi
@@ -78,6 +85,8 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 
 if [ "$DRY" -eq 1 ]; then
     echo "# Clover: atualizacao e sincronizacao sem reinstalar ($CURRENT)"
+    echo "mkdir -p /var/backups/clover && tar -C / -czf /var/backups/clover/clover-etc-<data>.tar.gz etc"
+    echo "ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f"
     if [ ! -s "$REPO_KEY" ]; then
         echo "apt-get update && apt-get install -y --reinstall clover-archive-keyring clover-repo"
     fi
@@ -109,7 +118,34 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 
+if [ "$MODE" = "rollback" ]; then
+    if [ -n "$ROLLBACK_FILE" ] && [ -f "$ROLLBACK_FILE" ]; then
+        BACKUP="$ROLLBACK_FILE"
+    else
+        BACKUP="$(ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | head -1)"
+    fi
+    if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
+        echo "ERRO: nenhum backup de /etc encontrado em /var/backups/clover." >&2
+        exit 1
+    fi
+    echo "==> Restaurando /etc a partir de: $BACKUP"
+    if ! tar -xzf "$BACKUP" -C /; then
+        echo "ERRO: falha ao restaurar o backup." >&2
+        exit 1
+    fi
+    echo "Configuracao restaurada. Se algum pacote reclamar, rode: sudo apt-get update && sudo apt-get install -f"
+    exit 0
+fi
+
 echo "==> Clover: atualizando e sincronizando sem reinstalar"
+
+# Backup de /etc antes de atualizar (para voltar atras com --rollback).
+BACKUP_DIR="/var/backups/clover"
+mkdir -p "$BACKUP_DIR" 2>/dev/null || true
+BACKUP_FILE="$BACKUP_DIR/clover-etc-$(date +%Y%m%d-%H%M%S).tar.gz"
+echo "==> Salvando backup de /etc em $BACKUP_FILE"
+tar -C / -czf "$BACKUP_FILE" etc >/dev/null 2>&1 || echo "AVISO: nao foi possivel salvar o backup de /etc." >&2
+ls -1t "$BACKUP_DIR"/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
 if [ ! -s "$REPO_KEY" ] || [ ! -s "$REPO_LIST" ]; then
     echo "==> Repositorio do Clover ausente; garantindo clover-archive-keyring e clover-repo"
     apt-get update -qq >/dev/null 2>&1 || true
