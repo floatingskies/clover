@@ -463,11 +463,14 @@ fi
 BL="packaging/clover-calamares/etc/calamares/modules/bootloader.conf"
 if [ -s "$BL" ] && grep -q '^grubInstall:' "$BL" && grep -q '^grubMkconfig:' "$BL" \
     && grep -q '^efiBootMgr:' "$BL" && ! grep -q '/vmlinuz-linux' "$BL" \
-    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-pc' \
-    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-efi-amd64' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-pc-bin' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-efi-amd64-bin' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-common' \
     && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub2-common' \
-    && printf '%s\n' "${PKGS[@]}" | grep -qx 'efibootmgr'; then
-    ok "Calamares bootloader: grub-pc + grub-efi-amd64 + grub2-common + efibootmgr in the ISO (grub-install available)"
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'efibootmgr' \
+    && ! printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-pc' \
+    && ! printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-efi-amd64'; then
+    ok "Calamares bootloader: grub-common + grub2-common + grub-pc-bin + grub-efi-amd64-bin + efibootmgr (BIOS+UEFI, sem conflito)"
 else
     fail "Calamares bootloader incomplete (grub-install/grub-mkconfig not in ISO packages)"
 fi

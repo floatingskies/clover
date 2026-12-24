@@ -170,10 +170,13 @@ timeshift
 util-linux
 
 # --- GRUB do sistema instalado (Calamares: grub-install/grub-mkconfig, BIOS e UEFI) ---
-# grub-pc: GRUB para BIOS (grub-install --target=i386-pc)
-# grub-efi-amd64: GRUB para UEFI (grub-install --target=x86_64-efi)
-# grub2-common/efibootmgr: grub-mkconfig, update-grub e entradas UEFI
-grub-pc
-grub-efi-amd64
+# grub-pc e grub-efi-amd64 conflitam entre si, então instalamos só os módulos
+# (-bin, que podem ficar juntos) e os comandos comuns:
+# grub2-common: grub-install, grub-mkconfig, grub-probe, update-grub
+# grub-pc-bin: módulos BIOS (i386-pc)
+# grub-efi-amd64-bin: módulos UEFI (x86_64-efi)
+grub-common
 grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
 efibootmgr
