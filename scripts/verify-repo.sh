@@ -634,6 +634,59 @@ EOF
 else
     fail "kurani-look ausente"
 fi
+# Boas-vindas (Python/Qt6), ícones dinâmicos (Live x instalado) e pt-BR primeiro
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-welcome ] \
+    && head -1 packaging/kurani-magic/usr/local/bin/kurani-welcome | grep -q python \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^central |' \
+    && KURANI_FORCE_LIVE=1 python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^install |' \
+    && ! python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --dry-run 2>/dev/null | grep -q '^install |' \
+    && python3 packaging/kurani-magic/usr/local/bin/kurani-welcome --text 2>/dev/null | grep -q 'português\|instalado'; then
+    ok "kurani-welcome: janela Python/Qt6, em português, e 'Instalar' aparece só no Live"
+else
+    fail "kurani-welcome ausente, sem modo texto/dry-run ou não é dinâmico (Live x instalado)"
+fi
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-desktop-sync ] \
+    && grep -q 'boot=live' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && grep -q 'rm -f "$INSTALL_ICON"' packaging/kurani-magic/usr/local/bin/kurani-desktop-sync \
+    && [ -s packaging/kurani-base-config/etc/xdg/autostart/kurani-desktop-sync.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/kurani-desktop-sync$' packaging/kurani-base-config/etc/xdg/autostart/kurani-desktop-sync.desktop \
+    && [ -s packaging/kurani-base-config/etc/skel/Desktop/kurani-install.desktop ] \
+    && grep -q '/etc/kurani/installed' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'kurani-desktop-sync' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh; then
+    ok "ícones dinâmicos: Live mostra 'Instalar Kurani'; instalado remove o atalho (autostart + pós-instalação + /etc/kurani/installed)"
+else
+    fail "sincronização dinâmica dos ícones da Área de Trabalho incompleta"
+fi
+if python3 - <<'PYI'
+s=open('packaging/kurani-magic/usr/local/bin/central-kurani', encoding='utf-8').read()
+for need in ('def spawn_detached(', 'subprocess.Popen(', 'is_installed_system()', '"live_only": True',
+             'if act.get("tool"):', 'KURANI_FORCE_LIVE'):
+    assert need in s, need
+# instalar some no sistema instalado, mas continua no dry-run (que lista todas)
+assert 'if is_installed_system():\n                acts = [a for a in acts if not a.get("live_only")]' in s
+PYI
+then
+    ok "Central: ferramentas abrem direto com um clique (spawn confiável) e 'Instalar' some no sistema instalado"
+else
+    fail "Central: abertura de ferramentas ou filtro de ação Live/instalado incompletos"
+fi
+if grep -q '^LIVE_LOCALES="pt_BR.UTF-8"' packaging/kurani-base-config/etc/live/config.conf.d/10-kurani.conf \
+    && grep -q '^LIVE_KEYBOARD_LAYOUTS="br"' packaging/kurani-base-config/etc/live/config.conf.d/10-kurani.conf \
+    && grep -q '^LIVE_TIMEZONE="America/Sao_Paulo"' packaging/kurani-base-config/etc/live/config.conf.d/10-kurani.conf \
+    && grep -q 'export LANGUAGE="pt_BR:en_US"' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -q 'pkexec env LANG="$LANG"' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -q 'LANG=pt_BR.UTF-8' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'Kurani 2.0 (Gato Preto)' scripts/03-build-iso.sh; then
+    ok "português do Brasil primeiro: Live (locale/teclado/fuso), Calamares em pt-BR, /etc/default/locale e xdg em pt_BR"
+else
+    fail "padrão pt-BR incompleto (Live, Calamares ou pós-instalação)"
+fi
+if grep -q 'SISTEMA_INSTALADO' packaging/kurani-magic/usr/local/bin/kurani-install \
+    && grep -q 'já está instalado' packaging/kurani-magic/usr/local/bin/kurani-install; then
+    ok "kurani-install: não abre o instalador em sistema já instalado (proteção contra apagar o disco)"
+else
+    fail "kurani-install sem proteção de sistema já instalado"
+fi
 # Tema coerente entre painel e aplicativos + troca ao vivo + transparencia
 if [ -s packaging/kurani-base-config/etc/skel/.config/plasmarc ] \
     && awk '/^\[Theme\]/{f=1;next} /^\[/{f=0} f && /^name=breeze-dark$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/plasmarc; then

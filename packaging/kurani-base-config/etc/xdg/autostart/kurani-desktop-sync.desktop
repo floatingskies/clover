@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Kurani Desktop Sync
+Name[pt_BR]=Sincronizar ícones do Kurani
+Comment=Cria ou remove o atalho do instalador conforme o sistema (Live ou instalado).
+Comment[pt_BR]=Cria ou remove o atalho do instalador conforme o sistema (Live ou instalado).
+Exec=/usr/local/bin/kurani-desktop-sync
+Icon=kurani-logo-symbolic
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

@@ -5,12 +5,36 @@
 # quando disponível; senão, cai no instalador simples em kdialog+rsync.
 # Para forçar o instalador simples: KURANI_USE_RSYNC=1 kurani-install
 # ---------------------------------------------------------------------------
+# Sistema ja instalado: nao abre o instalador (evita apagar o disco por engano).
+KURANI_FORCE=0
+for _a in "$@"; do [ "$_a" = "--force" ] && KURANI_FORCE=1; done
+SISTEMA_INSTALADO=0
+if [ -e /etc/kurani/installed ]; then
+    SISTEMA_INSTALADO=1
+elif [ ! -e /run/live ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
+    SISTEMA_INSTALADO=1
+fi
+if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$KURANI_FORCE" != "1" ]; then
+    if command -v kdialog >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        kdialog --msgbox "O Kurani já está instalado neste computador.\n\nUse a Central Kurani para atualizar e configurar o sistema." --title "Instalar Kurani"
+    else
+        echo "O Kurani já está instalado neste computador."
+    fi
+    exit 0
+fi
+
+# Calamares em portugues do Brasil por padrao (o usuario ainda pode trocar no seletor).
+export LANG="${LANG:-pt_BR.UTF-8}"
+export LANGUAGE="pt_BR:en_US"
+export LC_ALL="${LC_ALL:-pt_BR.UTF-8}"
+export LC_MESSAGES="${LC_MESSAGES:-pt_BR.UTF-8}"
+
 if command -v calamares >/dev/null 2>&1 && [ "${KURANI_USE_RSYNC:-0}" != "1" ]; then
     if [ "$(id -u)" -eq 0 ]; then
         exec calamares "$@"
     fi
     if command -v pkexec >/dev/null 2>&1; then
-        exec pkexec calamares "$@"
+        exec pkexec env LANG="$LANG" LANGUAGE="$LANGUAGE" LC_ALL="$LC_ALL" calamares "$@"
     fi
     exec sudo -E calamares "$@"
 fi

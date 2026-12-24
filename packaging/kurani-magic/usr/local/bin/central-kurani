@@ -44,6 +44,47 @@ LOGO_CANDIDATES = [
     "/usr/share/icons/hicolor/256x256/apps/kurani-logo.png",
     "/usr/share/icons/hicolor/512x512/apps/kurani-logo.png",
 ]
+INSTALLED_MARKER = "/etc/kurani/installed"
+
+
+def is_live_system():
+    """True no Live (ISO); False no sistema instalado no disco."""
+    if os.environ.get("KURANI_FORCE_LIVE") == "1":
+        return True
+    try:
+        if "boot=live" in Path("/proc/cmdline").read_text(errors="ignore"):
+            return True
+    except OSError:
+        pass
+    if Path("/run/live").exists():
+        return True
+    return False
+
+
+def is_installed_system():
+    return not is_live_system()
+
+
+def spawn_detached(args):
+    """Abre um programa de forma confiável, sem prender a janela da Central."""
+    if not args:
+        return False, "Nenhum programa informado."
+    exe = args[0]
+    if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
+        return False, f"Programa não encontrado: {exe}"
+    try:
+        subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+            cwd=os.path.expanduser("~"),
+        )
+        return True, ""
+    except OSError as exc:
+        return False, str(exc)
 
 # ---------------------------------------------------------------------------
 # Catálogo de ações
@@ -392,6 +433,7 @@ ACTIONS = [
         "badge": "Instalador",
         "pkgs": [],
         "tool": INSTALL,
+        "live_only": True,
     },
     {
         "id": "logs",
@@ -852,8 +894,9 @@ def run_gui():
     def launch_tool(path):
         if not tool_exists(path):
             return False, f"Ferramenta não encontrada: {path}"
-        if not QProcess.startDetached(path, []):
-            return False, f"Não foi possível abrir {path}."
+        ok, err = spawn_detached([path])
+        if not ok:
+            return False, f"Não foi possível abrir {path}: {err}"
         return True, "Ferramenta aberta."
 
     def launch_action(action):
@@ -866,27 +909,29 @@ def run_gui():
             return False, "Nenhum comando definido."
         if action.get("user"):
             # Acao do usuario comum (ex.: paletas de cores): roda direto, sem
-            # sudo e sem abrir o Konsole; o efeito e ao vivo (sem logoff).
+            # privilegio de root e sem abrir o Konsole; o efeito e ao vivo.
             import shlex
             parts = shlex.split(cmd)
             if not parts:
                 return False, "Comando vazio."
-            ok = QProcess.startDetached(parts[0], parts[1:])
+            ok, err = spawn_detached(parts)
             if ok:
                 return True, "Aplicado ao vivo, sem precisar sair da sessão."
-            return False, f"Não foi possível executar {parts[0]}."
+            return False, f"Não foi possível executar {parts[0]}: {err}"
         title = f"Central Kurani: {action['id']}"
         if tool_exists(MAGIC):
-            if QProcess.startDetached(MAGIC, [title, cmd]):
-                return True, "Comando enviado ao Konsole (sudo)."
-            return False, "Falha ao iniciar o kurani-magic-cmd."
-        # Fallback: Konsole direto com pkexec/sudo.
+            ok, err = spawn_detached([MAGIC, title, cmd])
+            if ok:
+                return True, "Comando enviado ao Konsole."
+            return False, f"Falha ao iniciar o kurani-magic-cmd: {err}"
+        # Fallback: Konsole direto com pkexec.
         if not shutil.which("konsole"):
             return False, "Konsole e kurani-magic-cmd não foram encontrados."
         runner = ["pkexec", "bash", "-c", cmd] if shutil.which("pkexec") else ["sudo", "bash", "-c", cmd]
-        if QProcess.startDetached("konsole", ["-e"] + runner):
+        ok, err = spawn_detached(["konsole", "-e"] + runner)
+        if ok:
             return True, "Comando enviado ao Konsole."
-        return False, "Falha ao abrir o Konsole."
+        return False, f"Falha ao abrir o Konsole: {err}"
 
     # -----------------------------------------------------------------------
     # Janela principal
@@ -956,13 +1001,15 @@ def run_gui():
             tools_lbl.setObjectName("sidebarSection")
             side.addWidget(tools_lbl)
 
-            for label, path in (
+            tools = [
                 ("Diagnóstico do sistema", DOCTOR),
                 ("Serviços SysVinit", SERVICES),
                 ("Recuperação", RESCUE),
                 ("Ajuda rápida", HELP),
-                ("Instalar no disco", INSTALL),
-            ):
+            ]
+            if is_live_system():
+                tools.append(("Instalar no disco", INSTALL))
+            for label, path in tools:
                 btn = QPushButton(label)
                 btn.setObjectName("tool")
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1061,8 +1108,11 @@ def run_gui():
 
         def visible_actions(self):
             acts = ACTIONS
+            # No sistema instalado, acoes de Live (ex.: instalar) nao aparecem.
+            if is_installed_system():
+                acts = [a for a in acts if not a.get("live_only")]
             if self.current_cat == "inicio" and not self.search_text:
-                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS if i in ACTIONS_BY_ID]
+                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
             elif self.current_cat != "inicio":
                 acts = [a for a in acts if a["cat"] == self.current_cat]
             if self.search_text:
@@ -1123,6 +1173,10 @@ def run_gui():
         def open_action(self, action_id):
             act = ACTIONS_BY_ID.get(action_id)
             if not act:
+                return
+            # Ferramentas abrem direto com um clique (sem tela de confirmacao).
+            if act.get("tool"):
+                self.launch_tool_ui(act["tool"])
                 return
             if act.get("internal") == "about":
                 self.show_about()

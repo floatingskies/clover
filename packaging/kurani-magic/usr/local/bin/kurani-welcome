@@ -1,51 +1,328 @@
-#!/usr/bin/env bash
+#!/usr/bin/env python3
 # Kurani (kurani-next) - kurani-welcome
 # ---------------------------------------------------------------------------
-# Janela de boas-vindas mostrada uma única vez no primeiro login do usuário.
-# Facilita a vida de quem vem de outra distro: leva direto às ações úteis.
+# Boas-vindas do Kurani 2.0 (Gato Preto): tela simples e bonita (Python 3 +
+# PyQt6), em português, no estilo Linux Mint/Zorin. Mostra só o que faz
+# sentido: no sistema Live aparece "Instalar o Kurani"; no sistema já
+# instalado essa opção some e ficam só as ferramentas do dia a dia.
+#
+# Uso:
+#   kurani-welcome            # abre a janela (ou modo texto sem display)
+#   kurani-welcome --once     # só na primeira vez (marcador em ~/.config)
+#   kurani-welcome --text     # ações disponíveis em texto
+#   kurani-welcome --dry-run  # lista as ações sem abrir nada
+#   kurani-welcome --version
 # ---------------------------------------------------------------------------
-set -u
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 
-KD="kdialog"
-CENTRAL="/usr/local/bin/central-kurani"
-INSTALL="/usr/local/bin/kurani-install"
-HELP="/usr/local/bin/kurani-help"
+APP_NAME = "Boas-vindas do Kurani"
+APP_VERSION = "2.0.0"
+RELEASE = "2.0 (Gato Preto)"
 
-MARKER="${XDG_CONFIG_HOME:-$HOME/.config}/kurani-welcome.done"
+CENTRAL = "/usr/local/bin/central-kurani"
+HELP = "/usr/local/bin/kurani-help"
+RESCUE = "/usr/local/bin/kurani-rescue"
+INSTALL = "/usr/local/bin/kurani-install"
+DOCTOR = "/usr/local/bin/kurani-doctor"
 
-# --once: sai se já foi mostrado para este usuário.
-if [ "${1:-}" = "--once" ] && [ -e "$MARKER" ]; then
-    exit 0
-fi
 
-mkdir -p "$(dirname "$MARKER")"
+def is_live():
+    """True no sistema Live (ISO); False depois de instalado no disco."""
+    if os.environ.get("KURANI_FORCE_LIVE") == "1":
+        return True
+    try:
+        if "boot=live" in Path("/proc/cmdline").read_text(errors="ignore"):
+            return True
+    except OSError:
+        pass
+    if Path("/run/live").exists():
+        return True
+    if Path("/etc/kurani/installed").exists():
+        return False
+    return Path("/usr/local/bin/kurani-install").is_file() and not Path("/etc/kurani/installed").exists() and False
 
-ESCOLHA=$($KD --menu "Bem-vindo ao Kurani 2.0 (Gato Preto)!
 
-Um sistema leve, livre e sem systemd — SysVinit, como o Devuan e o MX.
-Kurani 2.0 (Gato Preto, base Debian 13 sem systemd), KDE Plasma 6 enxuto.
+def is_installed():
+    return not is_live()
 
-O que você quer fazer agora?" \
-    --title "Bem-vindo ao Kurani" \
-    --cancel-label "Só fechar" \
-    central "Abrir a Central Kurani (Ícones Mágicos)" \
-    install "Instalar o Kurani no disco rígido" \
-    help    "Ajuda rápida — como usar o sistema" \
-    internet "Conectar à internet / Wi-Fi" \
-    3>&1 1>&2 2>&3)
 
-case "$ESCOLHA" in
-    central)  [ -x "$CENTRAL" ] && "$CENTRAL" ;;
-    install)  [ -x "$INSTALL" ] && "$INSTALL" ;;
-    help)     [ -x "$HELP" ] && "$HELP" ;;
-    internet)
-        $KD --msgbox "Para conectar à internet:
-1. Olhe a bandeja do sistema (canto inferior direito).
-2. Clique no ícone de rede (fios ou Wi-Fi).
-3. Escolha a rede e digite a senha.
-4. Em redes a cabo, apenas conecte o cabo." --title "Internet e Wi-Fi"
-        ;;
-esac
+def base_actions():
+    acts = [
+        {
+            "id": "central",
+            "title": "Abrir a Central Kurani",
+            "desc": "Drivers, firmwares, jogos, extras, paletas de cores e manutenção em um só lugar.",
+            "exec": [CENTRAL],
+            "icon": "system-software-install",
+            "primary": True,
+        },
+        {
+            "id": "help",
+            "title": "Ajuda do Kurani",
+            "desc": "Guia rápido em português: internet, programas, atualizações, SysVinit e recuperação.",
+            "exec": [HELP],
+            "icon": "help-contents",
+        },
+        {
+            "id": "rescue",
+            "title": "Recuperação e diagnóstico",
+            "desc": "GParted, TestDisk, smartctl, Timeshift, memtest e diagnóstico do sistema.",
+            "exec": [RESCUE],
+            "icon": "drive-harddisk",
+        },
+        {
+            "id": "doctor",
+            "title": "Diagnóstico rápido",
+            "desc": "Verifica SysVinit (sem systemd), APT, backports, GPU, zram e serviços.",
+            "exec": [DOCTOR],
+            "icon": "utilities-system-monitor",
+        },
+    ]
+    if is_live():
+        acts.insert(1, {
+            "id": "install",
+            "title": "Instalar o Kurani no disco",
+            "desc": "Abre o instalador (Calamares): escolha o disco e pronto. Funciona em BIOS e UEFI.",
+            "exec": [INSTALL],
+            "icon": "kurani-tux",
+            "primary": True,
+        })
+    return acts
 
-touch "$MARKER"
-exit 0
+
+def spawn(args):
+    """Abre o programa de forma confiável, solto da janela atual."""
+    if not args:
+        return False, "Nenhum programa informado."
+    exe = args[0]
+    if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
+        return False, f"Programa não encontrado: {exe}"
+    try:
+        env = os.environ.copy()
+        subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+            cwd=os.path.expanduser("~"),
+            env=env,
+        )
+        return True, ""
+    except OSError as exc:
+        return False, str(exc)
+
+
+def text_mode():
+    print(f"{APP_NAME} {APP_VERSION} — Kurani {RELEASE}")
+    if is_live():
+        print("Modo: Live (ISO) — o instalador está disponível.")
+    else:
+        print("Modo: sistema instalado — a opção de instalar não aparece.")
+    print()
+    for a in base_actions():
+        print(f"  {a['id']:<8} {a['title']}: {a['desc']}")
+    return 0
+
+
+def dry_run():
+    print(f"release={RELEASE} modo={'live' if is_live() else 'instalado'}")
+    for a in base_actions():
+        print(f"{a['id']} | {a['title']} | {' '.join(a['exec'])}")
+    return 0
+
+
+def run_gui():
+    try:
+        from PyQt6.QtCore import QSize, Qt
+        from PyQt6.QtGui import QGuiApplication, QIcon
+        from PyQt6.QtWidgets import (
+            QApplication, QFrame, QHBoxLayout, QLabel, QMessageBox,
+            QPushButton, QSizePolicy, QVBoxLayout, QWidget,
+        )
+    except Exception:
+        return None
+
+    app = QApplication.instance() or QApplication(sys.argv)
+    app.setApplicationName(APP_NAME)
+    app.setApplicationVersion(APP_VERSION)
+
+    dark = False
+    try:
+        hints = QGuiApplication.styleHints()
+        if hasattr(hints, "colorScheme") and hints.colorScheme() == Qt.ColorScheme.Dark:
+            dark = True
+    except Exception:
+        pass
+
+    if dark:
+        bg, card, card_hover, border, text, muted, accent, accent_text = (
+            "#0e1115", "#171b21", "#1e242c", "#2a333d", "#eef2f6", "#9aa6b2", "#5b9dff", "#0b1220")
+    else:
+        bg, card, card_hover, border, text, muted, accent, accent_text = (
+            "#f4f7fb", "#ffffff", "#eef5fc", "#d7e1eb", "#16242f", "#5c6f7f", "#1f6f9e", "#ffffff")
+
+    win = QWidget()
+    win.setWindowTitle(f"Bem-vindo ao Kurani {RELEASE}")
+    win.setMinimumWidth(720)
+    for p in ("/usr/share/pixmaps/kurani-logo.svg", "/usr/share/pixmaps/kurani-logo.png",
+              "/usr/share/icons/hicolor/256x256/apps/kurani-logo.png"):
+        if os.path.isfile(p) and not p.endswith(".svg"):
+            win.setWindowIcon(QIcon(p))
+            break
+
+    win.setStyleSheet(f"""
+        QWidget {{ background: {bg}; color: {text}; font-family: 'Noto Sans', sans-serif; font-size: 10.5pt; }}
+        QLabel#kicker {{ color: {accent}; font-size: 9pt; font-weight: 700; letter-spacing: 1px; }}
+        QLabel#title {{ color: {text}; font-size: 22pt; font-weight: 800; }}
+        QLabel#sub {{ color: {muted}; font-size: 10.5pt; }}
+        QFrame#card {{
+            background: {card}; border: 1px solid {border}; border-radius: 14px;
+        }}
+        QPushButton#act {{
+            background: {card}; color: {text}; border: 1px solid {border};
+            border-radius: 14px; padding: 14px 16px; text-align: left; font-weight: 600;
+        }}
+        QPushButton#act:hover {{ background: {card_hover}; border-color: {accent}; }}
+        QPushButton#actPrimary {{
+            background: {accent}; color: {accent_text}; border: 1px solid {accent};
+            border-radius: 14px; padding: 14px 16px; text-align: left; font-weight: 700;
+        }}
+        QPushButton#actPrimary:hover {{ border-color: {text}; }}
+        QLabel#foot {{ color: {muted}; font-size: 9pt; }}
+    """)
+
+    root = QVBoxLayout(win)
+    root.setContentsMargins(28, 24, 28, 20)
+    root.setSpacing(14)
+
+    head = QHBoxLayout()
+    head.setSpacing(14)
+    logo_path = ""
+    for p in ("/usr/share/pixmaps/kurani-logo.png",
+              "/usr/share/icons/hicolor/256x256/apps/kurani-logo.png"):
+        if os.path.isfile(p):
+            logo_path = p
+            break
+    if logo_path:
+        logo = QLabel()
+        logo.setPixmap(QIcon(logo_path).pixmap(QSize(54, 54)))
+        head.addWidget(logo, 0, Qt.AlignmentFlag.AlignTop)
+    col = QVBoxLayout()
+    col.setSpacing(2)
+    kicker = QLabel("KURANI GNU/LINUX")
+    kicker.setObjectName("kicker")
+    title = QLabel(f"Bem-vindo ao Kurani {RELEASE}")
+    title.setObjectName("title")
+    if is_live():
+        sub_txt = ("Sistema Live: teste tudo pelo pendrive e instale no disco quando quiser. "
+                   "Leve, brasileiro e com SysVinit (sem systemd).")
+    else:
+        sub_txt = ("Sistema instalado e pronto para usar. Leve, brasileiro e com "
+                   "SysVinit (sem systemd).")
+    sub = QLabel(sub_txt)
+    sub.setObjectName("sub")
+    sub.setWordWrap(True)
+    col.addWidget(kicker)
+    col.addWidget(title)
+    col.addWidget(sub)
+    head.addLayout(col, 1)
+    root.addLayout(head)
+
+    grid = QVBoxLayout()
+    grid.setSpacing(10)
+
+    def show_error(msg):
+        box = QMessageBox(win)
+        box.setWindowTitle("Boas-vindas do Kurani")
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setText(msg)
+        box.exec()
+
+    def on_click(action):
+        ok, err = spawn(action["exec"])
+        if not ok:
+            show_error(f"Não foi possível abrir {action['title']}: {err}")
+            return
+        win.close()
+
+    # Cartões em 2 colunas (ações primárias primeiro)
+    acts = base_actions()
+    rows = [acts[i:i + 2] for i in range(0, len(acts), 2)]
+    for row in rows:
+        h = QHBoxLayout()
+        h.setSpacing(10)
+        for a in row:
+            btn = QPushButton(f"{a['title']}\n{a['desc']}")
+            btn.setObjectName("actPrimary" if a.get("primary") else "act")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setMinimumHeight(82)
+            btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+            btn.setWordWrap(True)
+            btn.setToolTip(a["desc"])
+            btn.clicked.connect(lambda _=False, act=a: on_click(act))
+            h.addWidget(btn, 1)
+        if len(row) == 1:
+            spacer = QWidget()
+            h.addWidget(spacer, 1)
+        grid.addLayout(h)
+    root.addLayout(grid)
+
+    root.addStretch(1)
+    foot_row = QHBoxLayout()
+    foot = QLabel(f"Kurani {RELEASE} · SysVinit + KDE Plasma 6 · base Debian 13 · "
+                  f"próxima versão: 3.0 (Lobo Guará)")
+    foot.setObjectName("foot")
+    foot.setWordWrap(True)
+    foot_row.addWidget(foot, 1)
+    close_btn = QPushButton("Fechar")
+    close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+    close_btn.setStyleSheet(f"""
+        QPushButton {{ background: transparent; color: {muted}; border: 1px solid {border};
+                      border-radius: 8px; padding: 6px 16px; }}
+        QPushButton:hover {{ color: {text}; border-color: {accent}; }}
+    """)
+    close_btn.clicked.connect(win.close)
+    foot_row.addWidget(close_btn, 0)
+    root.addLayout(foot_row)
+
+    win.show()
+    return app.exec()
+
+
+def main():
+    args = sys.argv[1:]
+    once = "--once" in args
+    marker = Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))) / "kurani-welcome.done"
+    if once and marker.exists():
+        return 0
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION} — Kurani {RELEASE}")
+        return 0
+    if "--dry-run" in args:
+        return dry_run()
+    if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        rc = text_mode()
+    else:
+        try:
+            rc = run_gui()
+        except Exception:
+            rc = None
+        if rc is None:
+            rc = text_mode()
+    if once:
+        try:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+        except OSError:
+            pass
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

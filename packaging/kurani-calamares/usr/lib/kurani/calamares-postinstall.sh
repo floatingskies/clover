@@ -43,18 +43,42 @@ rm -f /etc/init.d/live-config /etc/init.d/live-boot 2>/dev/null || true
 # O ifupdown nao e necessario (NetworkManager cuida da rede).
 update-rc.d -f networking remove >/dev/null 2>&1 || true
 
-# --- Pastas padrao XDG (Documentos, Downloads, Music, Pictures, Videos...) ---
-# O xdg-user-dirs-update cria ~/Documents, ~/Downloads etc. como o usuario.
-if command -v xdg-user-dirs-update >/dev/null 2>&1; then
-    for home in /home/*; do
-        [ -d "$home" ] || continue
-        u="$(basename "$home")"
-        id "$u" >/dev/null 2>&1 || continue
-        if command -v runuser >/dev/null 2>&1; then
-            runuser -u "$u" -- env HOME="$home" xdg-user-dirs-update --force >/dev/null 2>&1 || true
-        fi
-    done
+# --- Marca de sistema instalado (esconde instalador na Area de Trabalho/Central) ---
+mkdir -p /etc/kurani
+date -Is > /etc/kurani/installed 2>/dev/null || echo "installed" > /etc/kurani/installed
+
+# --- Idioma padrao: portugues do Brasil (se o usuario nao escolheu outro) ---
+if [ ! -s /etc/default/locale ] || ! grep -q '^LANG=' /etc/default/locale 2>/dev/null; then
+    cat > /etc/default/locale <<'EOF'
+LANG=pt_BR.UTF-8
+LANGUAGE=pt_BR:en_US
+LC_TIME=pt_BR.UTF-8
+LC_NUMERIC=pt_BR.UTF-8
+LC_MONETARY=pt_BR.UTF-8
+LC_PAPER=pt_BR.UTF-8
+LC_NAME=pt_BR.UTF-8
+LC_ADDRESS=pt_BR.UTF-8
+LC_TELEPHONE=pt_BR.UTF-8
+LC_MEASUREMENT=pt_BR.UTF-8
+EOF
+    chmod 0644 /etc/default/locale
 fi
+
+# --- Pastas padrao XDG (Documentos, Downloads, Imagens...) e icones dinamicos ---
+# O xdg-user-dirs-update cria as pastas em pt_BR como o usuario; o
+# kurani-desktop-sync remove o atalho "Instalar Kurani" (sistema instalado).
+for home in /home/*; do
+    [ -d "$home" ] || continue
+    u="$(basename "$home")"
+    id "$u" >/dev/null 2>&1 || continue
+    if command -v runuser >/dev/null 2>&1; then
+        runuser -u "$u" -- env HOME="$home" LANG=pt_BR.UTF-8 LANGUAGE=pt_BR:en_US \
+            xdg-user-dirs-update --force >/dev/null 2>&1 || true
+        if [ -x /usr/local/bin/kurani-desktop-sync ]; then
+            runuser -u "$u" -- env HOME="$home" /usr/local/bin/kurani-desktop-sync >/dev/null 2>&1 || true
+        fi
+    fi
+done
 
 # --- GRUB: nome Kurani + kernels instalados (atual do backports e LTS) ---
 if [ -x /usr/sbin/update-grub ]; then
