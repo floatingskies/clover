@@ -207,7 +207,7 @@ In the terminal:
 3. The installer creates an EFI partition (512 MB, FAT32) and a root
    partition (ext4), copies the system, writes fstab, installs GRUB for UEFI
    and/or BIOS, removes live-mode leftovers and asks for user and password.
-4. The password can be 2 characters or more (no maximum, no dictionary check).
+4. Type any password you want: no minimum length, no maximum length, and no dictionary or strength check.
 
 Write the ISO to a USB stick:
   lsblk                      # check the USB stick name (e.g. sdb)

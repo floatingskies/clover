@@ -76,4 +76,4 @@ Each family provides a GTK 3 theme (`/usr/share/themes`). KDE stays vanilla: the
 - Neutral defaults: `en_US.UTF-8`, US keyboard, UTC; locale/keyboard/time zone chosen in Calamares or Settings.
 - Tools use plain language, big hit targets, keyboard search, and never block your work: every window closes, every action is safe to repeat and shows its command first.
 - Live user `clover` (passwordless sudo, removed on install); XDG folders created as the user at login and after install.
-- Installer: Calamares with password minimum 2 characters (no maximum, no dictionary check), BIOS+UEFI GRUB; simple zenity+rsync fallback.
+- Installer: Calamares with **any password** accepted (no minimum or maximum length, empty allowed, no dictionary or strength check), BIOS+UEFI GRUB; simple zenity+rsync fallback.

@@ -385,12 +385,14 @@ fi
 
 # Calamares: password rules + branding + contrast
 UC="packaging/clover-calamares/etc/calamares/modules/users.conf"
-if grep -qE '^[[:space:]]*minLength:[[:space:]]*2$' "$UC" \
+if grep -qE '^[[:space:]]*minLength:[[:space:]]*0$' "$UC" \
     && grep -qE '^[[:space:]]*maxLength:[[:space:]]*-1$' "$UC" \
+    && grep -qE '^[[:space:]]*nonempty:[[:space:]]*false$' "$UC" \
+    && grep -q 'minlen=0' "$UC" && grep -q 'minclass=0' "$UC" \
     && grep -q 'dictcheck=0' "$UC" && grep -q 'usercheck=0' "$UC" && grep -q 'enforcing=0' "$UC"; then
-    ok "Calamares: password min 2, no maximum, no dictionary (libpwquality dictcheck=0)"
+    ok "Calamares: any password accepted (no minimum, no maximum, empty allowed, no dictionary/libpwquality rules)"
 else
-    fail "Calamares: users.conf without min 2/no dictionary"
+    fail "Calamares: users.conf still enforces a password length or rule"
 fi
 BE="packaging/clover-calamares/etc/calamares/branding/clover"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
