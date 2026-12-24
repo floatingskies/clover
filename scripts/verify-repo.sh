@@ -344,11 +344,11 @@ for f in \
 done
 ok "KDE and SDDM vanilla: no custom appletsrc/kwinrc/plasmarc/ksplash/kscreenlocker/Konsole/colour schemes/SDDM theme/wallpapers in the base"
 if [ -s packaging/clover-base-config/etc/skel/.config/kdeglobals ] \
-    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Clover$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=breeze$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
     && ! grep -qE '^(ColorScheme|AccentColor|Font|MenuFont)=' packaging/clover-base-config/etc/skel/.config/kdeglobals; then
-    ok "kdeglobals only sets the Clover menu-logo icon theme (all other KDE settings vanilla)"
+    ok "kdeglobals only sets [Icons] Theme=breeze (upstream Breeze, all other KDE settings vanilla)"
 else
-    fail "kdeglobals must only set [Icons] Theme=Clover (KDE vanilla)"
+    fail "kdeglobals must only set [Icons] Theme=breeze (KDE vanilla)"
 fi
 SDDM="packaging/clover-base-config/etc/sddm.conf.d/10-clover.conf"
 if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover$' "$SDDM" \
@@ -430,29 +430,41 @@ else
     fail "Calamares bootloader incomplete (grub-install/grub-mkconfig not in ISO packages)"
 fi
 
-# --- Clover logo in Start menus (Kickoff, Kicker, Dashboard) ---
-IT="packaging/clover-base-config/usr/share/icons/Clover"
-if [ -s "$IT/index.theme" ] && grep -q '^Inherits=breeze,hicolor' "$IT/index.theme"; then
-    ok "Clover icon theme (inherits breeze) present"
-else
-    fail "Clover icon theme missing or without Inherits=breeze,hicolor"
-fi
-for s in 22 32 48 64 128 256; do
-    for n in start-here-kde.png start-here-kde-symbolic.png start-here.png; do
-        cmp -s "$IT/${s}x${s}/apps/$n" "packaging/clover-base-config/usr/share/icons/hicolor/${s}x${s}/apps/clover-tux.png" \
-            || fail "Start menu icon is not clover-tux: ${s}x${s}/apps/$n"
+# --- Clover logo in Start menus (Kickoff, Kicker, Dashboard): Breeze patched ---
+IT="packaging/clover-base-config/usr/share/icons/breeze"
+ITD="packaging/clover-base-config/usr/share/icons/breeze-dark"
+BREEZE_OK=1
+for t in "$IT" "$ITD"; do
+    for s in 16 22 24 32 64 96; do
+        [ "$(readlink "$t/places/$s/start-here-kde.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo.svg" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde.svg wrong or missing ($t places/$s)"; }
+    done
+    for s in 16 22 24 64 96; do
+        [ "$(readlink "$t/places/$s/start-here-kde-plasma.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo.svg" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde-plasma.svg wrong or missing ($t places/$s)"; }
+    done
+    for s in 16 22 24; do
+        [ "$(readlink "$t/places/$s/start-here-kde-symbolic.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde-symbolic.svg wrong or missing ($t places/$s)"; }
+    done
+    [ "$(readlink "$t/places/16/start-here-symbolic.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg" ] \
+        || { BREEZE_OK=0; fail "Breeze: start-here-symbolic.svg wrong or missing ($t places/16)"; }
+    for n in clover-logo clover-logo-symbolic clover-tux distributor-logo distributor-logo-symbolic; do
+        [ "$(readlink "$t/apps/48/$n.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/$n.svg" ] \
+            || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t apps/48)"; }
     done
 done
-ok "start-here-kde/start-here-kde-symbolic/start-here use clover-tux (6 sizes)"
-ITD="packaging/clover-base-config/usr/share/icons/CloverDark"
-if [ -s "$ITD/index.theme" ] && grep -q '^Inherits=breeze-dark,hicolor' "$ITD/index.theme" && [ -s "$ITD/48x48/apps/start-here-kde.png" ]; then
-    ok "CloverDark icon theme (inherits breeze-dark) present"
+[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: start-here*/start-here-kde* point to clover-logo.svg, symbolic icons to clover-logo-symbolic.svg, plus the clover icons in apps/48"
+if [ ! -e packaging/clover-base-config/usr/share/icons/Clover ] && [ ! -e packaging/clover-base-config/usr/share/icons/CloverDark ]; then
+    ok "no custom Clover/CloverDark icon themes: Breeze itself has the Clover icons"
 else
-    fail "CloverDark icon theme missing"
+    fail "custom Clover/CloverDark icon themes still present"
 fi
 if [ ! -e packaging/clover-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc ] \
-    && [ -L "$IT/scalable/apps/start-here-kde.svg" ] && [ -L "$ITD/scalable/apps/start-here-kde.svg" ]; then
-    ok "Upstream Kickoff/Kicker/Dashboard use clover-tux from the icon theme (no custom appletsrc)"
+    && grep -q 'dpkg-divert' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'start-here-kde.svg' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'start-here-kde.svg' packaging/clover-base-config/DEBIAN/postrm; then
+    ok "Upstream Kickoff/Kicker/Dashboard use the Breeze patched icons (dpkg-divert in preinst/postrm, no custom appletsrc)"
 else
     fail "Start menus logo setup incomplete"
 fi
@@ -492,20 +504,6 @@ for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
 for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_plain(f'{base}/{n}', 'light')
-for theme, mode in (('Clover','light'),('CloverDark','dark')):
-    sd=root/'usr/share/icons'/theme/'scalable/apps'
-    for n, tgt in (('clover-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
-                   ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
-                   ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
-                   ('clover-logo.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo.svg'),
-                   ('distributor-logo.svg','/usr/share/icons/hicolor/scalable/apps/distributor-logo.svg'),
-                   ('clover-tux.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
-                   ('start-here-kde.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
-                   ('start-here.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg')):
-        p=sd/n
-        assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
-    it=(root/f'usr/share/icons/{theme}/index.theme').read_text()
-    assert 'scalable/apps' in it and '[scalable/apps]' in it and 'Type=Scalable' in it, theme
 dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
 assert 'Icon=clover-center' in dk
 for icon in ('clover-center','clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
@@ -682,19 +680,19 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-look ]; then
         out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$m" 2>/dev/null | tail -1)"
         case "$out" in *"mode=$m scheme=$sc icons=$ic gtk=$gtk"*) ;; *) LOOK_OK=0; echo "  clover-look $m: $out" ;; esac
     done <<'LOOKEOF'
-clover Breeze Clover Clover Clover
-clover-dark BreezeDark CloverDark Clover-Dark Clover-Dark
-raspberry Breeze Clover Raspberry Raspberry
-raspberry-dark BreezeDark CloverDark Raspberry-Dark Raspberry-Dark
-pop Breeze Clover Pop Pop
-pop-dark BreezeDark CloverDark Pop-Dark Pop-Dark
+clover Breeze breeze Clover Clover
+clover-dark BreezeDark breeze-dark Clover-Dark Clover-Dark
+raspberry Breeze breeze Raspberry Raspberry
+raspberry-dark BreezeDark breeze-dark Raspberry-Dark Raspberry-Dark
+pop Breeze breeze Pop Pop
+pop-dark BreezeDark breeze-dark Pop-Dark Pop-Dark
 LOOKEOF
     for pair in "light clover" "dark clover-dark"; do
         set -- $pair
         out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$1" 2>/dev/null | tail -1)"
         case "$out" in *"mode=$2 "*) : ;; *) LOOK_OK=0; echo "  clover-look alias $1: $out" ;; esac
     done
-    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: 6 GTK themes (light/dark) + Clover icons + upstream Breeze/BreezeDark, with light/dark shortcuts" \
+    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: 6 GTK themes (light/dark) + upstream Breeze/Breeze Dark icons + Breeze/BreezeDark, with light/dark shortcuts" \
         || fail "clover-look does not apply GTK/icons/upstream Breeze"
 else
     fail "clover-look missing"

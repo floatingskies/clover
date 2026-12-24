@@ -1,4 +1,4 @@
 # Clover GNU/Linux - KDE vanilla: only the Clover menu logo icon theme.
 # Every other KDE setting uses the upstream Breeze defaults.
 [Icons]
-Theme=Clover
+Theme=breeze

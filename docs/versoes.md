@@ -11,10 +11,10 @@
 - Pacotes `.deb` com `Version: 27.0.0`.
 - Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`, sem slideshow e sem papel de parede durante a instalação (só a tela final de agradecimento).
 - Central Clover, Ajuda, Boas-vindas, Serviços e Recuperação em Python + GTK 3, com o tema GTK nativo.
-- KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. A única mudança no KDE é o logo `clover-tux` nos menus Kickoff, Kicker e Dashboard (tema de ícones Clover).
+- KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. A única mudança no KDE é o logo `clover-logo` nos menus Kickoff, Kicker e Dashboard (o Breeze e o Breeze Dark originais são patcheados com `dpkg-divert`).
 - Base diária do KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão.
 - Base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`.
-- Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE e o tema de ícones Clover.
+- Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE (cores, Plasma e ícones).
 - Escolha do init: duas ISOs separadas (`clover-sysvinit-amd64.iso` e `clover-openrc-amd64.iso`) e `clover-init status | list | set sysvinit|openrc|runit`.
 - Logo: `clover-logo.png` e SVG simbólico dinâmico. Papéis de parede da comunidade no pacote extra `clover-wallpapers` (`clover-main.jpg` e 20 fotos do Unsplash).
 

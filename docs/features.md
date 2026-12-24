@@ -3,7 +3,7 @@
 ## Base do sistema e escolha do init
 
 - **Devuan Excalibur** (Debian 13 sem systemd), montado do zero com `debootstrap --variant=minbase`, com `apt-listchanges` e microcódigo de CPU (`intel-microcode`, `amd64-microcode`).
-- **KDE Plasma 6 sem modificações:** `kde-plasma-desktop` do próprio KDE com os aplicativos do dia a dia (Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, configurações do SDDM, miniaturas e impressão). Nenhuma configuração de KDE é alterada, exceto o tema de ícones Clover com o logo no menu.
+- **KDE Plasma 6 sem modificações:** `kde-plasma-desktop` do próprio KDE com os aplicativos do dia a dia (Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, configurações do SDDM, miniaturas e impressão). O Breeze original recebe só o logo do Clover nos menus Iniciar (veja abaixo).
 - **Init padrão: SysVinit** (`sysvinit-core`, `sysv-rc`, `initscripts`, `eudev`, `elogind`, `libpam-elogind`, `polkitd`, `dbus`).
 - **Duas ISOs separadas:** `clover-sysvinit-amd64.iso` (padrão) e `clover-openrc-amd64.iso`. A ISO OpenRC instala o `openrc`, inicia com `init=/sbin/openrc-init rw`, cria os gettys e coloca os serviços nos runlevels do OpenRC, e ainda deixa uma entrada de fallback para SysVinit no menu do GRUB. O sistema instalado segue o init da ISO de onde veio.
 - **Troca de init:** `clover-init status | list | set sysvinit|openrc|runit`. A ferramenta instala o pacote escolhido, coloca a opção no GRUB para o próximo boot (`/etc/default/grub.d/99-clover-init.cfg`) e, no OpenRC, também cria gettys e serviços com `rc-update` e muda `INIT=` no `os-release`. A entrada do GRUB sem essa opção sempre inicia o SysVinit, então dá para voltar a qualquer momento. O `clover-apt-guard` bloqueia o systemd e permite OpenRC e runit.
@@ -28,7 +28,7 @@ Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o
 - **`clover-services`:** gerenciador de serviços de `/etc/init.d` (funciona com SysVinit, OpenRC e runit): status, iniciar, parar, reiniciar, habilitar e desabilitar no boot.
 - **`clover-rescue`:** GParted, TestDisk, smartctl, instruções de ddrescue e fsarchiver, Timeshift, pacote de diagnóstico (`/tmp/clover-diagnostico-*.tar.gz`) e terminal.
 - **`clover-init`:** escolha do init (veja acima).
-- **`clover-look`:** aplica o tema GTK 3, o tema de ícones Clover (logo do menu) e o esquema Breeze ou Breeze Dark na hora, sem configurar o KDE.
+- **`clover-look`:** aplica o tema GTK 3, os ícones Breeze (com o logo do Clover) e o esquema Breeze ou Breeze Dark na hora, sem configurar o KDE.
 - **`clover-doctor`:** verificação de saúde, sem alterar nada (init, ausência de systemd, disco, APT, backports, zram, GPU, snap e telemetria, serviços).
 - **`clover-install`:** abre o Calamares (ou o modo simples com zenity e rsync). Não roda em um sistema já instalado.
 - **`clover-update`:** atualiza pelos repositórios oficiais e conserta o repositório assinado do Clover.
@@ -43,12 +43,13 @@ Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o
 | Clover | Linux Mint Mint-Y | Clover | Clover Dark | verde `#78c878` / `#8ed48e` |
 | Pop | Pop!_OS | Pop | Pop Dark | laranja `#faa41a` |
 
-Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito original: o esquema de cores é o Breeze ou Breeze Dark e o estilo do Plasma é o Breeze (`breeze` / `breeze-dark`). O comando `clover-look <nome>` aplica o tema GTK, o tema de ícones Clover e o esquema Breeze na hora. Atalhos: `light` = Clover, `dark` = Clover Dark. O projeto não envia esquemas de cor do KDE, esquemas do Konsole, nem arquivos do KWin ou do Plasma.
+Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito original: o esquema de cores é o Breeze ou Breeze Dark e o estilo do Plasma é o Breeze (`breeze` / `breeze-dark`). O comando `clover-look <nome>` aplica o tema GTK, os ícones Breeze (com o logo do Clover) e o esquema Breeze na hora. Atalhos: `light` = Clover, `dark` = Clover Dark. O projeto não envia esquemas de cor do KDE, esquemas do Konsole, nem arquivos do KWin ou do Plasma.
 
 ## Logo, ícones e papéis de parede
 
 - **Logo:** `clover-logo.png` nos tamanhos de ícone do hicolor e em pixmaps, e no Calamares. O SDDM é o Breeze original, sem tema próprio.
-- **Menu iniciar (Kickoff, Kicker e Dashboard):** os ícones `start-here`, `start-here-kde`, `start-here-kde-symbolic` e o Kickoff usam o `clover-tux` (Tux com trevo).
+- **Menu iniciar (Kickoff, Kicker e Dashboard):** o pacote patcheia o Breeze e o Breeze Dark originais com `dpkg-divert`. Os ícones `start-here-kde`, `start-here-kde-plasma`, `start-here-kde-symbolic` e `start-here-symbolic` apontam para o `clover-logo.svg` (e o `clover-logo-symbolic.svg` nas versões simbólicas). O `clover-logo`, o `clover-logo-symbolic`, o `clover-tux` e os `distributor-logo` também entram em `breeze/apps/48` e `breeze-dark/apps/48`. Não existe mais tema de ícones Clover/CloverDark: o Breeze é o tema padrão.
+- **Ícones de ferramentas e logos:** `clover-logo`, `clover-tux`, `distributor-logo` e os seis ícones das ferramentas ficam no `hicolor` (tamanhos de 22 a 512) e em pixmaps.
 - **Ícones das ferramentas:** cada ferramenta tem o seu (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) na área de trabalho, no menu de aplicativos e na janela.
 - **SVGs do logo:** `clover-logo.svg` e `distributor-logo.svg` contêm o `clover-logo.png`; `clover-tux.svg` contém o `clover-tux.png`. O PNG entra em base64 dentro de um `<image>`, então o SVG sempre mostra a arte certa.
 - **SVGs simbólicos:** `clover-logo-symbolic.svg` e `distributor-logo-symbolic.svg` usam `currentColor` e `ColorScheme-Text` (padrão do Breeze), para a cor mudar sozinha no tema claro e no escuro.

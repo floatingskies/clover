@@ -7,5 +7,5 @@ Encoding=UTF-8
 [X-GNOME-Metatheme]
 GtkTheme=Pop
 MetacityTheme=Pop
-IconTheme=Clover
+IconTheme=breeze
 ButtonLayout=:minimize,maximize,close

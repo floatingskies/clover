@@ -6,6 +6,21 @@
 # descompactar os nossos arquivos, preservando os originais como *.debian.
 set -e
 
+# Breeze e Breeze Dark trazem os ícones start-here* dos menus Iniciar. O Clover
+# substitui esses arquivos pelo logo do Clover (clover-logo.svg). dpkg-divert
+# guarda o original como *.breeze para o kf6-breeze-icon-theme continuar
+# atualizando sem conflito e para o postrm devolver o original.
+divert_breeze() {
+    f="$1"
+    if [ -e "$f" ] || [ -L "$f" ]; then
+        dpkg-divert --package clover-base-config \
+            --add --divert "$f.breeze" --rename "$f" >/dev/null 2>&1 || true
+    else
+        dpkg-divert --package clover-base-config \
+            --add --divert "$f.breeze" "$f" >/dev/null 2>&1 || true
+    fi
+}
+
 case "$1" in
     install|upgrade)
         for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
@@ -13,6 +28,18 @@ case "$1" in
                 dpkg-divert --package clover-base-config \
                     --add --divert "$f.debian" --rename "$f" >/dev/null 2>&1 || true
             fi
+        done
+        for t in breeze breeze-dark; do
+            for s in 16 22 24 32 64 96; do
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"
+            done
+            for s in 16 22 24 64 96; do
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
+            done
+            for s in 16 22 24; do
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-symbolic.svg"
+            done
+            divert_breeze "/usr/share/icons/$t/places/16/start-here-symbolic.svg"
         done
         ;;
 esac

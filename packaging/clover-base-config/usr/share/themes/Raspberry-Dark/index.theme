@@ -7,5 +7,5 @@ Encoding=UTF-8
 [X-GNOME-Metatheme]
 GtkTheme=Raspberry-Dark
 MetacityTheme=Raspberry-Dark
-IconTheme=CloverDark
+IconTheme=breeze-dark
 ButtonLayout=:minimize,maximize,close

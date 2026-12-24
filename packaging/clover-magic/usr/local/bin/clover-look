@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Clover GNU/Linux - clover-look
 # ---------------------------------------------------------------------------
-# Applies the GTK 3 look and the Clover icon theme (menu logo) in one step,
-# live (no logout, no restart). KDE stays vanilla: the colour scheme is the
-# upstream Breeze / Breeze Dark and the Plasma theme is upstream Breeze.
+# Applies the GTK 3 look and the icon theme in one step, live (no logout,
+# no restart). KDE stays vanilla: the colour scheme is the upstream Breeze /
+# Breeze Dark, the Plasma theme is upstream Breeze and the icon theme is
+# upstream Breeze / Breeze Dark, patched with the Clover logo in the menus.
 #
 # Themes (GTK 3 + icon theme + upstream Breeze light/dark):
 #   clover | clover-dark            Clover GTK (Mint-Y style, green)
@@ -57,15 +58,16 @@ if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
     exit 0
 fi
 
-# SCHEME: upstream KDE colour scheme | ICONS: Clover menu-logo icon theme
-# PLASMA: upstream Plasma style | GTK: GTK 3 theme | DESC
+# SCHEME: upstream KDE colour scheme | ICONS: upstream Breeze/Breeze Dark
+# (patched with the Clover logo) | PLASMA: upstream Plasma style
+# GTK: GTK 3 theme | DESC
 case "$MODE" in
-    clover)         SCHEME="Breeze";     ICONS="Clover";     PLASMA="breeze";      GTK="Clover";        DESC="Clover (light)" ;;
-    clover-dark)    SCHEME="BreezeDark"; ICONS="CloverDark"; PLASMA="breeze-dark"; GTK="Clover-Dark";   DESC="Clover Dark" ;;
-    raspberry)      SCHEME="Breeze";     ICONS="Clover";     PLASMA="breeze";      GTK="Raspberry";     DESC="Raspberry (light)" ;;
-    raspberry-dark) SCHEME="BreezeDark"; ICONS="CloverDark"; PLASMA="breeze-dark"; GTK="Raspberry-Dark"; DESC="Raspberry Dark" ;;
-    pop)            SCHEME="Breeze";     ICONS="Clover";     PLASMA="breeze";      GTK="Pop";           DESC="Pop (light)" ;;
-    pop-dark)       SCHEME="BreezeDark"; ICONS="CloverDark"; PLASMA="breeze-dark"; GTK="Pop-Dark";      DESC="Pop Dark" ;;
+    clover)         SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Clover";        DESC="Clover (light)" ;;
+    clover-dark)    SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Clover-Dark";   DESC="Clover Dark" ;;
+    raspberry)      SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Raspberry";     DESC="Raspberry (light)" ;;
+    raspberry-dark) SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Raspberry-Dark"; DESC="Raspberry Dark" ;;
+    pop)            SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Pop";           DESC="Pop (light)" ;;
+    pop-dark)       SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Pop-Dark";      DESC="Pop Dark" ;;
 esac
 case "$MODE" in
     *-dark) PREFER_DARK="true";  GS_SCHEME="prefer-dark" ;;
@@ -144,7 +146,8 @@ if [ -z "$KW" ]; then
 fi
 mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")"
 
-# 1) KDE vanilla: upstream Breeze/Breeze Dark colour scheme + Clover menu-logo icons.
+# 1) KDE vanilla: upstream Breeze/Breeze Dark colour scheme, Plasma and icons
+#    (Breeze itself carries the Clover logo in the Start menus).
 if [ -n "$PLASMA_APPLY" ]; then
     run_user "$PLASMA_APPLY" "$SCHEME" >/dev/null 2>&1 || true
 fi

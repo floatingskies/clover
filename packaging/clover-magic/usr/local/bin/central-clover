@@ -326,7 +326,7 @@ ACTIONS = [
     {
         "id": "theme-clover",
         "title": "Clover Light (Breeze + Clover GTK)",
-        "desc": "Upstream KDE Breeze light colours, Clover icon theme (menu logo) and Clover GTK light theme.",
+        "desc": "Upstream KDE Breeze light colours, Clover logo in the Breeze icons (Start menus) and Clover GTK light theme.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Light",
@@ -348,7 +348,7 @@ ACTIONS = [
     {
         "id": "theme-raspberry",
         "title": "Raspberry Light (Breeze + Raspberry GTK)",
-        "desc": "Upstream KDE Breeze light colours with the Raspberry GTK theme (Pixel style) and Clover icons.",
+        "desc": "Upstream KDE Breeze light colours with the Raspberry GTK theme (Pixel style) and Breeze icons with the Clover logo.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Light",
@@ -359,7 +359,7 @@ ACTIONS = [
     {
         "id": "theme-raspberry-dark",
         "title": "Raspberry Dark (Breeze Dark + Raspberry GTK)",
-        "desc": "Upstream KDE Breeze Dark colours with the Raspberry GTK dark theme (Pixel style) and Clover icons.",
+        "desc": "Upstream KDE Breeze Dark colours with the Raspberry GTK dark theme (Pixel style) and Breeze Dark icons with the Clover logo.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",
@@ -370,7 +370,7 @@ ACTIONS = [
     {
         "id": "theme-pop",
         "title": "Pop Light (Breeze + Pop GTK)",
-        "desc": "Upstream KDE Breeze light colours with the Pop GTK theme (Pop!_OS style) and Clover icons.",
+        "desc": "Upstream KDE Breeze light colours with the Pop GTK theme (Pop!_OS style) and Breeze icons with the Clover logo.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Light",
@@ -381,7 +381,7 @@ ACTIONS = [
     {
         "id": "theme-pop-dark",
         "title": "Pop Dark (Breeze Dark + Pop GTK)",
-        "desc": "Upstream KDE Breeze Dark colours with the Pop GTK dark theme (Pop!_OS style) and Clover icons.",
+        "desc": "Upstream KDE Breeze Dark colours with the Pop GTK dark theme (Pop!_OS style) and Breeze Dark icons with the Clover logo.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",

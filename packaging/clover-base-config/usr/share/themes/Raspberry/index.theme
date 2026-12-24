@@ -7,5 +7,5 @@ Encoding=UTF-8
 [X-GNOME-Metatheme]
 GtkTheme=Raspberry
 MetacityTheme=Raspberry
-IconTheme=Clover
+IconTheme=breeze
 ButtonLayout=:minimize,maximize,close

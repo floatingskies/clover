@@ -41,8 +41,8 @@ command before it runs. You can close any window and keep working.
     ("themes", "Themes: Raspberry, Clover and Pop", """KDE vanilla Breeze + GTK themes (light and dark)
 
 KDE keeps the upstream Breeze defaults. The only KDE change is the Clover
-logo icon theme used by the Start menu. For all other KDE options (colours,
-icons, effects, shortcuts), use System Settings.
+logo in the Breeze icons (patched with the Clover logo). For all other KDE
+options (colours, icons, effects, shortcuts), use System Settings.
 
 GTK 3 themes for GTK apps and the Clover tools:
   Clover / Clover Dark        based on Mint-Y (green accent)
@@ -60,8 +60,8 @@ Open Clover Control Center > Appearance and click a theme, or run:
   clover-look dark      (same as clover-dark)
 
 A theme uses the upstream Breeze (light) or Breeze Dark colour scheme and
-changes the GTK 3 theme and the Clover icon theme (menu logo). The change is
-live: no logout and no restart.
+changes the GTK 3 theme and the Breeze/Breeze Dark icons (with the Clover
+logo in the Start menus). The change is live: no logout and no restart.
 
 Wallpapers: the default is the KDE Breeze wallpaper. The Clover community
 wallpapers are an extra package (not installed by default):

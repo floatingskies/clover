@@ -52,8 +52,8 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4 ou zstd) e marcador de boot; o `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBook (teclado SPI, touchpad, SMC, gmux) e GPUs Intel, AMD e NVIDIA no initramfs; `hid_apple fnmode=2`. A etapa 02 regenera os initrds depois dos pacotes locais.
-- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=Clover`, o logo do menu), o autostart das boas-vindas e ícones da área de trabalho. KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
-- `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (Clover, CloverDark, hicolor).
+- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=breeze`, o Breeze original), o autostart das boas-vindas e ícones da área de trabalho. KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
+- `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
 
 ### `clover-magic`
 
