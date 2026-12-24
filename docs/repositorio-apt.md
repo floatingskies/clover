@@ -16,7 +16,7 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
    - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha a versão `<versão>+clover1`;
-   - exemplos: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão; e `fastfetch` com o logo do Clover (`src/logo/ascii/clover-logo.txt`, gerado a partir do `clover-logo.txt` da raiz, em azul-marinho 256/24) reconhecido por `ID=clover`.
+   - exemplos: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão; `fastfetch` com o logo do Clover (`src/logo/ascii/clover-logo.txt`, gerado a partir do `clover-logo.txt` da raiz, em verde Clover 256/34) reconhecido por `ID=clover`; `htop` com nome do processo (sem caminho) e destaque de processos novos/alterados; `tmux` com mouse, `focus-events` e histórico de 10000 linhas, sem integração systemd (SysVinit); e `tree` com cores por padrão no terminal (respeita `NO_COLOR` e saída em pipe).
 
 ## Assinatura
 

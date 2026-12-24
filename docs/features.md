@@ -77,6 +77,7 @@ Cada família tem um tema GTK 3 em `/usr/share/themes`. O tema GTK 3 padrão é 
 - **Papel de parede padrão:** a foto da comunidade `clover-eduardo-bresciani-N-S75zDzW2c.jpg` (Eduardo Bresciani, 1920x1080) no desktop do Plasma (tema global Breeze, `Image=Clover`) e na tela de login do SDDM com o tema Breeze (`theme.conf.user`).
 - **Papéis de parede da comunidade (extra):** pacote `clover-wallpapers` com `clover-main.jpg` e 20 fotos do Unsplash, no tamanho 1920x1080, em `/usr/share/backgrounds/clover/` e também em `/usr/share/wallpapers/Clover-*` para o seletor do KDE. Não vem instalado por padrão (o `clover-extras` também puxa esse pacote).
 - **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` usa `/usr/share/clover/clover-logo.txt` (a arte ASCII do `clover-logo.txt` da raiz) em verde Clover e mostra as informações do sistema ao lado do logo (sistema, kernel, uptime, pacotes, shell, desktop, CPU, GPU, memória, disco, rede, bateria e cores). O patch `+clover1` inclui a mesma arte e reconhece `ID=clover`.
+- **htop, tmux e tree (rebuilds `+clover1`):** o `htop` mostra só o nome do processo (sem o caminho) e destaca processos novos ou alterados; o `tmux` vem com mouse, `focus-events` e histórico de 10000 linhas por padrão e sem integração systemd (SysVinit); o `tree` usa cores por padrão no terminal, respeitando `NO_COLOR` e sem cores quando a saída é um pipe.
 
 ## Ações de hardware, software e configurações
 
@@ -104,7 +105,7 @@ Cada família tem um tema GTK 3 em `/usr/share/themes`. O tema GTK 3 padrão é 
 - `clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-multimedia`, `clover-vscode`, `clover-vscodium`, `clover-rescue`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao` (o `clover-extras` também depende do `clover-brasil`).
 - `clover-vscode` e `clover-vscodium` trazem a chave e a fonte APT assinada (deb822, `Signed-By`) do repositório oficial da Microsoft e do VSCodium; o `postinst` roda `apt-get update` e depois `apt install code` ou `apt install codium` instala o editor, sem snap e sem baixar instaladores soltos.
 - Repositório APT assinado em `https://floatingskies.github.io/clover/debian` (já configurado na ISO e no sistema instalado, com chave, pin 600 e `Acquire-By-Hash`).
-- Rebuilds de pacotes do upstream com patches (`+cloverN`), como `nano` e `fastfetch`.
+- Rebuilds de pacotes do upstream com patches (`+cloverN`), como `nano`, `fastfetch`, `htop`, `tmux` e `tree`.
 - `clover-apt-guard` bloqueia `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd` e `kde-full`, e protege os pacotes da base (para permitir, use `CLOVER_ALLOW_BREAK=1`).
 
 ## Simples e universal

@@ -76,7 +76,7 @@ sudo apt install clover-repo clover-apt-guard
 config/      lista de pacotes, fontes do Devuan e backports, pinning
 packaging/   pacotes .deb do Clover e metapacotes (desktop, extras, gaming, devel, design, multimedia, vscode, vscodium, rescue, brasil, cidadao)
 repo/        chave pública e clover.list do repositório APT
-upstream/    regras e patches para pacotes do upstream (nano, fastfetch)
+upstream/    regras e patches para pacotes do upstream (nano, fastfetch, htop, tmux, tree)
 scripts/     build da ISO, dos pacotes e do repositório, verificação e smoke test
 docs/        documentação
 .github/     workflows do GitHub Actions

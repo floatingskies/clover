@@ -1,0 +1,15 @@
+diff -ruN a/Settings.c b/Settings.c
+--- a/Settings.c	2025-04-10 22:00:29.000000000 -0400
++++ b/Settings.c	2026-12-24 18:54:51.150053736 -0400
+@@ -811,9 +811,9 @@
+    #endif
+    this->showCachedMemory = true;
+    this->updateProcessNames = false;
+-   this->showProgramPath = true;
++   this->showProgramPath = false;
+    this->highlightThreads = true;
+-   this->highlightChanges = false;
++   this->highlightChanges = true;
+    this->highlightDelaySecs = DEFAULT_HIGHLIGHT_SECS;
+    this->findCommInCmdline = true;
+    this->stripExeFromCmdline = true;

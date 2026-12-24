@@ -24,7 +24,7 @@
 │   └── clover.list                     # linha APT para usuários
 ├── upstream/
 │   ├── rebuild.conf                    # pacote|patches|descrição
-│   └── patches/nano/clover-usability.patch
+│   └── patches/{nano,fastfetch,htop,tmux,tree}/  # patches +clover1
 ├── scripts/
 │   ├── 01-debootstrap.sh               # baixa debootstrap Devuan, minbase, fontes APT
 │   ├── 02-chroot-setup.sh              # pacotes APT, .deb locais via dpkg, locales, update-rc.d, limpeza

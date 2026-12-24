@@ -1285,6 +1285,26 @@ then
 else
     fail "fastfetch ASCII does not match root clover-logo.txt"
 fi
+UP_OK=1
+for spec in \
+    "nano|upstream/patches/nano/clover-usability.patch|set linenumbers" \
+    "fastfetch|upstream/patches/fastfetch/clover-logo.patch|clover-logo.txt" \
+    "htop|upstream/patches/htop/clover-defaults.patch|showProgramPath = false" \
+    "tmux|upstream/patches/tmux/clover-defaults.patch|default_num = 10000" \
+    "tree|upstream/patches/tree/clover-color.patch|isatty(1)"; do
+    IFS='|' read -r up_p up_file up_marker <<< "$spec"
+    grep -q "^${up_p}|" upstream/rebuild.conf || UP_OK=0
+    [ -s "$up_file" ] && grep -qF -- "$up_marker" "$up_file" || UP_OK=0
+done
+grep -qF 'this->highlightChanges = true;' upstream/patches/htop/clover-defaults.patch || UP_OK=0
+grep -qF 'default_num = 10000' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF '"mouse"' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF '"focus-events"' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF 'enable_systemd  =' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF -- '-enable_systemd  = --enable-systemd' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+grep -qF -- '-               libsystemd-dev [linux-any],' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
+[ "$UP_OK" -eq 1 ] && ok "upstream patches: nano, fastfetch, htop (defaults), tmux (mouse/history/focus, no systemd), tree (color on tty)" \
+    || fail "upstream/rebuild.conf or patch files incomplete"
 if [ -s packaging/clover-extras/DEBIAN/control ] && grep -q 'libreoffice-writer (>= 4:26~)' packaging/clover-extras/DEBIAN/control; then
     ok "metapackage clover-extras (extras outside the standard ISO) present"
 else
