@@ -1,13 +1,15 @@
-# Kurani (kurani-next) - Lista enxuta de pacotes APT
+# Clover (clover) - Lista enxuta de pacotes APT
 # Base: Devuan Excalibur (Debian 13 Trixie) com SysVinit, eudev e elogind.
 # SEM systemd: não inclua systemd, systemd-sysv, systemd-resolved ou libpam-systemd.
 # A instalação usa --no-install-recommends para evitar bloat.
 
 # --- Base do sistema (SysVinit, sem systemd) ---
 sysvinit-core
-# Python 3 + PyQt6: Central Kurani (interface Qt6) e ferramentas locais
+# Python 3 + GTK 3: Clover Control Center and tools (native GTK theme)
 python3
-python3-pyqt6
+python3-gi
+gir1.2-gtk-3.0
+zenity
 sysv-rc
 initscripts
 sysvinit-utils
@@ -63,7 +65,7 @@ firmware-iwlwifi
 firmware-realtek
 firmware-atheros
 # Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
-# broadcom-sta-dkms e instalado sob demanda pela Central Kurani).
+# broadcom-sta-dkms e instalado sob demanda pela Central Clover).
 firmware-brcm80211
 
 # --- Kernel e sistema live (SysVinit) ---
@@ -80,7 +82,7 @@ live-boot
 live-config
 live-config-sysvinit
 live-tools
-# user-setup cria o usuário live "kurani" (recomendado do live-config;
+# user-setup cria o usuário live "clover" (recomendado do live-config;
 # entra explícito porque usamos --no-install-recommends).
 user-setup
 
@@ -122,10 +124,12 @@ kde-spectacle
 kio-extras
 kde-config-gtk-style
 p7zip-full
-# fastfetch: info do sistema no terminal. O rebuild +kurani1 (do repositório APT)
-# traz a logo do Kurani (kurani-logo.txt) em azul-marinho.
+# fastfetch: info do sistema no terminal. O rebuild +clover1 (do repositório APT)
+# traz a logo do Clover (clover-logo.txt) em azul-marinho.
 fastfetch
-# kdialog e konsole já estão acima; ferramentas do kurani-magic dependem deles.
+# zenity (GTK 3) + python3-gi + gir1.2-gtk-3.0 power the Clover tools.
+# kinfocenter shows hardware information (Settings in the Control Center).
+kinfocenter
 
 # --- Navegador ---
 firefox-esr
@@ -137,7 +141,7 @@ pipewire-alsa
 wireplumber
 alsa-utils
 
-# --- Instalador (Calamares + configuração própria kurani-calamares) ---
+# --- Instalador (Calamares + configuração própria clover-calamares) ---
 calamares
 
 # --- Recuperação e manutenção ---
@@ -154,15 +158,15 @@ timeshift
 # O ISO padrão fica em ~1 GB (900+ MB). LibreOffice Fresh, GIMP, Inkscape, Krita,
 # Blender, Kdenlive, OBS Studio e o toolchain de desenvolvimento (git,
 # build-essential, cmake, gdb, python3-pip/venv, jq, tree, shellcheck) ficam no
-# metapacote kurani-extras, do repositório APT do Kurani.
+# metapacote clover-extras, do repositório APT do Clover.
 
 # --- Otimizações para hardware modesto ---
 # zram NÃO vem do pacote zram-tools (ele só traz unidade systemd e é dono de
-# /etc/default/zramswap). O Kurani fornece o serviço SysVinit
+# /etc/default/zramswap). O Clover fornece o serviço SysVinit
 # /etc/init.d/zramswap e /etc/default/zramswap pelo pacote local
-# kurani-base-config. zramctl vem do util-linux.
+# clover-base-config. zramctl vem do util-linux.
 util-linux
 
-# --- ferramentas de boot/instalação usadas pelo kurani-install ---
+# --- ferramentas de boot/instalação usadas pelo clover-install ---
 grub-pc-bin
 grub-efi-amd64-bin

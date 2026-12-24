@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - build.sh
+# Clover (clover) - build.sh
 # ---------------------------------------------------------------------------
 # Orquestrador principal: executa as 3 etapas em ordem e garante que nenhuma
 # montagem fique presa (trap de desmontagem segura em EXIT/INT/TERM).
@@ -7,29 +7,29 @@
 #   sudo ./scripts/build.sh
 #
 # Variáveis úteis:
-#   KURANI_DIR=dist            diretório de saída da ISO
-#   KURANI_WORK=/tmp/kurani-build  diretório de trabalho
-#   KURANI_SQUASH_COMP=zstd    zstd | xz
-#   KURANI_ZSTD_LEVEL=19       nível de compressão zstd
-#   KURANI_MAX_ISO_MB=2050     limite rígido de tamanho da ISO
+#   CLOVER_DIR=dist            diretório de saída da ISO
+#   CLOVER_WORK=/tmp/clover-build  diretório de trabalho
+#   CLOVER_SQUASH_COMP=zstd    zstd | xz
+#   CLOVER_ZSTD_LEVEL=19       nível de compressão zstd
+#   CLOVER_MAX_ISO_MB=2050     limite rígido de tamanho da ISO
 # ---------------------------------------------------------------------------
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-export KURANI_WORK="${KURANI_WORK:-/tmp/kurani-build}"
-export KURANI_DIST="${KURANI_DIST:-$REPO_ROOT/dist}"
-export KURANI_MAX_ISO_MB="${KURANI_MAX_ISO_MB:-2050}"
-CHROOT_DIR="$KURANI_WORK/chroot"
-LOG_DIR="$KURANI_WORK/logs"
+export CLOVER_WORK="${CLOVER_WORK:-/tmp/clover-build}"
+export CLOVER_DIST="${CLOVER_DIST:-$REPO_ROOT/dist}"
+export CLOVER_MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
+CHROOT_DIR="$CLOVER_WORK/chroot"
+LOG_DIR="$CLOVER_WORK/logs"
 
-log() { printf '\033[1;34m[kurani]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
 
 # --- Verificação de root ---
 if [ "$(id -u)" -ne 0 ]; then
     echo "ERRO: o build precisa de root (debootstrap, chroot e montagens)." >&2
-    echo "Use: sudo env KURANI_DIST=$KURANI_DIST $0" >&2
+    echo "Use: sudo env CLOVER_DIST=$CLOVER_DIST $0" >&2
     exit 1
 fi
 
@@ -44,14 +44,14 @@ SAFE_UMOUNT() {
             sleep 0.3
         done
         if mountpoint -q "$d" 2>/dev/null; then
-            printf '\033[1;33m[kurani]\033[0m AVISO: não foi possível desmontar %s\n' "$d" >&2
+            printf '\033[1;33m[clover]\033[0m AVISO: não foi possível desmontar %s\n' "$d" >&2
         fi
     done
 }
 
 on_error() {
     local code=$?
-    printf '\033[1;31m[kurani] ERRO na linha %s (código %s). Desmontando...\033[0m\n' "${BASH_LINENO[0]:-?}" "$code" >&2
+    printf '\033[1;31m[clover] ERRO na linha %s (código %s). Desmontando...\033[0m\n' "${BASH_LINENO[0]:-?}" "$code" >&2
     SAFE_UMOUNT
     exit "$code"
 }
@@ -63,7 +63,7 @@ trap on_error ERR
 # Garante que não há mounts presos de uma execução anterior.
 SAFE_UMOUNT
 
-mkdir -p "$KURANI_WORK" "$LOG_DIR" "$KURANI_DIST"
+mkdir -p "$CLOVER_WORK" "$LOG_DIR" "$CLOVER_DIST"
 
 run_step() {
     local script="$1" name
@@ -82,10 +82,10 @@ run_step "$SCRIPT_DIR/03-build-iso.sh"
 SAFE_UMOUNT
 T1=$(date +%s)
 
-ISO_FILE="$KURANI_DIST/${KURANI_ISO_NAME:-kurani-amd64.iso}"
+ISO_FILE="$CLOVER_DIST/${CLOVER_ISO_NAME:-clover-amd64.iso}"
 log "Build concluído em $((T1 - T0))s"
 if [ -f "$ISO_FILE" ]; then
     log "ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"
-    log "Artefatos em $KURANI_DIST:"
-    ls -1 "$KURANI_DIST" | sed 's/^/  - /'
+    log "Artefatos em $CLOVER_DIST:"
+    ls -1 "$CLOVER_DIST" | sed 's/^/  - /'
 fi

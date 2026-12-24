@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Doctor
+Name[pt_BR]=Diagnóstico do Clover
+Comment=Read-only system health check: init, APT, backports, GPU, memory and services.
+Exec=/usr/local/bin/clover-doctor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

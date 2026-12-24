@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - 02-chroot-setup.sh
+# Clover (clover) - 02-chroot-setup.sh
 # ---------------------------------------------------------------------------
 # Entra no chroot e:
 #   - monta /proc, /sys, /dev, /dev/pts e /run
 #   - instala os pacotes da lista enxuta (--no-install-recommends), SEM systemd
 #     (extras como LibreOffice Fresh, GIMP e toolchain ficam no metapacote
-#     kurani-extras do repositório APT; o ISO padrão fica em ~1 GB)
-#   - constrói e instala via dpkg os pacotes locais kurani-base-config e kurani-magic
+#     clover-extras do repositório APT; o ISO padrão fica em ~1 GB)
+#   - constrói e instala via dpkg os pacotes locais clover-base-config e clover-magic
 #   - confirma que o init é o SysVinit (sysvinit-core) e que não há systemd
 #   - configura locales (apenas pt_BR.UTF-8 e en_US.UTF-8)
 #   - habilita serviços com update-rc.d (sddm, network-manager, zramswap, live-config)
@@ -18,10 +18,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-WORK_DIR="${KURANI_WORK:-/tmp/kurani-build}"
+WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 
-log() { printf '\033[1;34m[kurani]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -84,7 +84,7 @@ in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 
 # Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
-# Ficam no metapacote kurani-extras do repositório APT (ou na Central Kurani).
+# Ficam no metapacote clover-extras do repositório APT (ou na Central Clover).
 
 # --- Kernel ATUAL via backports, mantendo o kernel LTS da base (6.12) ---
 # A lista acima já instalou o linux-image-amd64 LTS (main, 6.12.x). Agora o
@@ -98,44 +98,44 @@ KERNELS="$(ls -1 "$CHROOT_DIR"/boot/vmlinuz-* 2>/dev/null | wc -l)"
 log "Kernels no /boot: $(ls -1 "$CHROOT_DIR"/boot/vmlinuz-* 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
 [ "$KERNELS" -ge 2 ] || die "Esperados 2 kernels (atual do backports + LTS da base), encontrei $KERNELS."
 
-# --- Pacotes locais do Kurani (.deb construídos a partir de packaging/) ---
+# --- Pacotes locais do Clover (.deb construídos a partir de packaging/) ---
 # Nenhuma customização é copiada "na mão" para dentro do chroot: branding,
-# sysctl, zram, skel, atalhos e as ferramentas da Central Kurani pertencem a
-# pacotes registrados no dpkg (kurani-base-config e kurani-magic).
-log "Construindo os pacotes locais do Kurani (.deb)..."
+# sysctl, zram, skel, atalhos e as ferramentas da Central Clover pertencem a
+# pacotes registrados no dpkg (clover-base-config e clover-magic).
+log "Construindo os pacotes locais do Clover (.deb)..."
 bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
-rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
-cp "$WORK_DIR"/pkgs/kurani-*.deb "$CHROOT_DIR/tmp/"
+rm -f "$CHROOT_DIR"/tmp/clover-*.deb
+cp "$WORK_DIR"/pkgs/clover-*.deb "$CHROOT_DIR/tmp/"
 
-log "Instalando kurani-base-config, kurani-magic e kurani-calamares via dpkg -i..."
+log "Instalando clover-base-config, clover-magic e clover-calamares via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
 # são conffiles do base-files desviados no preinst (dpkg os vê como "apagados
 # por um script"); sem isso o dpkg abre prompt interativo e o dpkg -i falha.
-# Com a opção, a versão nova do Kurani é usada sem perguntar.
+# Com a opção, a versão nova do Clover é usada sem perguntar.
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg --force-confnew -i /tmp/kurani-archive-keyring_*.deb /tmp/kurani-repo_*.deb /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb /tmp/kurani-calamares_*.deb' \
-    || die "Falha ao instalar os pacotes locais do Kurani (dpkg -i)."
+in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-magic_*.deb /tmp/clover-calamares_*.deb' \
+    || die "Falha ao instalar os pacotes locais do Clover (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
-for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares; do
+for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
-rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
+rm -f "$CHROOT_DIR"/tmp/clover-*.deb
 
-# --- Repositorio APT do Kurani pre-instalado no ISO e no sistema instalado ---
-log "Validando o repositorio APT do Kurani (lista + chave assinada)..."
-[ -s "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" ] \
-    || die "Repositorio do Kurani ausente (/etc/apt/sources.list.d/kurani.list) no ISO."
-[ -s "$CHROOT_DIR/usr/share/keyrings/kurani-archive-keyring.gpg" ] \
-    || die "Chave do repositorio do Kurani ausente no ISO."
-grep -q 'signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
-    || die "kurani.list sem signed-by da chave do Kurani."
-grep -q 'floatingskies.github.io/kurani-next/debian' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
-    || die "kurani.list sem a URL do repositorio oficial."
-[ -s "$CHROOT_DIR/etc/apt/preferences.d/99-kurani-repo" ] \
-    || die "Pinning do repositorio do Kurani ausente no ISO."
-log "Repositorio do Kurani pre-instalado: /etc/apt/sources.list.d/kurani.list + chave + pin 600."
+# --- Repositorio APT do Clover pre-instalado no ISO e no sistema instalado ---
+log "Validando o repositorio APT do Clover (lista + chave assinada)..."
+[ -s "$CHROOT_DIR/etc/apt/sources.list.d/clover.list" ] \
+    || die "Repositorio do Clover ausente (/etc/apt/sources.list.d/clover.list) no ISO."
+[ -s "$CHROOT_DIR/usr/share/keyrings/clover-archive-keyring.gpg" ] \
+    || die "Chave do repositorio do Clover ausente no ISO."
+grep -q 'signed-by=/usr/share/keyrings/clover-archive-keyring.gpg' "$CHROOT_DIR/etc/apt/sources.list.d/clover.list" \
+    || die "clover.list sem signed-by da chave do Clover."
+grep -q 'floatingskies.github.io/clover/debian' "$CHROOT_DIR/etc/apt/sources.list.d/clover.list" \
+    || die "clover.list sem a URL do repositorio oficial."
+[ -s "$CHROOT_DIR/etc/apt/preferences.d/99-clover-repo" ] \
+    || die "Pinning do repositorio do Clover ausente no ISO."
+log "Repositorio do Clover pre-instalado: /etc/apt/sources.list.d/clover.list + chave + pin 600."
 
 # --- Confirma a ausência de systemd e a presença do SysVinit ---
 log "Verificando init: SysVinit presente, systemd ausente..."
@@ -143,27 +143,25 @@ if in_chroot dpkg-query -W -f='${Status}\n' systemd 2>/dev/null | grep -q "insta
     die "O pacote systemd foi instalado! Algo puxou systemd como dependência. Abortando."
 fi
 in_chroot dpkg-query -W -f='${Status}\n' sysvinit-core 2>/dev/null | grep -q "install ok installed" \
-    || die "sysvinit-core NÃO está instalado! O Kurani precisa do SysVinit."
+    || die "sysvinit-core NÃO está instalado! O Clover precisa do SysVinit."
 in_chroot dpkg-query -W -f='${Status}\n' live-config-sysvinit 2>/dev/null | grep -q "install ok installed" \
     || die "live-config-sysvinit NÃO está instalado!"
 log "Init confirmado: $(in_chroot dpkg-query -W -f='${Package} ${Version}' sysvinit-core)"
 
-# --- Locales: apenas pt_BR.UTF-8 e en_US.UTF-8 ---
-log "Configurando locales (pt_BR.UTF-8 e en_US.UTF-8)..."
+# --- Locales: en_US.UTF-8 default, pt_BR.UTF-8 available (universal) ---
+log "Configuring locales (en_US.UTF-8 default, pt_BR.UTF-8 available)..."
 cat > "$CHROOT_DIR/etc/locale.gen" <<'EOF'
 pt_BR.UTF-8 UTF-8
 en_US.UTF-8 UTF-8
 EOF
 in_chroot locale-gen
 cat > "$CHROOT_DIR/etc/default/locale" <<'EOF'
-LANG=pt_BR.UTF-8
-LANGUAGE=pt_BR:en_US
-LC_TIME=pt_BR.UTF-8
-LC_NUMERIC=pt_BR.UTF-8
+LANG=en_US.UTF-8
+LANGUAGE=en_US
 EOF
-# Keyboard padrão Brasil (abnt2).
+# Universal keyboard default (US). The user changes it in Calamares or Settings.
 if [ -f "$CHROOT_DIR/etc/default/keyboard" ]; then
-    sed -i 's/^XKBLAYOUT=.*/XKBLAYOUT="br"/' "$CHROOT_DIR/etc/default/keyboard" || true
+    sed -i 's/^XKBLAYOUT=.*/XKBLAYOUT="us"/' "$CHROOT_DIR/etc/default/keyboard" || true
     sed -i 's/^XKBVARIANT=.*/XKBVARIANT=""/' "$CHROOT_DIR/etc/default/keyboard" || true
 fi
 
@@ -172,7 +170,7 @@ log "Habilitando serviços com update-rc.d (sddm, network-manager, zramswap, liv
 in_chroot update-rc.d network-manager defaults || true
 in_chroot update-rc.d sddm defaults || true
 in_chroot update-rc.d zramswap defaults || true
-in_chroot update-rc.d kurani-bootcheck defaults || true
+in_chroot update-rc.d clover-bootcheck defaults || true
 in_chroot update-rc.d live-config defaults || true
 in_chroot update-rc.d cron defaults || true
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
@@ -228,7 +226,7 @@ rm -f "$CHROOT_DIR/etc/machine-id" \
       "$CHROOT_DIR/var/lib/dbus/machine-id" \
       "$CHROOT_DIR/etc/ssh/ssh_host_"* \
       "$CHROOT_DIR/etc/resolv.conf" \
-      "$CHROOT_DIR/tmp/kurani-packages.list" 2>/dev/null || true
+      "$CHROOT_DIR/tmp/clover-packages.list" 2>/dev/null || true
 : > "$CHROOT_DIR/etc/machine-id"
 
 # Garante que o usuário live não fica com histórico ou cache.

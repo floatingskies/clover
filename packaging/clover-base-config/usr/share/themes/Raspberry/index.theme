@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Raspberry
+Comment=Clover GNU Linux GTK theme (light)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Raspberry
+MetacityTheme=Raspberry
+IconTheme=Clover
+ButtonLayout=:minimize,maximize,close

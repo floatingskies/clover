@@ -1,3 +1,0 @@
-# Usuário live do Kurani: sudo sem senha.
-# O instalador kurani-install remove este arquivo do sistema instalado.
-kurani ALL=(ALL:ALL) NOPASSWD: ALL

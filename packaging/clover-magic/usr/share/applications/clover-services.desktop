@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Services
+Name[pt_BR]=Serviços do Clover
+Comment=Start, stop and enable services (works with SysVinit, OpenRC and runit).
+Exec=/usr/local/bin/clover-services
+Icon=preferences-system-services
+Terminal=false
+Categories=System;Settings;
+StartupNotify=true

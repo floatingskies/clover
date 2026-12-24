@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Clover
+Comment=Clover GNU Linux GTK theme (light)
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Clover
+MetacityTheme=Clover
+IconTheme=Clover
+ButtonLayout=:minimize,maximize,close

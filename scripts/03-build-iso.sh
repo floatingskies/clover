@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - 03-build-iso.sh
+# Clover (clover) - 03-build-iso.sh
 # ---------------------------------------------------------------------------
-# Gera a ISO híbrida (BIOS + UEFI) do Kurani (Devuan Excalibur + SysVinit):
+# Gera a ISO híbrida (BIOS + UEFI) do Clover (Devuan Excalibur + SysVinit):
 #   - Limpeza final rigorosa do chroot antes do SquashFS
 #   - SquashFS com zstd nível 19 (máxima compressão)
 #   - Copia kernel e initramfs (live-boot) para /live
-#   - Cria grub.cfg com as entradas Live (live-config-sysvinit + usuário kurani)
+#   - Cria grub.cfg com as entradas Live (live-config-sysvinit + usuário clover)
 #   - Gera packages.manifest e backports.policy (dentro e fora da ISO)
 #   - Empacota com grub-mkrescue (xorriso): híbrida BIOS+UEFI
 #   - Gera SHA256SUMS e verifica o limite (2050 MB por padrão)
@@ -15,24 +15,24 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-WORK_DIR="${KURANI_WORK:-/tmp/kurani-build}"
+WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 ISO_DIR="$WORK_DIR/iso"
-DIST_DIR="${KURANI_DIST:-$REPO_ROOT/dist}"
-ISO_NAME="${KURANI_ISO_NAME:-kurani-amd64.iso}"
+DIST_DIR="${CLOVER_DIST:-$REPO_ROOT/dist}"
+ISO_NAME="${CLOVER_ISO_NAME:-clover-amd64.iso}"
 ISO_PATH="$DIST_DIR/$ISO_NAME"
 
 # Compressão: zstd nível 19 (pode trocar para xz com BCJ x86 se preferir).
-SQUASH_COMP="${KURANI_SQUASH_COMP:-zstd}"
-ZSTD_LEVEL="${KURANI_ZSTD_LEVEL:-19}"
-SQUASH_BLOCK="${KURANI_SQUASH_BLOCK:-1M}"
+SQUASH_COMP="${CLOVER_SQUASH_COMP:-zstd}"
+ZSTD_LEVEL="${CLOVER_ZSTD_LEVEL:-19}"
+SQUASH_BLOCK="${CLOVER_SQUASH_BLOCK:-1M}"
 
 # Limite duro: 2050 MB (decimal). Alvo: ~1,94 GB.
-MAX_ISO_MB="${KURANI_MAX_ISO_MB:-2050}"
+MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
 MAX_ISO_BYTES=$(( MAX_ISO_MB * 1000000 ))
 
-log() { printf '\033[1;34m[kurani]\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m[kurani]\033[0m %s\n' "$*"; }
+log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[clover]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
 
 if [ "$(id -u)" -ne 0 ]; then
@@ -101,7 +101,7 @@ log "Manifest: $(wc -l < "$DIST_DIR/packages.manifest") pacotes."
 # --- Política de backports (documentada e verificável) ---
 log "Gerando backports.policy..."
 {
-    echo "# Kurani (kurani-next) - Política de repositórios e backports"
+    echo "# Clover (clover) - Política de repositórios e backports"
     echo "# Base: Devuan Excalibur (Debian 13 Trixie), SysVinit, sem systemd"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo
@@ -132,45 +132,45 @@ elif [ "$SQUASH_COMP" = "xz" ]; then
     mksquashfs "$CHROOT_DIR" "$ISO_DIR/live/filesystem.squashfs" \
         -comp xz -Xbcj x86 -b "$SQUASH_BLOCK" -noappend -no-progress -processors "$(nproc)"
 else
-    die "KURANI_SQUASH_COMP inválido: $SQUASH_COMP (use zstd ou xz)"
+    die "CLOVER_SQUASH_COMP inválido: $SQUASH_COMP (use zstd ou xz)"
 fi
 log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Kurani 2.0 (Gato Preto) - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
-printf 'kurani-next\n' > "$ISO_DIR/.disk/base_installable"
+printf 'Clover GNU Linux 1.0 (Four Leaf) - Devuan Excalibur (Debian 13) - init freedom - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
-# Kurani (kurani-next) - menu de boot da ISO Live
+# Clover GNU Linux - Live ISO boot menu
 # Base: Devuan Excalibur (Debian Trixie) com SysVinit (sem systemd).
-# live-config-sysvinit cria o usuário live "kurani" durante o boot.
+# live-config-sysvinit cria o usuário live "clover" durante o boot.
 set default=0
 set timeout=5
 insmod all_video
 
-menuentry "Kurani Live (kurani-next) — iniciar" --class kurani --class linux {
-    linux /live/vmlinuz boot=live components username=kurani quiet splash
+menuentry "Clover GNU Linux Live - start" --class clover --class linux {
+    linux /live/vmlinuz boot=live components username=clover quiet splash
     initrd /live/initrd.img
 }
 
-menuentry "Kurani Live — modo compatibilidade (nomodeset)" --class linux {
-    linux /live/vmlinuz boot=live components username=kurani nomodeset
+menuentry "Clover Live - compatibility mode (nomodeset)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover nomodeset
     initrd /live/initrd.img
 }
 
-menuentry "Kurani Live — diagnóstico serial (console=ttyS0)" --class linux {
-    linux /live/vmlinuz boot=live components username=kurani console=ttyS0,115200n8 nosplash
+menuentry "Clover Live - serial diagnosis (console=ttyS0)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash
     initrd /live/initrd.img
 }
 
-menuentry "Reiniciar" {
+menuentry "Restart" {
     reboot
 }
 
-menuentry "Desligar" {
+menuentry "Shut down" {
     halt
 }
 EOF
@@ -183,7 +183,7 @@ rm -f "$ISO_PATH"
 grub-mkrescue \
     -o "$ISO_PATH" \
     "$ISO_DIR" \
-    -- -volid "KURANI_NEXT" -compliance "iso_9660_level=3"
+    -- -volid "CLOVER" -compliance "iso_9660_level=3"
 
 # --- Checksums de todos os artefatos ---
 log "Gerando SHA256SUMS..."

@@ -1,0 +1,185 @@
+#!/usr/bin/env bash
+# Clover GNU Linux - clover-doctor
+# ---------------------------------------------------------------------------
+# Local, read-only health check (changes nothing).
+# Checks:
+#   - free disk space
+#   - APT signatures and health (no trusted=yes, keyrings present, apt-get check)
+#   - init system: SysVinit/OpenRC/runit (init freedom), no systemd
+#   - zram / swap
+#   - GPU / DRM
+#   - telemetry, snap and bloat
+#   - backports pin (100) and essential services
+#
+# Usage:
+#   clover-doctor            show in a zenity (GTK 3) window, or text without GUI
+#   clover-doctor --text     plain text; exit 1 if any FAILURE
+# ---------------------------------------------------------------------------
+set -u
+
+TEXT=0
+[ "${1:-}" = "--text" ] && TEXT=1
+
+OUT=""
+FAILS=0
+WARNS=0
+
+add() { OUT="${OUT}$1"$'\n'; }
+ok()   { add "[ OK ]    $*"; }
+warn() { add "[ WARN ]  $*"; WARNS=$((WARNS + 1)); }
+fail() { add "[ FAIL ]  $*"; FAILS=$((FAILS + 1)); }
+
+# --- 1. Init freedom ---
+INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo unknown)"
+case "$INIT_NAME" in
+    init|sysvinit)      ok "Init: SysVinit (PID 1 = $INIT_NAME)" ;;
+    openrc-init|openrc) ok "Init: OpenRC (PID 1 = $INIT_NAME)" ;;
+    runit|runit-init)   ok "Init: runit (PID 1 = $INIT_NAME)" ;;
+    systemd)            fail "PID 1 is systemd! Clover keeps init freedom and never requires systemd." ;;
+    *)                  warn "Unexpected PID 1: $INIT_NAME" ;;
+esac
+if command -v dpkg-query >/dev/null 2>&1; then
+    FREE_INIT=0
+    for pkg in sysvinit-core openrc runit-init; do
+        if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
+            FREE_INIT=1
+            ok "Free init package installed: $pkg"
+        fi
+    done
+    [ "$FREE_INIT" -eq 1 ] || fail "No free init package installed (sysvinit-core, openrc or runit-init)."
+    dpkg-query -W -f='${Status}' systemd 2>/dev/null | grep -q "install ok installed" \
+        && fail "Package systemd installed (must not exist on Clover)." \
+        || ok "Package systemd absent (correct)."
+fi
+
+# --- 2. Disk space ---
+AVAIL_KB="$(df -Pk / 2>/dev/null | awk 'NR==2 {print $4}')"
+if [ -n "$AVAIL_KB" ]; then
+    AVAIL_H="$(df -Ph / 2>/dev/null | awk 'NR==2 {print $4}')"
+    if [ "$AVAIL_KB" -lt 1048576 ]; then
+        fail "Low free space on /: $AVAIL_H (minimum recommended: 1 GiB)."
+    elif [ "$AVAIL_KB" -lt 3145728 ]; then
+        warn "Free space on /: $AVAIL_H (recommended: 3 GiB or more)."
+    else
+        ok "Free space on /: $AVAIL_H."
+    fi
+else
+    warn "Could not read disk space."
+fi
+
+# --- 3. APT: signatures and health ---
+if [ -f /etc/apt/sources.list ] || ls /etc/apt/sources.list.d/*.list >/dev/null 2>&1; then
+    if grep -RhsE 'trusted=yes|AllowInsecure|allow-unauthenticated' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | grep -q .; then
+        fail "APT has an insecure repository (trusted=yes/AllowInsecure)."
+    else
+        ok "APT: no insecure repository."
+    fi
+else
+    fail "No APT source list found."
+fi
+if ls /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg >/dev/null 2>&1; then
+    ok "APT: signature keyrings present."
+else
+    warn "APT: no signature keyring found."
+fi
+if command -v apt-get >/dev/null 2>&1; then
+    if apt-get check -qq >/dev/null 2>&1; then
+        ok "APT: dependencies consistent (apt-get check)."
+    else
+        fail "APT: 'apt-get check' found problems (run: sudo apt --fix-broken install)."
+    fi
+fi
+if [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports; then
+    ok "Backports pinned at 100 (opt-in)."
+else
+    warn "Backports pin (priority 100) not found."
+fi
+
+# --- 4. zram / swap ---
+SWAP_TOTAL="$(free -m 2>/dev/null | awk '/^Swap:/ {print $2}')"
+if swapon --show=NAME --noheadings 2>/dev/null | grep -q '/dev/zram'; then
+    ok "zram active as swap ($(free -h 2>/dev/null | awk '/^Swap:/ {print $2}') total)."
+elif [ -x /etc/init.d/zramswap ]; then
+    warn "zram is not active now (RAM may be enough). Start it: sudo /etc/init.d/zramswap start"
+else
+    warn "Service /etc/init.d/zramswap not found."
+fi
+[ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "No swap active right now."
+
+# --- 5. GPU / DRM ---
+if [ -d /dev/dri ]; then
+    ok "DRM/GPU: /dev/dri present ($(ls /dev/dri 2>/dev/null | tr '\n' ' '))."
+else
+    warn "DRM/GPU: /dev/dri missing (VM without acceleration or video driver not loaded)."
+fi
+if command -v lspci >/dev/null 2>&1; then
+    GPU_LINE="$(lspci 2>/dev/null | grep -iE 'VGA|3D|Display' | head -1)"
+    if [ -n "$GPU_LINE" ]; then
+        ok "GPU: $GPU_LINE"
+        DRV="$(lspci -k 2>/dev/null | awk '/VGA|3D|Display/{f=1} f && /Kernel driver in use/{print $NF; exit}')"
+        [ -n "$DRV" ] && ok "Video driver in use: $DRV" || warn "No video driver in use (firmware/driver may be missing)."
+        case "$GPU_LINE" in
+            *NVIDIA*|*nVidia*)
+                if command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Status}' nvidia-driver 2>/dev/null | grep -q "install ok installed"; then
+                    ok "NVIDIA GPU with nvidia-driver installed."
+                else
+                    warn "NVIDIA GPU found, but nvidia-driver is not installed (use the Clover Control Center)."
+                fi ;;
+        esac
+    fi
+else
+    warn "lspci not found (pciutils)."
+fi
+
+# --- 6. Telemetry / snap / bloat ---
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' snapd 2>/dev/null | grep -q "install ok installed"; then
+        fail "snapd installed (Clover must not have snap)."
+    else
+        ok "snapd absent (correct)."
+    fi
+    BLOAT="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(kmail|akregator|kontact|kde-full|kaddressbook|korganizer|kuserfeedback)' | tr '\n' ' ')"
+    if [ -n "$BLOAT" ]; then
+        warn "Telemetry/PIM packages found: $BLOAT"
+    else
+        ok "No known PIM suite/telemetry installed."
+    fi
+fi
+if [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/baloofilerc; then
+    ok "Baloo (file indexing) off."
+else
+    warn "Baloo may be indexing files (use ~/.config/baloofilerc or the Clover default)."
+fi
+
+# --- 7. Essential services ---
+for svc in network-manager sddm zramswap; do
+    if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1 || [ -f "/etc/init.d/$svc" ]; then
+        if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
+            ok "Service $svc enabled at boot."
+        else
+            warn "Service $svc is not enabled at boot (update-rc.d $svc defaults)."
+        fi
+    else
+        warn "Service $svc not found in /etc/init.d."
+    fi
+done
+
+# --- Output ---
+RESUMO="Clover Doctor - FAILURES: $FAILS | WARNINGS: $WARNS"
+FULL="$RESUMO
+──────────────────────────────────────────────────────────────
+$OUT
+Tip: Control Center logs are in /var/log/clover/central-clover.log
+Init freedom: clover-init status | list | set sysvinit|openrc|runit"
+
+if [ "$TEXT" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v zenity >/dev/null 2>&1; then
+    printf '%s\n' "$FULL"
+else
+    if [ "$FAILS" -gt 0 ]; then
+        zenity --error --title="Clover Doctor" --text="$FULL" --width=640 2>/dev/null || printf '%s\n' "$FULL"
+    else
+        zenity --info --title="Clover Doctor" --text="$FULL" --width=640 2>/dev/null || printf '%s\n' "$FULL"
+    fi
+fi
+
+[ "$FAILS" -eq 0 ]

@@ -1,0 +1,12 @@
+Package: clover-repo
+Version: 1.0.0
+Architecture: all
+Maintainer: Clover GNU Linux <clover@localhost>
+Installed-Size: 1
+Depends: clover-archive-keyring, apt
+Section: admin
+Priority: optional
+Description: Official Clover APT repository (GitHub Pages)
+ Adds /etc/apt/sources.list.d/clover.list pointing to the signed Clover
+ repository on GitHub Pages and pins its origin above the base archives,
+ so local and rebuilt packages are installed as updates.

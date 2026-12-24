@@ -1,0 +1,26 @@
+// Clover GNU Linux - default fastfetch config
+// Logo: ASCII art of clover-logo.txt (Clover green 256/34), no Debian/Devuan logo.
+{
+    "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+    "logo": {
+        "type": "file",
+        "source": "/usr/share/clover/clover-logo.txt",
+        "color": {
+            "1": "38;5;34",
+            "2": "38;5;70"
+        },
+        "padding": {
+            "top": 2,
+            "left": 2,
+            "right": 4
+        }
+    },
+    "display": {
+        "separator": "  ",
+        "color": {
+            "keys": "38;5;34",
+            "title": "38;5;70",
+            "separator": "38;5;34"
+        }
+    }
+}

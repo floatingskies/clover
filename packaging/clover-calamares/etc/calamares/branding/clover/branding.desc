@@ -1,0 +1,40 @@
+---
+componentName: clover
+
+welcomeStyleCalamares: true
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 860px, 560px
+windowPlacement: center
+
+strings:
+    productName:         Clover GNU Linux
+    shortProductName:    Clover
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       Clover GNU Linux 1.0 (Four Leaf)
+    shortVersionedName:  Clover 1.0 (Four Leaf)
+    bootloaderEntryName: Clover GNU Linux
+    productUrl:          https://github.com/floatingskies/clover
+    supportUrl:          https://github.com/floatingskies/clover/issues
+    knownIssuesUrl:      https://github.com/floatingskies/clover/issues
+    releaseNotesUrl:     https://github.com/floatingskies/clover/releases
+    donateUrl:           https://github.com/floatingskies/clover
+
+sidebar: widget
+navigation: widget
+
+images:
+    productLogo:         "clover-logo.png"
+    productIcon:         "clover-logo.png"
+    productWelcome:      "clover-welcome.png"
+
+slideshow: "show.qml"
+
+style:
+    SidebarBackground:         "#eef5ef"
+    SidebarText:               "#16281d"
+    SidebarTextCurrent:        "#ffffff"
+    SidebarBackgroundCurrent:  "#2f7d3a"
+
+slideshowAPI: 2

@@ -1,10 +1,10 @@
-name: Build Kurani APT Repository
+name: Build Clover APT Repository
 
-# Constrói e publica o repositório APT do Kurani (mini-PPA) no GitHub Pages:
+# Constrói e publica o repositório APT do Clover (mini-PPA) no GitHub Pages:
 #   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
-#   2. upstream - recompila pacotes upstream com patches (+kurani1)
-#   3. publish  - indexa tudo, assina com a chave do secret KURANI_GPG_PRIVATE_KEY
-#                 e publica na branch gh-pages (https://floatingskies.github.io/kurani-next/)
+#   2. upstream - recompila pacotes upstream com patches (+clover1)
+#   3. publish  - indexa tudo, assina com a chave do secret CLOVER_GPG_PRIVATE_KEY
+#                 e publica na branch gh-pages (https://floatingskies.github.io/clover/)
 
 on:
   workflow_dispatch:
@@ -26,7 +26,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: kurani-apt-repo
+  group: clover-apt-repo
   cancel-in-progress: false
 
 jobs:
@@ -44,7 +44,7 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   upstream:
-    name: Rebuild upstream packages (+kuraniN)
+    name: Rebuild upstream packages (+cloverN)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -62,8 +62,8 @@ jobs:
           while IFS='|' read -r pkg _patchdir _desc _deps _extra; do
             case "$pkg" in ''|\#*) continue ;; esac
             echo "=== Rebuilding upstream package: $pkg"
-            sudo env KURANI_UPSTREAM_WORK="$RUNNER_TEMP/kurani-upstream" \
-              KURANI_BUILD_DEPS="$_deps" KURANI_EXTRA_SRC_DEPS="$_extra" \
+            sudo env CLOVER_UPSTREAM_WORK="$RUNNER_TEMP/clover-upstream" \
+              CLOVER_BUILD_DEPS="$_deps" CLOVER_EXTRA_SRC_DEPS="$_extra" \
               bash scripts/rebuild-upstream.sh "$pkg" "$GITHUB_WORKSPACE/upstream-pool"
           done < upstream/rebuild.conf
           echo "--- .deb gerados ---"
@@ -96,16 +96,16 @@ jobs:
           name: upstream-debs
           path: upstream-pool
 
-      - name: Importar chave de assinatura (secret KURANI_GPG_PRIVATE_KEY)
+      - name: Importar chave de assinatura (secret CLOVER_GPG_PRIVATE_KEY)
         env:
-          KURANI_GPG_PRIVATE_KEY: ${{ secrets.KURANI_GPG_PRIVATE_KEY }}
+          CLOVER_GPG_PRIVATE_KEY: ${{ secrets.CLOVER_GPG_PRIVATE_KEY }}
         run: |
-          if [ -z "$KURANI_GPG_PRIVATE_KEY" ]; then
-            echo "::error::Secret KURANI_GPG_PRIVATE_KEY ausente. Configure a chave privada do repositório."
+          if [ -z "$CLOVER_GPG_PRIVATE_KEY" ]; then
+            echo "::error::Secret CLOVER_GPG_PRIVATE_KEY ausente. Configure a chave privada do repositório."
             exit 1
           fi
           mkdir -p "$HOME/.gnupg" && chmod 700 "$HOME/.gnupg"
-          printf '%s' "$KURANI_GPG_PRIVATE_KEY" | gpg --batch --import
+          printf '%s' "$CLOVER_GPG_PRIVATE_KEY" | gpg --batch --import
           KEYID="$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr:/{print $10; exit}')"
           [ -n "$KEYID" ] || { echo "::error::Falha ao importar a chave de assinatura."; exit 1; }
           echo "KEYID=$KEYID" >> "$GITHUB_ENV"
@@ -125,6 +125,6 @@ jobs:
           publish_branch: gh-pages
           user_name: "github-actions[bot]"
           user_email: "41898282+github-actions[bot]@users.noreply.github.com"
-          commit_message: "Publica repositório APT do Kurani (${{ github.sha }})"
+          commit_message: "Publica repositório APT do Clover (${{ github.sha }})"
           force_orphan: true
           enable_jekyll: false

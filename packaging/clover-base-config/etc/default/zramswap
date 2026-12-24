@@ -1,0 +1,5 @@
+# Clover (clover) - Configuração do zram (swap comprimida na RAM)
+# 50% da RAM total como swap comprimida com zstd.
+ALGO=zstd
+PERCENT=50
+PRIORITY=100

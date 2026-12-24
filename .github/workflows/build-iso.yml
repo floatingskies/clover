@@ -1,4 +1,4 @@
-name: Build Kurani ISO
+name: Build Clover ISO
 
 on:
   workflow_dispatch:
@@ -70,34 +70,34 @@ jobs:
 
       - name: Construir ISO
         env:
-          KURANI_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
-          KURANI_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
-          KURANI_WORK: ${{ runner.temp }}/kurani-build
-          KURANI_DIST: ${{ github.workspace }}/dist
-          KURANI_MAX_ISO_MB: "2050"
+          CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
+          CLOVER_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
+          CLOVER_WORK: ${{ runner.temp }}/clover-build
+          CLOVER_DIST: ${{ github.workspace }}/dist
+          CLOVER_MAX_ISO_MB: "2050"
         run: |
-          sudo -E env KURANI_WORK="$KURANI_WORK" KURANI_DIST="$KURANI_DIST" \
-            KURANI_SQUASH_COMP="$KURANI_SQUASH_COMP" \
-            KURANI_ZSTD_LEVEL="$KURANI_ZSTD_LEVEL" \
-            KURANI_MAX_ISO_MB="$KURANI_MAX_ISO_MB" \
+          sudo -E env CLOVER_WORK="$CLOVER_WORK" CLOVER_DIST="$CLOVER_DIST" \
+            CLOVER_SQUASH_COMP="$CLOVER_SQUASH_COMP" \
+            CLOVER_ZSTD_LEVEL="$CLOVER_ZSTD_LEVEL" \
+            CLOVER_MAX_ISO_MB="$CLOVER_MAX_ISO_MB" \
             bash scripts/build.sh
 
       - name: Verificar tamanho (<= 2050 MB) e SHA256SUMS
         run: make check-size MAX_ISO_MB=2050
 
       - name: Smoke test estrutural da ISO (BIOS+UEFI, kernel, initrd, squashfs)
-        run: bash scripts/verify-repo.sh --iso dist/kurani-amd64.iso
+        run: bash scripts/verify-repo.sh --iso dist/clover-amd64.iso
 
       - name: Resumo do build
         if: always()
         run: |
           {
-            echo "## Kurani ISO build"
+            echo "## Clover ISO build"
             echo ""
-            if [ -f "dist/kurani-amd64.iso" ]; then
+            if [ -f "dist/clover-amd64.iso" ]; then
               ls -lh dist/
               echo ""
-              echo "SHA256: \`$(awk '/kurani-amd64.iso/ {print $1}' dist/SHA256SUMS)\`"
+              echo "SHA256: \`$(awk '/clover-amd64.iso/ {print $1}' dist/SHA256SUMS)\`"
               echo ""
               echo "Pacotes instalados: \`$(wc -l < dist/packages.manifest)\`"
             else
@@ -110,16 +110,16 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: build-logs
-          path: ${{ runner.temp }}/kurani-build/logs/*.log
+          path: ${{ runner.temp }}/clover-build/logs/*.log
           if-no-files-found: ignore
           retention-days: 14
 
       - name: Publicar ISO e artefatos
         uses: actions/upload-artifact@v4
         with:
-          name: kurani-next-iso
+          name: clover-iso
           path: |
-            dist/kurani-amd64.iso
+            dist/clover-amd64.iso
             dist/SHA256SUMS
             dist/packages.manifest
             dist/backports.policy
@@ -131,14 +131,14 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/kurani-amd64.iso
+            dist/clover-amd64.iso
             dist/SHA256SUMS
             dist/packages.manifest
             dist/backports.policy
           generate_release_notes: true
 
   # -------------------------------------------------------------------------
-  # 3. Smoke test de boot em QEMU (opcional): espera KURANI_BOOT_OK (SysVinit)
+  # 3. Smoke test de boot em QEMU (opcional): espera CLOVER_BOOT_OK (SysVinit)
   # -------------------------------------------------------------------------
   smoke-iso:
     name: Smoke boot em QEMU (KVM)
@@ -157,8 +157,8 @@ jobs:
       - name: Baixar artefato da ISO
         uses: actions/download-artifact@v4
         with:
-          name: kurani-next-iso
+          name: clover-iso
           path: dist
 
       - name: Smoke boot em QEMU (espera marcador SysVinit)
-        run: bash scripts/smoke-iso.sh dist/kurani-amd64.iso 300
+        run: bash scripts/smoke-iso.sh dist/clover-amd64.iso 300

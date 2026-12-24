@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Desktop Sync
+Comment=Creates or removes the installer shortcut for Live or installed systems.
+Exec=/usr/local/bin/clover-desktop-sync
+Icon=clover-logo-symbolic
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

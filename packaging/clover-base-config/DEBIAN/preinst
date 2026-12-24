@@ -1,0 +1,20 @@
+#!/bin/sh
+# Clover - preinst do clover-base-config
+# /etc/os-release, /usr/lib/os-release, /etc/issue, /etc/issue.net, /etc/motd
+# e /etc/lsb-release pertencem ao pacote base-files e trazem a marca do
+# Debian/Devuan. Usamos dpkg-divert (conflito inevitável de branding) antes de
+# descompactar os nossos arquivos, preservando os originais como *.debian.
+set -e
+
+case "$1" in
+    install|upgrade)
+        for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
+            if [ -e "$f" ] || [ -L "$f" ]; then
+                dpkg-divert --package clover-base-config \
+                    --add --divert "$f.debian" --rename "$f" >/dev/null 2>&1 || true
+            fi
+        done
+        ;;
+esac
+
+exit 0

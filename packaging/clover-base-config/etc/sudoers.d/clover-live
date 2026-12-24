@@ -1,0 +1,3 @@
+# Clover live user: passwordless sudo.
+# The installer removes this file from the installed system.
+clover ALL=(ALL:ALL) NOPASSWD: ALL

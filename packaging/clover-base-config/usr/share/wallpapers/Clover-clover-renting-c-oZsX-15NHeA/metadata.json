@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-clover-renting-c-oZsX-15NHeA",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Clover Renting C Ozsx"
+    }
+}

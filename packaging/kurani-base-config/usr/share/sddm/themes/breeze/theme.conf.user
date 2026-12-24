@@ -1,8 +1,0 @@
-# Kurani (kurani-next) - Ajustes do tema Breeze do SDDM
-[General]
-background=/usr/share/backgrounds/kurani/gato-preto-1.jpeg
-logo=/usr/share/pixmaps/kurani-logo.png
-color=#1f6f9e
-showlogo=true
-showClock=true
-fontSize=10

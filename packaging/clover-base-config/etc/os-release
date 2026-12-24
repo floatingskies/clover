@@ -1,0 +1,17 @@
+PRETTY_NAME="Clover GNU Linux 1.0 (Four Leaf)"
+NAME="Clover GNU Linux"
+VERSION_ID="1.0"
+VERSION="1.0 (Four Leaf)"
+VERSION_CODENAME=four-leaf
+ID=clover
+ID_LIKE="devuan debian"
+CLOVER_CODENAME="Four Leaf"
+CLOVER_NEXT_VERSION="1.1 (Shamrock)"
+HOME_URL="https://github.com/floatingskies/clover"
+SUPPORT_URL="https://github.com/floatingskies/clover/issues"
+BUG_REPORT_URL="https://github.com/floatingskies/clover/issues"
+PRIVACY_POLICY_URL="https://github.com/floatingskies/clover/blob/main/README.md"
+DEBIAN_CODENAME=trixie
+DEVUAN_CODENAME=excalibur
+INIT=sysvinit
+INIT_FREEDOM="sysvinit openrc runit"

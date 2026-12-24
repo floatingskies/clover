@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-clover-roberto-huczek-j21ME2oM6oQ",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Clover Roberto Huczek"
+    }
+}

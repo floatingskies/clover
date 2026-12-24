@@ -1,0 +1,11 @@
+Package: clover-rescue
+Version: 1.0.0
+Architecture: all
+Maintainer: Clover GNU Linux <clover@localhost>
+Installed-Size: 1
+Depends: gparted, testdisk, smartmontools, gddrescue, partclone, fsarchiver, memtest86+, timeshift
+Section: metapackages
+Priority: optional
+Description: Ferramentas de recuperacao e manutencao do Clover (metapacote)
+ GParted, TestDisk/PhotoRec, smartmontools, GNU ddrescue, partclone,
+ fsarchiver, memtest86+ e Timeshift, integrados ao clover-rescue.

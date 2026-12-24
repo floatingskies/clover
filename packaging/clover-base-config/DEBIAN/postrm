@@ -1,0 +1,20 @@
+#!/bin/sh
+# Clover - postrm do clover-base-config
+# Remove as divergências de os-release e devolve os arquivos originais do
+# base-files quando o pacote é removido/purgado.
+set -e
+
+case "$1" in
+    remove|purge)
+        for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
+            if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
+                dpkg-divert --package clover-base-config \
+                    --remove --rename "$f" >/dev/null 2>&1 || true
+            fi
+        done
+        update-rc.d -f zramswap remove >/dev/null 2>&1 || true
+        update-rc.d -f clover-bootcheck remove >/dev/null 2>&1 || true
+        ;;
+esac
+
+exit 0

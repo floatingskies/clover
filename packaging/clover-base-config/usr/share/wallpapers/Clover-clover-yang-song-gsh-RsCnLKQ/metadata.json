@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-clover-yang-song-gsh-RsCnLKQ",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Clover Yang Song Gsh"
+    }
+}

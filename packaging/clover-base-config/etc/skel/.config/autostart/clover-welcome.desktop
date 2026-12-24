@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Welcome
+Name[pt_BR]=Boas-vindas do Clover
+Comment=Shows the welcome window on first login.
+Exec=/usr/local/bin/clover-welcome --once
+Icon=clover-logo
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

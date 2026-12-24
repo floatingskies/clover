@@ -1,0 +1,13 @@
+Package: clover-apt-guard
+Version: 1.0.0
+Architecture: all
+Maintainer: Clover GNU Linux <clover@localhost>
+Installed-Size: 1
+Depends: apt, dpkg
+Section: admin
+Priority: optional
+Description: APT guard to prevent systemd/snap installs and base breakage
+ APT pre-install hook that blocks installing systemd/systemd-sysv/snapd and
+ blocks removing/core-destroying the SysVinit base packages (sysvinit-core,
+ elogind, eudev, clover-base-config, clover-magic). Override with
+ CLOVER_ALLOW_BREAK=1 when you really know what you are doing.

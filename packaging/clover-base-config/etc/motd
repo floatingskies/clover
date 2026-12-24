@@ -1,0 +1,22 @@
+
+   ____ _
+  / ___| | _____      __
+ | |   | |/ _ \ \ /\ / /
+ | |___| | (_) \ V  V /
+  \____|_|\___/ \_/ \_/
+
+ Clover GNU Linux 1.0 (Four Leaf)
+ Easy for everyone - free init (SysVinit, OpenRC, runit) + KDE Plasma 6
+ Base: Devuan Excalibur (Debian 13 compatible)
+
+ - Clover Control Center: configure everything (or the desktop icon)
+ - Install to disk:       clover-install  (Calamares)
+ - Diagnosis:             clover-doctor --text
+ - Recovery:              clover-rescue
+ - Services:              clover-services
+ - Init freedom:          clover-init status | list | set openrc|runit|sysvinit
+ - Themes:                clover-look clover|raspberry|pop (+ -dark)
+ - Help:                  clover-help
+ - Signed APT repo:       /etc/apt/sources.list.d/clover.list (pre-installed)
+
+ Update with: clover-update   (or: sudo apt update && sudo apt upgrade)

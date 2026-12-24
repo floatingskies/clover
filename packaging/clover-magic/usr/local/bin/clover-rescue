@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU Linux - clover-rescue (Python 3 + GTK 3)
+=====================================================================
+Recovery and maintenance center: GParted, TestDisk/PhotoRec, smartctl,
+ddrescue/fsarchiver instructions, Timeshift, a diagnosis pack and a terminal.
+Uses the native GTK 3 theme (no custom CSS).
+
+Usage:
+  clover-rescue                 open the window (text mode without display)
+  clover-rescue --text          list the tools
+  clover-rescue --diagnostico   create /tmp/clover-diagnostico-*.tar.gz
+  clover-rescue --dry-run       show commands without running
+  clover-rescue --version
+"""
+import os
+import subprocess
+import sys
+import tarfile
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+APP_NAME = "Clover Rescue"
+APP_VERSION = "1.0.0"
+MAGIC = "/usr/local/bin/clover-magic-cmd"
+DOCTOR = "/usr/local/bin/clover-doctor"
+
+TOOLS = [
+    ("gparted", "Edit partitions and disks (GParted)",
+     "gparted", "Edit partitions and disks (GParted)", "drive-harddisk"),
+    ("testdisk", "Recover partitions and files (TestDisk / PhotoRec)",
+     "konsole -e testdisk", "Recover partitions and files (TestDisk / PhotoRec)", "edit-undo"),
+    ("smart", "Check disk health (smartctl)",
+     "for d in /dev/sd? /dev/nvme?n1; do [ -b \"$d\" ] && echo \"===== $d =====\" && smartctl -H -A \"$d\"; done",
+     "Check disk health (smartctl)", "drive-harddisk"),
+    ("clone", "Clone a disk or partition (ddrescue / fsarchiver)",
+     "konsole -e sh -c \"echo 'Use: ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
+     "Clone a disk or partition", "edit-copy"),
+    ("timeshift", "Backup or restore the system (Timeshift)",
+     "timeshift-gtk", "Backup or restore the system (Timeshift)", "document-save"),
+    ("diagnose", "Create a diagnosis pack in /tmp",
+     "/usr/local/bin/clover-rescue --diagnostico", "Create a diagnosis pack in /tmp", "utilities-system-monitor"),
+    ("terminal", "Open a recovery terminal",
+     "konsole", "Open a recovery terminal", "utilities-terminal"),
+]
+TOOLS_BY_ID = {t[0]: t for t in TOOLS}
+
+
+def action_cmd(tid):
+    return TOOLS_BY_ID[tid][2]
+
+
+def make_diagnostico():
+    ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+    out = f"/tmp/clover-diagnostico-{ts}.tar.gz"
+    tmp = Path(tempfile.mkdtemp(prefix="clover-diag-"))
+    summary = []
+    def add(title, cmd):
+        summary.append(f"== {title} ==")
+        try:
+            res = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=15)
+            summary.append((res.stdout or "") + (res.stderr or ""))
+        except Exception as exc:
+            summary.append(str(exc))
+    add("date/uptime", "date; uptime")
+    add("uname", "uname -a")
+    add("os-release", "cat /etc/os-release 2>/dev/null")
+    add("pid 1", "ps -p 1 -o comm=")
+    add("lsblk", "lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS,MODEL 2>/dev/null")
+    add("df", "df -hT 2>/dev/null")
+    add("free", "free -h 2>/dev/null")
+    add("lspci", "lspci -nnk 2>/dev/null")
+    add("dmesg (tail)", "dmesg 2>/dev/null | tail -100")
+    (tmp / "summary.txt").write_text("\n".join(summary), encoding="utf-8")
+    if os.path.isfile(DOCTOR) and os.access(DOCTOR, os.X_OK):
+        try:
+            res = subprocess.run([DOCTOR, "--text"], capture_output=True, text=True, timeout=30)
+            (tmp / "doctor.txt").write_text(res.stdout + res.stderr, encoding="utf-8")
+        except Exception:
+            pass
+    for dev in list(Path("/dev").glob("sd?")) + list(Path("/dev").glob("nvme?n1")):
+        if not dev.is_char_device() and not dev.is_block_device():
+            continue
+        try:
+            res = subprocess.run(["smartctl", "-H", "-A", str(dev)],
+                                 capture_output=True, text=True, timeout=15)
+            if res.stdout or res.stderr:
+                (tmp / f"smartctl-{dev.name}.txt").write_text(res.stdout + res.stderr, encoding="utf-8")
+        except Exception:
+            pass
+    syslog = Path("/var/log/syslog")
+    if syslog.is_file():
+        try:
+            lines = syslog.read_text(errors="replace").splitlines()[-300:]
+            (tmp / "syslog-tail.txt").write_text("\n".join(lines), encoding="utf-8")
+        except OSError:
+            pass
+    try:
+        with tarfile.open(out, "w:gz") as tf:
+            for f in tmp.iterdir():
+                tf.add(f, arcname=f.name)
+    except OSError:
+        pass
+    for f in tmp.iterdir():
+        try:
+            f.unlink()
+        except OSError:
+            pass
+    try:
+        tmp.rmdir()
+    except OSError:
+        pass
+    print(out)
+    return out
+
+
+def print_text():
+    print(f"{APP_NAME} {APP_VERSION} - recovery and maintenance tools")
+    for tid, label, cmd, _lbl, _ic in TOOLS:
+        print(f"  {tid:<9} - {label}")
+        print(f"            {cmd}")
+    return 0
+
+
+def print_dry_run():
+    for tid, _label, cmd, _lbl, _ic in TOOLS:
+        print(f"{tid:<9} {cmd}")
+    return 0
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception:
+        return None
+
+    def run_magic(title, cmd):
+        if os.path.isfile(MAGIC) and os.access(MAGIC, os.X_OK):
+            subprocess.Popen([MAGIC, title, cmd], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["pkexec", "bash", "-c", cmd], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+
+    def run_direct(cmd):
+        parts = cmd.split()
+        try:
+            subprocess.Popen(parts, start_new_session=True, stdin=subprocess.DEVNULL,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except OSError:
+            pass
+
+    win = Gtk.Window(title=APP_NAME)
+    win.set_default_size(720, 560)
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(APP_NAME)
+    header.set_subtitle("Recovery and maintenance - GParted, TestDisk, smartctl, Timeshift")
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    root.set_border_width(14)
+    win.add(root)
+
+    intro = Gtk.Label(label="Tools to fix, diagnose and back up your system. Each one shows the command before it runs.")
+    intro.set_xalign(0)
+    intro.set_line_wrap(True)
+    intro.get_style_context().add_class("dim-label")
+    root.pack_start(intro, False, False, 0)
+
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+    sc = Gtk.ScrolledWindow()
+    sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    sc.add(listbox)
+    root.pack_start(sc, True, True, 0)
+
+    def on_row(_lb, row):
+        tid = row.tool_id
+        cmd = action_cmd(tid)
+        if tid in ("gparted", "timeshift", "terminal"):
+            if tid == "terminal":
+                run_magic("Clover Rescue: terminal", cmd)
+            else:
+                run_direct(cmd)
+        else:
+            run_magic(f"Clover Rescue: {tid}", cmd)
+
+    for tid, label, cmd, _lbl, icon in TOOLS:
+        row = Gtk.ListBoxRow()
+        row.tool_id = tid
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        box.set_border_width(10)
+        box.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DND), False, False, 0)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        t = Gtk.Label()
+        t.set_markup(f"<b>{label}</b>")
+        t.set_xalign(0)
+        c = Gtk.Label(label=cmd)
+        c.set_xalign(0)
+        c.set_line_wrap(True)
+        c.set_max_width_chars(60)
+        c.get_style_context().add_class("dim-label")
+        col.pack_start(t, False, False, 0)
+        col.pack_start(c, False, False, 0)
+        box.pack_start(col, True, True, 0)
+        box.pack_end(Gtk.Image.new_from_icon_name("go-next-symbolic", Gtk.IconSize.BUTTON), False, False, 0)
+        row.add(box)
+        listbox.add(row)
+
+    listbox.connect("row-activated", on_row)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    mode = args[0] if args else "gui"
+    if mode in ("--version",):
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if mode == "--diagnostico":
+        make_diagnostico()
+        return 0
+    if mode == "--dry-run":
+        return print_dry_run()
+    if mode == "--text":
+        return print_text()
+    if mode in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    if mode not in ("gui", "") and not mode.startswith("--"):
+        print("Usage: clover-rescue [--text|--dry-run|--diagnostico|--help]", file=sys.stderr)
+        return 2
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return print_text()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return print_text()
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,16 +1,24 @@
-# Documentação do Kurani (kurani-next)
+# Clover GNU Linux documentation
 
-Índice da documentação:
+- [Purpose and philosophy](proposito.md)
+- [Features](features.md)
+- [Versions (1.0 Four Leaf → 1.1 Shamrock)](versoes.md)
+- [Architecture and packages](arquitetura.md)
+- [ISO build and tests](build.md)
+- [APT repository and upstream rebuilds](repositorio-apt.md)
+- [CI/CD (GitHub Actions)](ci-cd.md)
+- [Troubleshooting](solucao-de-problemas.md)
 
-| Documento | Conteúdo |
-|-----------|----------|
-| [proposito.md](proposito.md) | Propósito, filosofia, relação com o upstream e o que o Kurani é (e não é) |
-| [features.md](features.md) | Todos os recursos: Central Kurani, doctor, SysVinit, usabilidade, visual, hardware, live/install |
-| [versoes.md](versoes.md) | Plano de versões (2.0 Gato Preto atual, 3.0 Lobo Guará) e checklist da próxima release |
-| [arquitetura.md](arquitetura.md) | Estrutura do repositório, pacotes `.deb` locais, `dpkg-divert`, políticas e anti-quebras |
-| [build.md](build.md) | Requisitos, construção da ISO, variáveis, artefatos, `verify-repo.sh` e smoke em QEMU |
-| [repositorio-apt.md](repositorio-apt.md) | Mini-PPA no GitHub Pages: assinatura, uso, como adicionar rebuilds upstream |
-| [ci-cd.md](ci-cd.md) | Workflows `build-iso.yml` e `build-repo.yml`, jobs e segredos |
-| [solucao-de-problemas.md](solucao-de-problemas.md) | Erros comuns e como resolver |
+Quick commands:
 
-Voltar ao [README principal](../README.md).
+```bash
+central-clover                 # Control Center (Python + GTK 3)
+clover-look clover|raspberry|pop|clover-dark|raspberry-dark|pop-dark
+clover-init status|list|set sysvinit|openrc|runit
+clover-doctor --text
+clover-services
+clover-rescue
+clover-help
+clover-install
+clover-update
+```

@@ -1,0 +1,19 @@
+Package: clover-magic
+Version: 1.0.0
+Architecture: all
+Maintainer: Clover GNU Linux <clover@localhost>
+Installed-Size: 1
+Depends: zenity, konsole, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, apt
+Recommends: polkitd, kdialog
+Section: admin
+Priority: optional
+Description: Clover Control Center and tools (Python + GTK 3, native theme)
+ Tools of the Clover desktop: central-clover (control center with categories,
+ search, action list with install state and exact command preview), clover-
+ magic-cmd (shows and runs the exact command in a terminal), clover-services
+ (service manager for SysVinit, OpenRC and runit), clover-init (init freedom:
+ choose SysVinit, OpenRC or runit), clover-doctor (local health check),
+ clover-rescue (recovery tools panel), clover-look (Raspberry, Clover and Pop
+ themes for KDE, GTK 3 and Konsole), clover-help, clover-welcome and
+ clover-install (Calamares or simple fallback). All graphical tools are
+ Python + GTK 3 and use the native GTK 3 theme (no custom styling).

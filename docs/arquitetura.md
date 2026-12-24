@@ -14,17 +14,17 @@
 │   ├── apt-preferences                 # pinning 100 do backports
 │   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
 ├── packaging/
-│   ├── kurani-base-config/             # branding, sysctl, zram SysVinit, skel, wallpapers, logos
-│   ├── kurani-magic/                   # Central Kurani, doctor, services, help, welcome, install
-│   ├── kurani-archive-keyring/         # chave pública do repositório APT
-│   ├── kurani-repo/                    # fonte APT assinada + pin 600
-│   └── kurani-apt-guard/               # hook APT anti-quebras
+│   ├── clover-base-config/             # branding, sysctl, zram SysVinit, skel, wallpapers, logos
+│   ├── clover-magic/                   # Central Clover, doctor, services, help, welcome, install
+│   ├── clover-archive-keyring/         # chave pública do repositório APT
+│   ├── clover-repo/                    # fonte APT assinada + pin 600
+│   └── clover-apt-guard/               # hook APT anti-quebras
 ├── repo/
-│   ├── kurani-archive-keyring.gpg      # chave pública (privada no secret do GitHub)
-│   └── kurani.list                     # linha APT para usuários
+│   ├── clover-archive-keyring.gpg      # chave pública (privada no secret do GitHub)
+│   └── clover.list                     # linha APT para usuários
 ├── upstream/
 │   ├── rebuild.conf                    # pacote|patches|descrição
-│   └── patches/nano/kurani-usability.patch
+│   └── patches/nano/clover-usability.patch
 ├── scripts/
 │   ├── 01-debootstrap.sh               # baixa debootstrap Devuan, minbase, fontes APT
 │   ├── 02-chroot-setup.sh              # pacotes APT, .deb locais via dpkg, locales, update-rc.d, limpeza
@@ -34,7 +34,7 @@
 │   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
 │   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador SysVinit
 │   ├── build-repo.sh                   # monta e assina o repositório APT
-│   └── rebuild-upstream.sh             # recompila upstream com patches (+kuraniN)
+│   └── rebuild-upstream.sh             # recompila upstream com patches (+cloverN)
 ├── docs/                               # esta documentação
 ├── Makefile
 └── README.md
@@ -44,45 +44,45 @@
 
 Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`, permissões canônicas e `Installed-Size` calculado. São instalados no chroot com `dpkg -i` e publicados no repositório APT.
 
-### `kurani-base-config`
+### `clover-base-config`
 
 - `DEBIAN/control`, `conffiles`, `preinst`, `postinst`, `postrm`.
-- `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package kurani-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
-- `/etc/default/grub.d/99-kurani-branding.cfg`: `GRUB_DISTRIBUTOR="Kurani"` (o `postinst` roda `update-grub`).
-- `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/kurani-bootcheck`: zram e marcador de boot; `postinst` habilita com `update-rc.d`.
-- `/etc/sysctl.d/99-kurani.conf`, `/etc/sudoers.d/kurani-live` (0440), `/etc/live/config.conf.d/10-kurani.conf`, `/etc/sddm.conf.d/10-kurani.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
+- `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package clover-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
+- `/etc/default/grub.d/99-clover-branding.cfg`: `GRUB_DISTRIBUTOR="Clover"` (o `postinst` roda `update-grub`).
+- `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram e marcador de boot; `postinst` habilita com `update-rc.d`.
+- `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/skel/`: `.config/kwinrc`, layout do Plasma, autostart das boas-vindas e ícones da Área de Trabalho.
-- `/usr/share/backgrounds/kurani/` (23 wallpapers + wordmark), `/usr/share/pixmaps/`, `/usr/share/icons/hicolor/{256x256,512x512}/apps/`.
+- `/usr/share/backgrounds/clover/` (`clover-main.jpg` + 20 Unsplash wallpapers + wordmark), `/usr/share/wallpapers/Clover-*`, `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}`, `/usr/share/color-schemes/` and `/usr/share/konsole/` (6 themes each), `/usr/share/pixmaps/`, `/usr/share/icons/` (Clover, CloverDark, hicolor).
 
-### `kurani-magic`
+### `clover-magic`
 
-- `/usr/local/bin/`: `central-kurani` (Python 3 + PyQt6/Qt6), `kurani-magic-cmd`, `kurani-services`, `kurani-doctor`, `kurani-rescue`, `kurani-help`, `kurani-welcome`, `kurani-install`.
+- `/usr/local/bin/`: `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, native theme), `clover-init` (init freedom), `clover-look` (themes), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`.
 - `/usr/share/applications/*.desktop`.
-- Depende de `kdialog`, `konsole`, `bash`, `python3`, `python3-pyqt6`, `coreutils`, `apt`; recomenda `polkitd`. `python3-pyqt6` também está em `config/packages.list`.
+- Depends: `zenity`, `konsole`, `bash`, `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `coreutils`, `apt`; recommends `polkitd`, `kdialog` (KDE apps).
 
-### `kurani-calamares`
+### `clover-calamares`
 
 - Depende de `calamares`, `bash`, `rsync`; conflita/substitui `calamares-settings-debian`.
-- `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@kurani-postinstall`) + branding em `/etc/calamares/branding/kurani/`.
-- `/usr/lib/kurani/calamares-postinstall.sh`: limpeza pós-instalação para SysVinit (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d`, regenera o GRUB).
+- `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`) + branding em `/etc/calamares/branding/clover/`.
+- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação para SysVinit (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d`, regenera o GRUB).
 
 ### Metapacotes
 
-- `kurani-desktop`, `kurani-devel`, `kurani-design`, `kurani-rescue`: só declaram `Depends`; publicados no repositório APT.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-rescue`: só declaram `Depends`; publicados no repositório APT.
 
-### `kurani-archive-keyring`
+### `clover-archive-keyring`
 
-- Instala `/usr/share/keyrings/kurani-archive-keyring.gpg` (chave pública do repositório).
+- Instala `/usr/share/keyrings/clover-archive-keyring.gpg` (chave pública do repositório).
 
-### `kurani-repo`
+### `clover-repo`
 
-- `/etc/apt/sources.list.d/kurani.list` com `signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg`.
-- `/etc/apt/preferences.d/99-kurani-repo`: `Pin: origin floatingskies.github.io`, `Pin-Priority: 600`.
+- `/etc/apt/sources.list.d/clover.list` com `signed-by=/usr/share/keyrings/clover-archive-keyring.gpg`.
+- `/etc/apt/preferences.d/99-clover-repo`: `Pin: origin floatingskies.github.io`, `Pin-Priority: 600`.
 
-### `kurani-apt-guard`
+### `clover-apt-guard`
 
-- `/etc/apt/apt.conf.d/99kurani-guard` (`DPkg::Pre-Install-Pkgs`).
-- `/usr/lib/kurani/apt-guard`: bloqueia instalar/atualizar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd`, `kde-full`; bloqueia remover/purgar `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `kurani-base-config`, `kurani-magic`, `kurani-archive-keyring`. Override consciente: `KURANI_ALLOW_BREAK=1`.
+- `/etc/apt/apt.conf.d/99clover-guard` (`DPkg::Pre-Install-Pkgs`).
+- `/usr/lib/clover/apt-guard`: bloqueia instalar/atualizar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd`, `kde-full`; bloqueia remover/purgar `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `clover-base-config`, `clover-magic`, `clover-archive-keyring`. Override consciente: `CLOVER_ALLOW_BREAK=1`.
 
 ## Por que não há `overlay/` copiado por cima
 
@@ -114,16 +114,17 @@ Antes do `mksquashfs` (etapas 02 e 03):
 
 | Artefato | Onde | Conteúdo |
 |----------|------|----------|
-| `kurani-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI |
+| `clover-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI |
 | `SHA256SUMS` | `dist/` | ISO + `packages.manifest` + `backports.policy` |
 | `packages.manifest` | `dist/` e `/.disk/` na ISO | pacotes instalados, versões, arquitetura |
 | `backports.policy` | `dist/` e `/.disk/` na ISO | fontes, pinning 100 e regras |
-| repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `kurani.list`, `index.html` |
+| repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
 
 ## Identidade visual
 
-- Marca principal ("K"): ícone `kurani-logo` (pixmaps + hicolor 256/512) e `distributor-logo.png`.
-- Tux + Kurani: ícone `kurani-tux` (instalador e boas-vindas).
-- Assinatura "Kurani": `kurani-wordmark.png`.
-- Wallpaper padrão: `/usr/share/backgrounds/kurani/gato-preto-1.jpeg`.
-- 19 wallpapers extras do Unsplash (1920x1080) com crédito no nome do arquivo.
+- Marca principal ("K"): ícone `clover-logo` (pixmaps + hicolor 256/512) e `distributor-logo.png`.
+- Tux + Clover: ícone `clover-tux` (instalador e boas-vindas).
+- Assinatura "Clover": `clover-wordmark.png`.
+- Default wallpaper: `/usr/share/backgrounds/clover/clover-main.jpg`.
+- 20 extra Unsplash wallpapers (1920x1080) with the credit in the file name.
+- Logos: `clover-logo.png` (from the project artwork) and the dynamic symbolic SVG `clover-symbolic.svg` → `clover-logo.svg` / `-symbolic` / `distributor-logo*`.

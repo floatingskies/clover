@@ -1,0 +1,21 @@
+--- a/debian/nanorc
++++ b/debian/nanorc
+@@ -53,6 +53,17 @@
+ ## Interpret digits given on the command line after a colon after a filename
+ ## as the line number to go to in that file.
+ set colonparsing
++
+## Clover (clover): padrões amigáveis para iniciantes
++## (números de linha, mouse, autoindentação, softwrap e barra de status)
++set linenumbers
++set autoindent
++set mouse
++set softwrap
++set smarthome
++set constantshow
++set indicator
++set tabsize 4
++set afterends
+ 
+ ## Constantly report the cursor position, in the status bar or minibar.
+ # set constantshow

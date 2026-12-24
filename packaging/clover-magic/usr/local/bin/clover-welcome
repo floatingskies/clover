@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU Linux - clover-welcome (Python 3 + GTK 3)
+=====================================================================
+First-login welcome window. It uses the native GTK 3 theme (no custom CSS),
+so it follows the Raspberry, Clover or Pop theme chosen by the user.
+On the Live ISO it offers "Install Clover"; on an installed system that
+option disappears. Everything can be closed, nothing blocks your work.
+
+Usage:
+  clover-welcome            open the window (text mode without display)
+  clover-welcome --once     only the first time (~/.config/clover-welcome.done)
+  clover-welcome --text     list actions in text
+  clover-welcome --dry-run  list actions without opening anything
+  clover-welcome --version
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Welcome to Clover GNU Linux"
+APP_VERSION = "1.0.0"
+RELEASE = "1.0 (Four Leaf)"
+
+CENTRAL = "/usr/local/bin/central-clover"
+HELP = "/usr/local/bin/clover-help"
+RESCUE = "/usr/local/bin/clover-rescue"
+INSTALL = "/usr/local/bin/clover-install"
+DOCTOR = "/usr/local/bin/clover-doctor"
+INIT = "/usr/local/bin/clover-init"
+
+
+def is_live():
+    if os.environ.get("CLOVER_FORCE_LIVE") == "1":
+        return True
+    try:
+        if "boot=live" in Path("/proc/cmdline").read_text(errors="ignore"):
+            return True
+    except OSError:
+        pass
+    if Path("/run/live").exists():
+        return True
+    if Path("/etc/clover/installed").exists():
+        return False
+    return False
+
+
+def base_actions():
+    acts = [
+        {
+            "id": "central",
+            "title": "Open Clover Control Center",
+            "desc": "Drivers, firmware, apps, themes (Raspberry, Clover, Pop), settings and maintenance in one place.",
+            "exec": [CENTRAL],
+            "icon": "system-software-install",
+            "primary": True,
+        },
+        {
+            "id": "help",
+            "title": "Clover Help",
+            "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.",
+            "exec": [HELP],
+            "icon": "help-contents",
+        },
+        {
+            "id": "rescue",
+            "title": "Recovery and diagnosis",
+            "desc": "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.",
+            "exec": [RESCUE],
+            "icon": "drive-harddisk",
+        },
+        {
+            "id": "doctor",
+            "title": "Quick diagnosis",
+            "desc": "Checks the boot system (init), APT, backports, GPU, memory and services.",
+            "exec": [DOCTOR],
+            "icon": "utilities-system-monitor",
+        },
+    ]
+    if is_live():
+        acts.insert(1, {
+            "id": "install",
+            "title": "Install Clover on the disk",
+            "desc": "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.",
+            "exec": [INSTALL],
+            "icon": "clover-logo",
+            "primary": True,
+        })
+    return acts
+
+
+def spawn(args):
+    if not args:
+        return False, "No program given."
+    exe = args[0]
+    if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
+        return False, f"Program not found: {exe}"
+    try:
+        subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+            cwd=os.path.expanduser("~"),
+            env=os.environ.copy(),
+        )
+        return True, ""
+    except OSError as exc:
+        return False, str(exc)
+
+
+def text_mode():
+    print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+    if is_live():
+        print("Mode: Live (ISO) - the installer is available.")
+    else:
+        print("Mode: installed system - the install option is hidden.")
+    print()
+    for a in base_actions():
+        print(f"  {a['id']:<8} {a['title']}: {a['desc']}")
+    return 0
+
+
+def dry_run():
+    print(f"release={RELEASE} mode={'live' if is_live() else 'installed'}")
+    for a in base_actions():
+        print(f"{a['id']} | {a['title']} | {' '.join(a['exec'])}")
+    return 0
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk, GdkPixbuf
+    except Exception:
+        return None
+
+    image_icon = "clover-tux"
+    win = Gtk.Window(title=APP_NAME)
+    win.set_default_size(760, 520)
+    win.set_border_width(18)
+    for p in ("/usr/share/pixmaps/clover-logo.png",
+              "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
+        if os.path.isfile(p):
+            try:
+                win.set_icon_from_file(p)
+            except Exception:
+                pass
+            break
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+    win.add(root)
+
+    head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+    for p in ("/usr/share/pixmaps/clover-logo.png",
+              "/usr/share/icons/hicolor/128x128/apps/clover-logo.png"):
+        if os.path.isfile(p):
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 64, 64, True)
+                head.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
+                break
+            except Exception:
+                pass
+    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+    kicker = Gtk.Label(label="CLOVER GNU LINUX")
+    kicker.set_xalign(0)
+    kicker.get_style_context().add_class("dim-label")
+    title = Gtk.Label()
+    title.set_markup(f"<big><b>Welcome to Clover {RELEASE}</b></big>")
+    title.set_xalign(0)
+    if is_live():
+        sub_txt = ("Live system: test everything from the USB stick and install to the disk when you "
+                   "want. Free init (SysVinit, OpenRC, runit), easy for everyone.")
+    else:
+        sub_txt = ("Installed and ready to use. Free init (SysVinit, OpenRC, runit), easy for everyone.")
+    sub = Gtk.Label(label=sub_txt)
+    sub.set_xalign(0)
+    sub.set_line_wrap(True)
+    sub.get_style_context().add_class("dim-label")
+    col.pack_start(kicker, False, False, 0)
+    col.pack_start(title, False, False, 0)
+    col.pack_start(sub, False, False, 0)
+    head.pack_start(col, True, True, 0)
+    root.pack_start(head, False, False, 0)
+
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+
+    def show_error(msg):
+        box = Gtk.MessageDialog(transient_for=win, modal=True,
+                                message_type=Gtk.MessageType.WARNING,
+                                buttons=Gtk.ButtonsType.CLOSE,
+                                text="Welcome to Clover")
+        box.format_secondary_text(msg)
+        box.run()
+        box.destroy()
+
+    def on_click(action):
+        ok, err = spawn(action["exec"])
+        if not ok:
+            show_error(f"Could not open {action['title']}: {err}")
+            return
+        win.close()
+
+    for a in base_actions():
+        row = Gtk.ListBoxRow()
+        row.set_activatable(True)
+        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        box.set_border_width(10)
+        row.add(box)
+        ic = Gtk.Image.new_from_icon_name(a["icon"], Gtk.IconSize.DND)
+        box.pack_start(ic, False, False, 0)
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        t = Gtk.Label()
+        t.set_markup(f"<b>{a['title']}</b>")
+        t.set_xalign(0)
+        d = Gtk.Label(label=a["desc"])
+        d.set_xalign(0)
+        d.set_line_wrap(True)
+        d.set_max_width_chars(64)
+        d.get_style_context().add_class("dim-label")
+        c.pack_start(t, False, False, 0)
+        c.pack_start(d, False, False, 0)
+        box.pack_start(c, True, True, 0)
+        if a.get("primary"):
+            arrow = Gtk.Image.new_from_icon_name("go-next-symbolic", Gtk.IconSize.BUTTON)
+            box.pack_end(arrow, False, False, 0)
+        row.action = a
+        listbox.add(row)
+
+    def on_row(_lb, row):
+        on_click(row.action)
+
+    listbox.connect("row-activated", on_row)
+    sc = Gtk.ScrolledWindow()
+    sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    sc.add(listbox)
+    root.pack_start(sc, True, True, 0)
+
+    foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    f = Gtk.Label(label=f"Clover GNU Linux {RELEASE} - KDE Plasma 6 - native GTK 3 theme - free init")
+    f.set_xalign(0)
+    f.set_line_wrap(True)
+    f.get_style_context().add_class("dim-label")
+    foot.pack_start(f, True, True, 0)
+    close_btn = Gtk.Button(label="Close")
+    close_btn.connect("clicked", lambda *_: win.close())
+    foot.pack_end(close_btn, False, False, 0)
+    root.pack_start(foot, False, False, 0)
+
+    win.show_all()
+    win.connect("destroy", Gtk.main_quit)
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    once = "--once" in args
+    marker = Path(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config"))) / "clover-welcome.done"
+    if once and marker.exists():
+        return 0
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+        return 0
+    if "--dry-run" in args:
+        return dry_run()
+    if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        rc = text_mode()
+    else:
+        try:
+            rc = run_gui()
+        except Exception:
+            rc = None
+        if rc is None:
+            rc = text_mode()
+    if once:
+        try:
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
+        except OSError:
+            pass
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

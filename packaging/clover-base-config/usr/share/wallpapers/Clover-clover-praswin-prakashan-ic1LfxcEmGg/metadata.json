@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-clover-praswin-prakashan-ic1LfxcEmGg",
+        "License": "CC-BY-SA-4.0",
+        "Name": "Clover Praswin Prakashan"
+    }
+}

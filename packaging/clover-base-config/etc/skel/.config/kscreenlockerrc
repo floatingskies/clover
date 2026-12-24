@@ -1,0 +1,9 @@
+# Clover (clover) - Tela de bloqueio com a identidade do Clover
+[Daemon]
+Autolock=true
+LockOnResume=true
+Timeout=10
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/backgrounds/clover/clover-main.jpg
+PreviewImage=file:///usr/share/backgrounds/clover/clover-main.jpg

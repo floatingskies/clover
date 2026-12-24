@@ -1,43 +1,22 @@
-# Propósito e filosofia
+# Purpose and philosophy
 
-## O que é o Kurani
+Clover GNU Linux is a **universal, friendly Linux distribution** for every person: easy to try, easy to install and easy to configure, with its own identity and the freedom to choose how the system boots.
 
-O **Kurani** (`kurani-next`) é uma distribuição Linux **brasileira**, **tradicional** e **leve**, herdeira espiritual do Kurumin. Ela é construída sobre o **Devuan Excalibur 6**, que é o **Debian 13 Trixie** reconstruído **sem systemd** e com **SysVinit** (mais `eudev`, `elogind` e `polkitd`).
+It is built on **Devuan Excalibur 6** (Debian 13 Trixie rebuilt without systemd) and **walks with upstream**: the base stays Debian/Devuan (security updates, kernels, KDE Plasma 6, Firefox ESR, PipeWire), while Clover adds an **own signed APT repository** with identity packages, usability tools and **binary rebuilds of upstream packages with patches** (`+cloverN`).
 
-A ideia é ser "um Fedora do Debian/Devuan" no sentido de **caminhar junto com o upstream**: a base continua sendo Debian/Devuan (atualizações de segurança, kernel, KDE Plasma 6.3, Firefox ESR, PipeWire), e o Kurani adiciona por cima um **repositório próprio assinado** com:
+## Principles
 
-- seus pacotes de identidade, usabilidade e proteção;
-- **rebuilds binários de pacotes upstream** com patches de melhoria (`+kurani1`).
+1. **Init freedom:** SysVinit by default, OpenRC and runit one command away (`clover-init`). No lock-in: the GRUB entry without an init parameter always boots SysVinit. systemd is never required.
+2. **Work with upstream, without breaking:** no mixing `testing`/`sid`, no `curl | sh`, no unsigned repositories. Official sources + signed Clover repository.
+3. **Nothing destructive outside APT:** customizations are local `.deb` packages tracked by dpkg. The only unavoidable conflict (`/etc/os-release`) uses `dpkg-divert`.
+4. **Easy for everyone:** configure everything from the Control Center, in plain language, with big targets and live theme switching (Raspberry, Clover, Pop; light and dark). Tools are Python + GTK 3 with the native GTK theme, and always show the exact command before running it.
+5. **Hardware support:** firmware and drivers (NVIDIA, Broadcom, Mesa/Vulkan, printers, Bluetooth, scanners, laptop battery) installed on demand from the Control Center.
+6. **Light and private:** KDE Plasma without the PIM suite, no snap, no telemetry, no pre-installed Flatpak. zram with 50% of RAM and zstd; Baloo off.
+7. **Universal:** neutral defaults (English, US keyboard, UTC), locale choice in the installer and in Settings, no region-specific lock-in.
 
-## Por que Devuan Excalibur
+## What Clover is not
 
-O Debian 13 Trixie oficial depende do systemd. Para uma distro genuinamente **sem systemd e com SysVinit** — a mesma linha do Devuan e do MX Linux — a base correta é o Devuan Excalibur: mesmo Trixie, mesmos pacotes, sem `systemd`, `systemd-sysv` ou `libpam-systemd`.
-
-O backports usado é o `excalibur-backports`, o equivalente Devuan do `trixie-backports`.
-
-## Princípios
-
-1. **Trabalhar com o upstream, sem quebrar:** nada de misturar `testing`/`sid`, nada de `curl | sh`, nada de repositório sem assinatura. Fontes oficiais + repositório Kurani assinado.
-2. **Nada de mutação destrutiva fora do APT:** customizações vivem em pacotes `.deb` locais registrados no dpkg. O único conflito inevitável (`/etc/os-release`) usa `dpkg-divert`.
-3. **Tradicional e compreensível:** SysVinit, `/etc/init.d`, `update-rc.d`, comandos visíveis. A Central Kurani mostra o comando real antes de executar — o usuário aprende Debian/Devuan por baixo dos panos.
-4. **Leve e privado:** KDE Plasma enxuto, sem PIM suite (`kmail`, `akregator`, `kontact`), sem `snapd`, sem telemetria, sem flatpaks pré-instalados. Flatpak/Flathub apenas como suporte sob demanda.
-5. **Cuidado com hardware modesto:** zram com 50% da RAM e zstd, `vm.swappiness=100`, KWin sem blur/animações pesadas, Baloo desligado.
-6. **Brasileiro e acolhedor:** padrões em português, ajuda rápida em PT-BR, boas-vindas no primeiro login, wallpapers e identidade próprios.
-
-## O que o Kurani é
-
-- Uma ISO **Live/Install** híbrida (BIOS + UEFI), com usuário live `kurani` e instalador guiado.
-- Um **repositório APT** (`mini-PPA`) no GitHub Pages, com chave de assinatura própria.
-- Um conjunto de **pacotes de melhoria e proteção** (`kurani-base-config`, `kurani-magic`, `kurani-repo`, `kurani-archive-keyring`, `kurani-apt-guard`).
-- Uma **automação de rebuild upstream** com patches versionados e changelog `+kuraniN`.
-
-## O que o Kurani não é
-
-- Não é um fork do Debian: os pacotes continuam vindo do Devuan/Debian.
-- Não é rolling release: acompanha o Excalibur estável e seus backports (pin 100, opt-in).
-- Não tem systemd, snap ou loja de aplicativos pesada.
-- Não guarda chave privada no repositório: a chave de assinatura vive em um secret do GitHub Actions.
-
-## Público
-
-Pessoas que querem um Linux de desktop fácil, bonito e leve, em português, que funcione em máquinas modestas, sem systemd e sem telemetria — e que também gostam de aprender como o sistema funciona.
+- Not a Debian fork: packages still come from Devuan/Debian.
+- Not a rolling release: it follows Excalibur stable and its backports (pin 100, opt-in).
+- It does not force an init system, snap or a heavy app store.
+- The private signing key never lives in the repository (GitHub Actions secret).

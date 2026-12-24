@@ -1,0 +1,1247 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU Linux - Clover Control Center (Python 3 + GTK 3)
+=====================================================================
+A friendly control center. It uses the native GTK 3 theme for all styling
+(no custom CSS): the user picks Raspberry, Clover or Pop (light or dark) in
+Appearance and every GTK app, including this one, follows it.
+
+Features:
+  - categories: Home, Hardware, Software, Appearance, System, Network,
+    Settings and Tools
+  - instant search (Ctrl+F, Esc clears), installed/not-installed state
+  - every action shows the exact command before it runs
+  - settings that configure the whole desktop open with one click
+  - init freedom: choose SysVinit, OpenRC or runit (clover-init)
+
+Command line modes (no GTK or display needed):
+  central-clover                 open the window (GTK 3)
+  central-clover --dry-run       list all actions and commands
+  central-clover --dry-run ID    show the exact command of one action
+  central-clover --text          short summary (CI/terminal)
+  central-clover --version       show version
+"""
+
+import os
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Clover Control Center"
+APP_VERSION = "1.0.0"
+MAGIC = "/usr/local/bin/clover-magic-cmd"
+DOCTOR = "/usr/local/bin/clover-doctor"
+SERVICES = "/usr/local/bin/clover-services"
+RESCUE = "/usr/local/bin/clover-rescue"
+HELP = "/usr/local/bin/clover-help"
+INSTALL = "/usr/local/bin/clover-install"
+WELCOME = "/usr/local/bin/clover-welcome"
+INIT = "/usr/local/bin/clover-init"
+LOG_DIR = "/var/log/clover"
+LOG_FILE = os.path.join(LOG_DIR, "central-clover.log")
+LOGO_CANDIDATES = [
+    "/usr/share/pixmaps/clover-logo.png",
+    "/usr/share/icons/hicolor/256x256/apps/clover-logo.png",
+    "/usr/share/icons/hicolor/512x512/apps/clover-logo.png",
+]
+INSTALLED_MARKER = "/etc/clover/installed"
+
+
+def is_live_system():
+    """True on the Live ISO; False on an installed system."""
+    if os.environ.get("CLOVER_FORCE_LIVE") == "1":
+        return True
+    try:
+        if "boot=live" in Path("/proc/cmdline").read_text(errors="ignore"):
+            return True
+    except OSError:
+        pass
+    if Path("/run/live").exists():
+        return True
+    if Path(INSTALLED_MARKER).exists():
+        return False
+    return False
+
+
+def is_installed_system():
+    return not is_live_system()
+
+
+def spawn_detached(args):
+    """Start a program detached from this window."""
+    if not args:
+        return False, "No program given."
+    exe = args[0]
+    if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
+        return False, f"Program not found: {exe}"
+    try:
+        subprocess.Popen(
+            args,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            close_fds=True,
+            cwd=os.path.expanduser("~"),
+        )
+        return True, ""
+    except OSError as exc:
+        return False, str(exc)
+
+
+# ---------------------------------------------------------------------------
+# Action catalog
+# ---------------------------------------------------------------------------
+CATEGORIES = [
+    ("home", "Home", "Recommended actions and quick tools"),
+    ("hardware", "Hardware", "Drivers, firmware, kernels, memory and devices"),
+    ("software", "Software", "Office, games, development, design and codecs"),
+    ("appearance", "Appearance", "Raspberry, Clover and Pop themes (light and dark)"),
+    ("system", "System", "Updates, boot, repair, cleanup and backups"),
+    ("network", "Network", "Wi-Fi, Bluetooth, printers and Flatpak"),
+    ("settings", "Settings", "Configure everything: display, sound, keyboard, users, language and more"),
+    ("tools", "Tools", "Diagnostics, services, init, recovery, help and installer"),
+]
+
+ACTIONS = [
+    # ------------------------------ Home / system ------------------------------
+    {
+        "id": "update",
+        "title": "Update the system",
+        "desc": "apt update + upgrade + autoremove + clean. Keeps Clover up to date.",
+        "cat": "system",
+        "icon": "system-software-update",
+        "badge": "Maintenance",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean",
+    },
+    {
+        "id": "init",
+        "title": "Boot system (init freedom)",
+        "desc": "Opens clover-init: choose SysVinit, OpenRC or runit for the next boot. Systemd is never forced.",
+        "cat": "hardware",
+        "icon": "preferences-system",
+        "badge": "Init",
+        "pkgs": [],
+        "tool": INIT,
+    },
+    {
+        "id": "doctor",
+        "title": "System diagnosis",
+        "desc": "Read-only health check: init, APT, backports, GPU, memory, services and firmware.",
+        "cat": "tools",
+        "icon": "utilities-system-monitor",
+        "badge": "Read only",
+        "pkgs": [],
+        "tool": DOCTOR,
+    },
+    {
+        "id": "office",
+        "title": "LibreOffice Fresh",
+        "desc": "Installs LibreOffice Fresh from backports: Writer, Calc, Impress, Draw, GTK3 and Portuguese.",
+        "cat": "software",
+        "icon": "libreoffice-writer",
+        "badge": "Office",
+        "pkgs": ["libreoffice-writer"],
+        "cmd": "dpkg -s libreoffice-writer >/dev/null 2>&1 && echo \"LibreOffice is already installed.\" || { apt-get update && (apt-get install -y --no-install-recommends -t excalibur-backports libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br || apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br); }",
+    },
+    {
+        "id": "kernel",
+        "title": "Current kernel (backports)",
+        "desc": "Installs the newest kernel from excalibur-backports with headers. The LTS kernel stays in GRUB.",
+        "cat": "hardware",
+        "icon": "applications-system",
+        "badge": "Backports",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r",
+    },
+    {
+        "id": "zram",
+        "title": "zram (more swap)",
+        "desc": "Uses zram with zstd, 50% of RAM and priority 100 through the Clover SysVinit service.",
+        "cat": "hardware",
+        "icon": "drive-harddisk",
+        "badge": "Low RAM",
+        "pkgs": [],
+        "cmd": "printf \"ALGO=zstd\\nPERCENT=50\\nPRIORITY=100\\n\" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h",
+    },
+    {
+        "id": "rescue",
+        "title": "Recovery tools",
+        "desc": "Opens clover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift and diagnosis.",
+        "cat": "tools",
+        "icon": "drive-harddisk",
+        "badge": "Rescue",
+        "pkgs": [],
+        "tool": RESCUE,
+    },
+    # ------------------------------ Hardware ------------------------------
+    {
+        "id": "nvidia",
+        "title": "NVIDIA drivers",
+        "desc": "Proprietary NVIDIA driver from backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd and firmware-nvidia-gsp.",
+        "cat": "hardware",
+        "icon": "video-display",
+        "badge": "Backports",
+        "pkgs": ["nvidia-driver"],
+        "cmd": "apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree || apt-get install -y nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree) && echo \"NVIDIA drivers installed. Log out and back in to use the proprietary driver.\"",
+    },
+    {
+        "id": "graphics",
+        "title": "Graphics stack (Mesa / Vulkan)",
+        "desc": "Mesa, Vulkan drivers, VA-API video acceleration and Mesa tools for Intel, AMD and NVIDIA GPUs.",
+        "cat": "hardware",
+        "icon": "video-display",
+        "badge": "Graphics",
+        "pkgs": ["mesa-vulkan-drivers"],
+        "cmd": "apt-get update && apt-get install -y --no-install-recommends libgl1-mesa-dri libglx-mesa0 mesa-vulkan-drivers mesa-utils vulkan-tools mesa-va-drivers mesa-vdpau-drivers",
+    },
+    {
+        "id": "firmware",
+        "title": "Extra firmware",
+        "desc": "Wi-Fi, video and Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek and atheros.",
+        "cat": "hardware",
+        "icon": "network-wireless",
+        "badge": "Hardware",
+        "pkgs": ["firmware-iwlwifi"],
+        "cmd": "apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211",
+    },
+    {
+        "id": "broadcom",
+        "title": "Broadcom Wi-Fi (firmware / wl)",
+        "desc": "Broadcom Wi-Fi support: firmware-brcm80211 (brcmfmac) and broadcom-sta-dkms (wl, via dkms), with firmware-b43-installer as fallback.",
+        "cat": "hardware",
+        "icon": "network-wireless",
+        "badge": "Hardware",
+        "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms"],
+        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 && (apt-get install -y -t excalibur-backports broadcom-sta-dkms || apt-get install -y broadcom-sta-dkms || apt-get install -y firmware-b43-installer) && update-initramfs -u",
+    },
+    {
+        "id": "lts",
+        "title": "LTS kernel (base 6.12)",
+        "desc": "Keeps the LTS kernel from the base Excalibur archive. Pick it in GRUB when you need it.",
+        "cat": "hardware",
+        "icon": "applications-system",
+        "badge": "LTS",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64 && update-grub && echo \"LTS kernel (base 6.12) installed. Pick it in GRUB if needed.\"",
+    },
+    {
+        "id": "trim",
+        "title": "TRIM on SSDs",
+        "desc": "Runs fstrim on all mounted file systems that support discard (SSDs).",
+        "cat": "hardware",
+        "icon": "drive-harddisk-system",
+        "badge": "SSD",
+        "pkgs": ["util-linux"],
+        "cmd": "fstrim -av || echo \"No mounted file system with TRIM support.\"",
+    },
+    {
+        "id": "battery",
+        "title": "Laptop battery life (TLP)",
+        "desc": "Installs and starts TLP for better battery life on laptops (Intel, AMD and others).",
+        "cat": "hardware",
+        "icon": "battery-good",
+        "badge": "Laptop",
+        "pkgs": ["tlp"],
+        "cmd": "apt-get update && apt-get install -y tlp tlp-rdw && update-rc.d tlp defaults && /etc/init.d/tlp restart && tlp-stat -s",
+    },
+    {
+        "id": "webcam",
+        "title": "Webcam and microphone test",
+        "desc": "Installs Cheese (webcam) and pipewire tools so you can test camera and microphone.",
+        "cat": "hardware",
+        "icon": "camera-web",
+        "badge": "Camera",
+        "pkgs": ["cheese"],
+        "cmd": "apt-get update && apt-get install -y --no-install-recommends cheese pulseaudio-utils",
+    },
+    # ------------------------------ Software ------------------------------
+    {
+        "id": "codecs",
+        "title": "Multimedia codecs",
+        "desc": "Video, audio and streaming: ffmpeg, VLC and GStreamer plugins (bad/ugly/libav/alsa).",
+        "cat": "software",
+        "icon": "multimedia-video-player",
+        "badge": "Multimedia",
+        "pkgs": ["vlc"],
+        "cmd": "apt-get update && apt-get install -y --no-install-recommends ffmpeg vlc gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa",
+    },
+    {
+        "id": "jogos",
+        "title": "Steam and Lutris (Flatpak)",
+        "desc": "Installs Flatpak/Flathub and the Steam and Lutris apps. Use with clover-gaming for best performance.",
+        "cat": "software",
+        "icon": "applications-games",
+        "badge": "Games",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris",
+    },
+    {
+        "id": "extras",
+        "title": "Clover Extras (clover-extras)",
+        "desc": "Metapackage for what stays out of the standard ISO (~1 GB): LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio and developer tools.",
+        "cat": "software",
+        "icon": "system-software-install",
+        "badge": "Metapackage",
+        "pkgs": ["clover-extras"],
+        "cmd": "apt-get update && apt-get install -y clover-extras",
+    },
+    {
+        "id": "gaming",
+        "title": "Gaming setup (clover-gaming)",
+        "desc": "GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine and a high vm.max_map_count for Steam/Proton/Lutris.",
+        "cat": "software",
+        "icon": "applications-games",
+        "badge": "Games",
+        "pkgs": ["clover-gaming"],
+        "cmd": "apt-get update && apt-get install -y clover-gaming && sysctl --system >/dev/null && echo \"clover-gaming installed: use gamemoderun %command% and MANGOHUD=1 in your games.\"",
+    },
+    {
+        "id": "dev",
+        "title": "Development (clover-devel)",
+        "desc": "git, build-essential, cmake, gdb, Python 3 with pip/venv, jq, tree, shellcheck and vim-tiny.",
+        "cat": "software",
+        "icon": "accessories-text-editor",
+        "badge": "Metapackage",
+        "pkgs": ["clover-devel"],
+        "cmd": "apt-get update && apt-get install -y clover-devel",
+    },
+    {
+        "id": "design",
+        "title": "Design (clover-design)",
+        "desc": "GIMP, Inkscape, Krita, Blender, Kdenlive and OBS Studio for image, vector, 3D and video.",
+        "cat": "software",
+        "icon": "applications-graphics",
+        "badge": "Metapackage",
+        "pkgs": ["clover-design"],
+        "cmd": "apt-get update && apt-get install -y clover-design",
+    },
+    # ------------------------------ Appearance ------------------------------
+    {
+        "id": "theme-clover",
+        "title": "Clover (light, Mint-Y style)",
+        "desc": "Light theme inspired by Mint-Y: soft greys, white cards, green accent. Sets KDE, GTK, icons and terminal at once.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Light",
+        "pkgs": [],
+        "cmd": "clover-look clover",
+        "user": True,
+    },
+    {
+        "id": "theme-clover-dark",
+        "title": "Clover Dark (Mint-Y style)",
+        "desc": "Dark theme inspired by Mint-Y: charcoal surfaces with a soft green accent. KDE, GTK, icons and terminal together.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Dark",
+        "pkgs": [],
+        "cmd": "clover-look clover-dark",
+        "user": True,
+    },
+    {
+        "id": "theme-raspberry",
+        "title": "Raspberry (light, Pixel style)",
+        "desc": "Light theme based on Raspberry Pi OS Pixel: clean grey windows and raspberry red accent. KDE, GTK, icons and terminal.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Light",
+        "pkgs": [],
+        "cmd": "clover-look raspberry",
+        "user": True,
+    },
+    {
+        "id": "theme-raspberry-dark",
+        "title": "Raspberry Dark (Pixel style)",
+        "desc": "Dark theme based on Raspberry Pi OS Pixel: deep grey surfaces and raspberry red accent.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Dark",
+        "pkgs": [],
+        "cmd": "clover-look raspberry-dark",
+        "user": True,
+    },
+    {
+        "id": "theme-pop",
+        "title": "Pop (light, Pop!_OS style)",
+        "desc": "Light theme inspired by Pop!_OS: bright surfaces and warm orange accent. KDE, GTK, icons and terminal.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Light",
+        "pkgs": [],
+        "cmd": "clover-look pop",
+        "user": True,
+    },
+    {
+        "id": "theme-pop-dark",
+        "title": "Pop Dark (Pop!_OS style)",
+        "desc": "Dark theme inspired by Pop!_OS: dark grey surfaces and warm orange accent.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Dark",
+        "pkgs": [],
+        "cmd": "clover-look pop-dark",
+        "user": True,
+    },
+    # ------------------------------ System ------------------------------
+    {
+        "id": "aptfix",
+        "title": "Repair packages (APT/dpkg)",
+        "desc": "dpkg --configure -a, apt -f install, autoremove and clean: fixes interrupted installs.",
+        "cat": "system",
+        "icon": "tools-wizard",
+        "badge": "Repair",
+        "pkgs": [],
+        "cmd": "apt-get update && dpkg --configure -a && apt-get install -f -y && apt-get autoremove --purge -y && echo \"APT and dpkg checked.\"",
+    },
+    {
+        "id": "repo",
+        "title": "Clover repository (signed APT)",
+        "desc": "Ensures the official Clover repository (signed key + /etc/apt/sources.list.d/clover.list) and updates the package lists.",
+        "cat": "system",
+        "icon": "system-software-install",
+        "badge": "Repository",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get install -y --reinstall clover-archive-keyring clover-repo && apt-get update && echo \"Clover repository ready. Use Update the system to get new packages.\"",
+    },
+    {
+        "id": "clean",
+        "title": "Clean caches and orphans",
+        "desc": "Removes orphan packages, APT cache, old lists and temporary files. Frees space safely.",
+        "cat": "system",
+        "icon": "edit-clear",
+        "badge": "Cleanup",
+        "pkgs": [],
+        "cmd": "apt-get autoremove --purge -y && apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/* && echo \"Cleanup done.\"",
+    },
+    {
+        "id": "grub",
+        "title": "Regenerate GRUB",
+        "desc": "Runs update-grub to refresh the boot menu (kernels, memtest86+, Clover name, other systems).",
+        "cat": "system",
+        "icon": "computer",
+        "badge": "Boot",
+        "pkgs": [],
+        "cmd": "update-grub && echo \"GRUB updated.\"",
+    },
+    {
+        "id": "timeshift",
+        "title": "Backups with Timeshift",
+        "desc": "Installs Timeshift if needed and opens it to create or restore system snapshots.",
+        "cat": "system",
+        "icon": "document-save",
+        "badge": "Backup",
+        "pkgs": ["timeshift"],
+        "cmd": "command -v timeshift-gtk >/dev/null 2>&1 && timeshift-gtk || { apt-get update && apt-get install -y timeshift && timeshift-gtk; }",
+    },
+    {
+        "id": "language",
+        "title": "Language and region",
+        "desc": "Opens Language and Region settings to change language, formats, time zone and keyboard.",
+        "cat": "settings",
+        "icon": "preferences-desktop-locale",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_regionandlang",
+        "user": True,
+    },
+    {
+        "id": "keyboard",
+        "title": "Keyboard",
+        "desc": "Opens Keyboard settings: layouts, repeats and shortcuts.",
+        "cat": "settings",
+        "icon": "input-keyboard",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_keyboard",
+        "user": True,
+    },
+    {
+        "id": "mouse",
+        "title": "Mouse and touchpad",
+        "desc": "Opens Mouse and Touchpad settings: speed, scrolling, tap to click and gestures.",
+        "cat": "settings",
+        "icon": "input-mouse",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_touchpad",
+        "user": True,
+    },
+    {
+        "id": "display",
+        "title": "Display and monitors",
+        "desc": "Opens Display settings: resolution, scale, rotation, refresh rate and multiple monitors.",
+        "cat": "settings",
+        "icon": "video-display",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_kscreen",
+        "user": True,
+    },
+    {
+        "id": "sound",
+        "title": "Sound and microphone",
+        "desc": "Opens Sound settings: devices, volume, balance and default output.",
+        "cat": "settings",
+        "icon": "audio-volume-high",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_pulseaudio",
+        "user": True,
+    },
+    {
+        "id": "network-settings",
+        "title": "Network settings",
+        "desc": "Opens Network settings: Wi-Fi, wired, VPN and proxy.",
+        "cat": "network",
+        "icon": "preferences-system-network",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_networkmanagement",
+        "user": True,
+    },
+    {
+        "id": "bluetooth",
+        "title": "Bluetooth",
+        "desc": "Installs BlueZ and Blueman and starts the Bluetooth service (SysVinit friendly).",
+        "cat": "network",
+        "icon": "bluetooth",
+        "badge": "Wireless",
+        "pkgs": ["blueman"],
+        "cmd": "apt-get update && apt-get install -y bluetooth bluez blueman && update-rc.d bluetooth defaults && /etc/init.d/bluetooth restart && echo \"Bluetooth ready: start Blueman from the menu.\"",
+    },
+    {
+        "id": "printers",
+        "title": "Printers and scanners",
+        "desc": "Installs CUPS, printer drivers, SANE scanners and the Printer settings app, then enables CUPS.",
+        "cat": "network",
+        "icon": "printer",
+        "badge": "Printers",
+        "pkgs": ["system-config-printer"],
+        "cmd": "apt-get update && apt-get install -y cups cups-client cups-filters system-config-printer printer-driver-all sane-utils simple-scan && update-rc.d cups defaults && /etc/init.d/cups restart && echo \"Printers ready: open Printers in the menu.\"",
+    },
+    {
+        "id": "firewall",
+        "title": "Simple firewall (UFW)",
+        "desc": "Installs UFW with a safe default (deny incoming, allow outgoing) and shows the status.",
+        "cat": "network",
+        "icon": "security-high",
+        "badge": "Security",
+        "pkgs": ["ufw"],
+        "cmd": "apt-get update && apt-get install -y ufw && ufw default deny incoming && ufw default allow outgoing && ufw --force enable && ufw status verbose",
+    },
+    {
+        "id": "flatpak",
+        "title": "Flatpak + Flathub",
+        "desc": "Installs Flatpak and enables the Flathub repository. Clover does not include Flatpak by default.",
+        "cat": "network",
+        "icon": "system-software-install",
+        "badge": "Optional",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
+    },
+    {
+        "id": "flatpak-update",
+        "title": "Update Flatpaks",
+        "desc": "Runs flatpak update -y to update all installed Flatpak apps.",
+        "cat": "network",
+        "icon": "system-software-update",
+        "badge": "Optional",
+        "pkgs": ["flatpak"],
+        "cmd": "command -v flatpak >/dev/null 2>&1 && flatpak update -y || echo \"Flatpak is not installed.\"",
+    },
+    {
+        "id": "users",
+        "title": "Users and accounts",
+        "desc": "Opens Users settings to add accounts, change passwords and pictures.",
+        "cat": "settings",
+        "icon": "system-users",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_users",
+        "user": True,
+    },
+    {
+        "id": "clock",
+        "title": "Date and time",
+        "desc": "Opens Date and Time settings: clock, time zone and automatic time.",
+        "cat": "settings",
+        "icon": "preferences-system-time",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_clock",
+        "user": True,
+    },
+    {
+        "id": "power",
+        "title": "Power and battery",
+        "desc": "Opens Power settings: sleep, screen brightness and battery behaviour.",
+        "cat": "settings",
+        "icon": "battery-good",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_powerdevil",
+        "user": True,
+    },
+    {
+        "id": "accessibility",
+        "title": "Accessibility",
+        "desc": "Opens Accessibility settings: zoom, screen reader, sticky keys and high contrast.",
+        "cat": "settings",
+        "icon": "preferences-desktop-accessibility",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_access",
+        "user": True,
+    },
+    {
+        "id": "default-apps",
+        "title": "Default applications",
+        "desc": "Opens Default Applications settings: browser, mail, file manager and more.",
+        "cat": "settings",
+        "icon": "applications-other",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_componentchooser",
+        "user": True,
+    },
+    {
+        "id": "look",
+        "title": "Desktop style (fonts, icons, cursors, effects)",
+        "desc": "Opens Plasma Style settings for icons, cursors, fonts, window decorations and effects. Use Appearance here for one-click themes.",
+        "cat": "settings",
+        "icon": "preferences-desktop-theme",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_desktoptheme",
+        "user": True,
+    },
+    {
+        "id": "hardwareinfo",
+        "title": "Hardware information",
+        "desc": "Opens KInfoCenter: CPU, memory, disks, GPU, network and devices.",
+        "cat": "settings",
+        "icon": "computer",
+        "badge": "Info",
+        "pkgs": ["kinfocenter"],
+        "cmd": "kinfocenter",
+        "user": True,
+    },
+    # ------------------------------ Tools ------------------------------
+    {
+        "id": "services",
+        "title": "Services (init)",
+        "desc": "Graphical manager for services: status, start, stop, restart, enable or disable at boot.",
+        "cat": "tools",
+        "icon": "preferences-system-services",
+        "badge": "Services",
+        "pkgs": [],
+        "tool": SERVICES,
+    },
+    {
+        "id": "help",
+        "title": "Clover Help",
+        "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and installation.",
+        "cat": "tools",
+        "icon": "help-contents",
+        "badge": "Help",
+        "pkgs": [],
+        "tool": HELP,
+    },
+    {
+        "id": "install",
+        "title": "Install Clover on the disk",
+        "desc": "Opens the Calamares installer (or the simple installer) to copy the live system to the disk.",
+        "cat": "tools",
+        "icon": "system-run",
+        "badge": "Installer",
+        "pkgs": [],
+        "tool": INSTALL,
+        "live_only": True,
+    },
+    {
+        "id": "logs",
+        "title": "Control Center logs",
+        "desc": "Shows the last lines of /var/log/clover/central-clover.log, the history of commands run.",
+        "cat": "tools",
+        "icon": "text-x-log",
+        "badge": "History",
+        "pkgs": [],
+        "internal": "logs",
+    },
+    {
+        "id": "about",
+        "title": "About Clover",
+        "desc": "System information (version, kernel, init, memory, disk and hostname) with copy support.",
+        "cat": "tools",
+        "icon": "help-about",
+        "badge": "System",
+        "pkgs": [],
+        "internal": "about",
+    },
+]
+
+ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
+SHORTCUT_IDS = ["update", "init", "doctor", "office", "kernel", "theme-clover", "zram", "rescue"]
+
+
+# ---------------------------------------------------------------------------
+# CLI (works without GTK)
+# ---------------------------------------------------------------------------
+def cmd_for(action):
+    if action.get("tool"):
+        return action["tool"]
+    if action.get("internal") == "about":
+        return "show system information"
+    if action.get("internal") == "logs":
+        return "show Clover Control Center log"
+    return action.get("cmd", "")
+
+
+def print_dry_run(action_id=None):
+    if action_id:
+        act = ACTIONS_BY_ID.get(action_id)
+        if not act:
+            print(f"Unknown action: {action_id}", file=sys.stderr)
+            return 2
+        print(cmd_for(act))
+        return 0
+    for act in ACTIONS:
+        print(f"{act['id']:<22} {cmd_for(act)}")
+    return 0
+
+
+def print_text():
+    print(f"{APP_NAME} {APP_VERSION} - available actions:")
+    current = None
+    for act in ACTIONS:
+        if act["cat"] != current:
+            current = act["cat"]
+            title = dict((c[0], c[1]) for c in CATEGORIES).get(current, current)
+            print(f"\n[{title}]")
+        print(f"  {act['id']:<22} {act['title']}: {cmd_for(act)}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# GTK 3 interface (native theme: no custom CSS)
+# ---------------------------------------------------------------------------
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gdk, Gio, GLib, Gtk, Pango
+    except Exception as exc:
+        print(
+            "ERROR: GTK 3 bindings are not available (python3-gi, gir1.2-gtk-3.0). "
+            f"Detail: {exc}\n"
+            "Use 'central-clover --dry-run' to see the commands.",
+            file=sys.stderr,
+        )
+        return 1
+
+    def read_file(path, default=""):
+        try:
+            return Path(path).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            return default
+
+    def os_info():
+        data = {}
+        for line in read_file("/etc/os-release").splitlines():
+            if "=" in line:
+                k, v = line.split("=", 1)
+                data[k.strip()] = v.strip().strip('"')
+        return data
+
+    def run_quiet(args, timeout=4):
+        try:
+            res = subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False)
+            return res.stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def kernel_version():
+        return run_quiet(["uname", "-r"]) or "?"
+
+    def init_state():
+        return run_quiet(["ps", "-p", "1", "-o", "comm="]).strip() or "?"
+
+    def pkg_installed(name):
+        if not name:
+            return None
+        status = run_quiet(["dpkg-query", "-W", "-f=${Status}", name], timeout=2)
+        return "install ok installed" in status
+
+    def mem_usage():
+        mem = run_quiet(["free", "-h"])
+        for line in mem.splitlines():
+            if line.startswith("Mem:"):
+                parts = line.split()
+                if len(parts) >= 3:
+                    return f"{parts[2]} of {parts[1]} used"
+        return "?"
+
+    def disk_usage():
+        out = run_quiet(["df", "-h", "/"])
+        lines = out.splitlines()
+        if len(lines) >= 2:
+            parts = lines[1].split()
+            if len(parts) >= 3:
+                return f"{parts[2]} of {parts[1]} used ({parts[4] if len(parts) > 4 else ''})"
+        return "?"
+
+    def system_report():
+        info = os_info()
+        return (
+            f"System:    {info.get('PRETTY_NAME', 'Clover GNU Linux')}\n"
+            f"Base:      Devuan Excalibur (Debian 13 Trixie compatible) with init freedom\n"
+            f"Init:      {init_state()} (PID 1; SysVinit / OpenRC / runit)\n"
+            f"Desktop:   KDE Plasma 6 + GTK 3 themes\n"
+            f"Kernel:    {kernel_version()}\n"
+            f"Hostname:  {socket.gethostname()}\n"
+            f"Memory:    {mem_usage()}\n"
+            f"Disk (/):  {disk_usage()}\n"
+            f"Backports: apt -t excalibur-backports install <package>\n"
+            f"Logs:      {LOG_FILE}\n"
+        )
+
+    def find_log():
+        for path in (LOG_FILE, os.path.expanduser("~/.local/state/clover/central-clover.log")):
+            if os.path.isfile(path):
+                return path
+        return ""
+
+    def logo_path():
+        for p in LOGO_CANDIDATES:
+            if os.path.isfile(p):
+                return p
+        return ""
+
+    def tool_exists(path):
+        return bool(path) and os.path.isfile(path) and os.access(path, os.X_OK)
+
+    def launch_tool(path):
+        if not tool_exists(path):
+            return False, f"Tool not found: {path}"
+        ok, err = spawn_detached([path])
+        if not ok:
+            return False, f"Could not open {path}: {err}"
+        return True, "Tool opened."
+
+    def launch_action(action):
+        if action.get("tool"):
+            return launch_tool(action["tool"])
+        if action.get("internal"):
+            return True, ""
+        cmd = action.get("cmd", "")
+        if not cmd:
+            return False, "No command defined."
+        if action.get("user"):
+            parts = shlex.split(cmd)
+            if not parts:
+                return False, "Empty command."
+            ok, err = spawn_detached(parts)
+            if ok:
+                return True, "Opened."
+            return False, f"Could not run {parts[0]}: {err}"
+        title = f"Clover Control Center: {action['id']}"
+        if tool_exists(MAGIC):
+            ok, err = spawn_detached([MAGIC, title, cmd])
+            if ok:
+                return True, "Command sent to the terminal."
+            return False, f"Could not start clover-magic-cmd: {err}"
+        return False, "clover-magic-cmd was not found."
+
+    # ---- application / window ----
+    app = Gtk.Application(
+        application_id="org.clover.ControlCenter",
+        flags=Gio.ApplicationFlags.NON_UNIQUE,
+    )
+
+    class ActionRow(Gtk.ListBoxRow):
+        def __init__(self, action, parent_window):
+            super().__init__()
+            self.action = action
+            self.parent_window = parent_window
+            self.set_activatable(True)
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+            box.set_border_width(10)
+            self.add(box)
+
+            ic = Gtk.Image.new_from_icon_name(action.get("icon", "application-x-executable"),
+                                              Gtk.IconSize.DND)
+            box.pack_start(ic, False, False, 0)
+
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            title = Gtk.Label()
+            title.set_markup(f"<b>{GLib.markup_escape_text(action['title'])}</b>")
+            title.set_xalign(0)
+            desc = Gtk.Label(label=action["desc"])
+            desc.set_xalign(0)
+            desc.set_line_wrap(True)
+            desc.set_max_width_chars(72)
+            desc.get_style_context().add_class("dim-label")
+            col.pack_start(title, False, False, 0)
+            col.pack_start(desc, False, False, 0)
+            box.pack_start(col, True, True, 0)
+
+            state = self._state()
+            if state[0]:
+                st = Gtk.Label(label=state[0])
+                st.get_style_context().add_class("dim-label")
+                box.pack_end(st, False, False, 0)
+            if action.get("badge"):
+                badge = Gtk.Label(label=action["badge"])
+                badge.get_style_context().add_class("dim-label")
+                box.pack_end(badge, False, False, 6)
+
+        def _state(self):
+            if self.action.get("tool") or self.action.get("internal"):
+                return ("", "")
+            pkgs = self.action.get("pkgs") or []
+            if not pkgs:
+                return ("", "")
+            installed = [p for p in pkgs if pkg_installed(p)]
+            if not installed:
+                return ("Not installed", "")
+            if len(installed) == len(pkgs):
+                return ("Installed", "")
+            return ("Partly installed", "")
+
+    def show_command_dialog(action, parent):
+        dlg = Gtk.Dialog(title=f"{action['title']} - {APP_NAME}", transient_for=parent, modal=True)
+        dlg.add_button("_Cancel", Gtk.ResponseType.CANCEL)
+        copy_btn = dlg.add_button("_Copy command", Gtk.ResponseType.APPLY)
+        is_cmd = bool(action.get("cmd"))
+        run_btn = dlg.add_button("_Run in terminal" if is_cmd else "_Open", Gtk.ResponseType.OK)
+        run_btn.get_style_context().add_class("suggested-action")
+        dlg.set_default_size(680, 420)
+
+        area = dlg.get_content_area()
+        area.set_border_width(16)
+        area.set_spacing(10)
+        head = Gtk.Label()
+        head.set_markup(f"<b>{GLib.markup_escape_text(action['title'])}</b>")
+        head.set_xalign(0)
+        area.pack_start(head, False, False, 0)
+        desc = Gtk.Label(label=action["desc"])
+        desc.set_xalign(0)
+        desc.set_line_wrap(True)
+        area.pack_start(desc, False, False, 0)
+        info = Gtk.Label(label=(
+            "The exact command is shown below. When you run it, a terminal opens with sudo "
+            "and the result is written to /var/log/clover/central-clover.log."
+            if is_cmd else "This tool opens in its own window."
+        ))
+        info.set_xalign(0)
+        info.set_line_wrap(True)
+        info.get_style_context().add_class("dim-label")
+        area.pack_start(info, False, False, 0)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        view = Gtk.TextView()
+        view.set_editable(False)
+        view.set_cursor_visible(False)
+        view.set_monospace(True)
+        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        view.get_buffer().set_text(cmd_for(action))
+        scroller.add(view)
+        area.pack_start(scroller, True, True, 0)
+        dlg.show_all()
+
+        while True:
+            resp = dlg.run()
+            if resp == Gtk.ResponseType.APPLY:
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(cmd_for(action), -1)
+                copy_btn.set_label("Copied!")
+                continue
+            if resp == Gtk.ResponseType.OK:
+                ok, msg = launch_action(action)
+                if ok:
+                    dlg.destroy()
+                    if msg and parent:
+                        parent.show_toast(msg)
+                    return
+                err = Gtk.MessageDialog(transient_for=dlg, modal=True,
+                                        message_type=Gtk.MessageType.WARNING,
+                                        buttons=Gtk.ButtonsType.CLOSE,
+                                        text="Clover Control Center")
+                err.format_secondary_text(msg)
+                err.run()
+                err.destroy()
+                continue
+            dlg.destroy()
+            return
+
+    def show_text_dialog(parent, title, text):
+        dlg = Gtk.Dialog(title=title, transient_for=parent, modal=True)
+        dlg.add_button("_Close", Gtk.ResponseType.CLOSE)
+        dlg.set_default_size(720, 480)
+        area = dlg.get_content_area()
+        area.set_border_width(12)
+        sc = Gtk.ScrolledWindow()
+        sc.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        view = Gtk.TextView()
+        view.set_editable(False)
+        view.set_monospace(True)
+        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        view.get_buffer().set_text(text)
+        sc.add(view)
+        area.pack_start(sc, True, True, 0)
+        dlg.show_all()
+        dlg.run()
+        dlg.destroy()
+
+    def open_action(action, window):
+        if action.get("tool"):
+            ok, msg = launch_tool(action["tool"])
+            if ok:
+                window.show_toast(msg)
+            else:
+                window.show_error(msg)
+            return
+        if action.get("internal") == "about":
+            show_text_dialog(window, f"About {APP_NAME}", system_report())
+            return
+        if action.get("internal") == "logs":
+            log = find_log()
+            text = read_file(log) if log else "No log yet. Run an action first."
+            lines = "\n".join(text.splitlines()[-300:])
+            show_text_dialog(window, "Control Center logs", lines)
+            return
+        if action.get("user") and action.get("cmd") and action["cmd"].startswith("systemsettings"):
+            # Settings open directly, no confirmation needed.
+            ok, msg = launch_action(action)
+            if ok:
+                window.show_toast("Settings opened.")
+            else:
+                window.show_error(msg)
+            return
+        show_command_dialog(action, window)
+
+    class MainWindow(Gtk.ApplicationWindow):
+        def __init__(self, application):
+            super().__init__(application=application)
+            self.set_title(APP_NAME)
+            self.set_default_size(1120, 740)
+            self.set_size_request(860, 560)
+            lp = logo_path()
+            if lp:
+                self.set_icon_from_file(lp)
+
+            self.current_cat = "home"
+            self.search_text = ""
+
+            header = Gtk.HeaderBar()
+            header.set_show_close_button(True)
+            header.set_title(APP_NAME)
+            header.set_subtitle(f"Clover GNU Linux 1.0 - kernel {kernel_version()} - init {init_state()}")
+            self.set_titlebar(header)
+            self.search = Gtk.SearchEntry()
+            self.search.set_placeholder_text("Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init")
+            self.search.set_width_chars(36)
+            self.search.connect("search-changed", self.on_search)
+            header.pack_end(self.search)
+
+            root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+            self.add(root)
+
+            # Sidebar
+            side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            side.set_size_request(220, -1)
+            side.set_border_width(10)
+            root.pack_start(side, False, False, 0)
+
+            brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            if lp:
+                logo = Gtk.Image.new_from_file(lp)
+                logo.set_pixel_size(40)
+                brand.pack_start(logo, False, False, 0)
+            bcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            bt = Gtk.Label()
+            bt.set_markup("<b>Clover</b>")
+            bt.set_xalign(0)
+            bs = Gtk.Label(label="GNU Linux")
+            bs.set_xalign(0)
+            bs.get_style_context().add_class("dim-label")
+            bcol.pack_start(bt, False, False, 0)
+            bcol.pack_start(bs, False, False, 0)
+            brand.pack_start(bcol, False, False, 0)
+            side.pack_start(brand, False, False, 4)
+
+            self.nav = Gtk.ListBox()
+            self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            for cid, title, _desc in CATEGORIES:
+                row = Gtk.ListBoxRow()
+                lbl = Gtk.Label(label=title)
+                lbl.set_xalign(0)
+                lbl.set_margin_start(8)
+                lbl.set_margin_end(8)
+                lbl.set_margin_top(6)
+                lbl.set_margin_bottom(6)
+                row.add(lbl)
+                row.cat_id = cid
+                self.nav.add(row)
+            self.nav.connect("row-selected", self.on_nav)
+            nav_scroll = Gtk.ScrolledWindow()
+            nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            nav_scroll.add(self.nav)
+            side.pack_start(nav_scroll, True, True, 0)
+
+            foot = Gtk.Label(label=f"GTK 3 native theme - v{APP_VERSION}")
+            foot.get_style_context().add_class("dim-label")
+            side.pack_end(foot, False, False, 0)
+
+            sep = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+            root.pack_start(sep, False, False, 0)
+
+            # Content
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            content.set_border_width(14)
+            root.pack_start(content, True, True, 0)
+
+            self.page_title = Gtk.Label()
+            self.page_title.set_xalign(0)
+            self.page_title.set_markup("<b>Hello! What do you want to do?</b>")
+            content.pack_start(self.page_title, False, False, 0)
+            self.page_desc = Gtk.Label()
+            self.page_desc.set_xalign(0)
+            self.page_desc.set_line_wrap(True)
+            self.page_desc.get_style_context().add_class("dim-label")
+            content.pack_start(self.page_desc, False, False, 0)
+
+            self.scroll = Gtk.ScrolledWindow()
+            self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            self.cards = Gtk.ListBox()
+            self.cards.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.cards.connect("row-activated", self.on_row_activated)
+            self.scroll.add(self.cards)
+            content.pack_start(self.scroll, True, True, 0)
+
+            self.statusbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            content.pack_end(self.statusbar, False, False, 0)
+            self.status_label = Gtk.Label(label="Ready. Click an action to see the exact command first.")
+            self.status_label.set_xalign(0)
+            self.status_label.get_style_context().add_class("dim-label")
+            self.statusbar.pack_start(self.status_label, True, True, 0)
+            pill = Gtk.Label(label=f"{os_info().get('PRETTY_NAME', 'Clover GNU Linux')} - init {init_state()}")
+            pill.get_style_context().add_class("dim-label")
+            self.statusbar.pack_end(pill, False, False, 0)
+
+            self.connect("key-press-event", self.on_key)
+            self.nav.select_row(self.nav.get_row_at_index(0))
+
+        def show_toast(self, msg):
+            self.status_label.set_text(msg or "Done.")
+
+        def show_error(self, msg):
+            dlg = Gtk.MessageDialog(transient_for=self, modal=True,
+                                    message_type=Gtk.MessageType.WARNING,
+                                    buttons=Gtk.ButtonsType.CLOSE,
+                                    text=APP_NAME)
+            dlg.format_secondary_text(msg)
+            dlg.run()
+            dlg.destroy()
+
+        def on_key(self, _widget, event):
+            if event.keyval == Gdk.KEY_Escape and self.search.get_text():
+                self.search.set_text("")
+                return True
+            return False
+
+        def on_nav(self, _lb, row):
+            if row is None:
+                return
+            self.current_cat = row.cat_id
+            self.rebuild()
+
+        def on_search(self, entry):
+            self.search_text = entry.get_text().strip().lower()
+            self.rebuild()
+
+        def visible_actions(self):
+            acts = ACTIONS
+            if is_installed_system():
+                acts = [a for a in acts if not a.get("live_only")]
+            if self.current_cat == "home" and not self.search_text:
+                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS
+                        if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
+            elif self.current_cat != "home":
+                acts = [a for a in acts if a["cat"] == self.current_cat]
+            if self.search_text:
+                def match(a):
+                    hay = " ".join([a["id"], a["title"], a["desc"], a["cat"],
+                                    a.get("badge", ""), cmd_for(a)]).lower()
+                    return all(tok in hay for tok in self.search_text.split())
+                acts = [a for a in acts if match(a)]
+            return acts
+
+        def rebuild(self):
+            for child in self.cards.get_children():
+                self.cards.remove(child)
+            acts = self.visible_actions()
+            if self.search_text:
+                self.page_title.set_markup("<b>Search</b>")
+                self.page_desc.set_text(f"{len(acts)} action(s) match \"{self.search_text}\".")
+            elif self.current_cat == "home":
+                self.page_title.set_markup("<b>Hello! What do you want to do?</b>")
+                self.page_desc.set_text(
+                    "Recommended Clover actions. Every action is safe to repeat and shows the "
+                    "exact command before it runs."
+                )
+            else:
+                for cid, title, desc in CATEGORIES:
+                    if cid == self.current_cat:
+                        self.page_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
+                        self.page_desc.set_text(desc)
+                        break
+            if not acts:
+                row = Gtk.ListBoxRow()
+                lbl = Gtk.Label(label="No action found for this search.")
+                lbl.set_margin_top(20)
+                lbl.get_style_context().add_class("dim-label")
+                row.add(lbl)
+                self.cards.add(row)
+            for act in acts:
+                self.cards.add(ActionRow(act, self))
+            self.cards.show_all()
+
+        def on_row_activated(self, _lb, row):
+            if isinstance(row, ActionRow):
+                open_action(row.action, self)
+
+    def on_activate(application):
+        win = MainWindow(application)
+        win.show_all()
+        if (win.current_cat == "home"):
+            win.rebuild()
+
+    app.connect("activate", on_activate)
+    return app.run([sys.argv[0]])
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "--dry-run" in args:
+        i = args.index("--dry-run")
+        aid = args[i + 1] if i + 1 < len(args) and not args[i + 1].startswith("-") else None
+        return print_dry_run(aid)
+    if "--text" in args:
+        return print_text()
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return print_text()
+    return run_gui()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU Linux - clover-help (Python 3 + GTK 3)
+=====================================================================
+Offline help guide. Uses the native GTK 3 theme (no custom CSS).
+Without GTK or display it works in text mode.
+
+Usage:
+  clover-help                 open the window (text without display)
+  clover-help --text          print all topics
+  clover-help --text TOPIC    print one topic
+  clover-help --topic TOPIC   print one topic
+  clover-help --dry-run       list topics without opening a window
+  clover-help --version
+"""
+import os
+import sys
+
+APP_NAME = "Clover Help"
+APP_VERSION = "1.0.0"
+RELEASE = "1.0 (Four Leaf)"
+
+TOPICS = [
+    ("start", "First steps", """Welcome to Clover GNU Linux 1.0 (Four Leaf)
+
+Clover is a universal, friendly Linux distribution based on Devuan Excalibur
+(Debian 13 Trixie without systemd). It works with SysVinit by default and lets
+you choose OpenRC or runit too (init freedom).
+
+Where to click:
+  - Clover Control Center (desktop icon): drivers, firmware, apps, themes,
+    settings for the whole desktop, updates, repair, backup and tools.
+  - Install Clover (Live ISO only): installs to the disk with GRUB BIOS/UEFI.
+  - Clover Help: this guide, always available offline.
+  - Clover Recovery: GParted, TestDisk, smartctl, Timeshare, diagnostics.
+
+Everything is safe to repeat and the Control Center always shows the exact
+command before it runs. You can close any window and keep working.
+"""),
+    ("themes", "Themes: Raspberry, Clover and Pop", """Six complete themes (light and dark), one click each
+
+  Clover / Clover Dark        based on Mint-Y (green accent)
+  Raspberry / Raspberry Dark  based on Raspberry Pi OS Pixel (red accent)
+  Pop / Pop Dark              inspired by Pop!_OS (orange accent)
+
+Open Clover Control Center > Appearance and click a theme, or run:
+  clover-look clover
+  clover-look clover-dark
+  clover-look raspberry
+  clover-look raspberry-dark
+  clover-look pop
+  clover-look pop-dark
+  clover-look light     (same as clover)
+  clover-look dark      (same as clover-dark)
+
+A theme changes KDE colours and Plasma style, the icon theme, the terminal
+colours and the GTK 3 theme used by GTK apps and by the Clover tools. The
+change is live: no logout and no restart.
+
+Wallpapers: right click the desktop > Configure Desktop > Wallpaper. All
+Clover wallpapers appear in the list (folder Clover).
+"""),
+    ("settings", "Configure everything", """One place for every setting
+
+Open Clover Control Center > Settings. Each entry opens the right page:
+  - Language and region
+  - Keyboard
+  - Mouse and touchpad
+  - Display and monitors
+  - Sound and microphone
+  - Network settings (Wi-Fi, wired, VPN)
+  - Users and accounts
+  - Date and time
+  - Power and battery
+  - Accessibility (zoom, screen reader, sticky keys)
+  - Default applications
+  - Desktop style (icons, cursors, fonts, effects)
+  - Hardware information (KInfoCenter)
+
+Hardware and network actions:
+  - Printers and scanners (CUPS, SANE)
+  - Bluetooth (BlueZ + Blueman)
+  - Laptop battery life (TLP)
+  - Webcam test (Cheese)
+  - Simple firewall (UFW)
+"""),
+    ("init", "Init freedom: SysVinit, OpenRC, runit", """Clover does not force one init system
+
+Default: SysVinit (PID 1 = /sbin/init). You can select OpenRC or runit for
+the next boot, or go back to SysVinit at any time:
+
+  clover-init status
+  clover-init list
+  clover-init set sysvinit
+  clover-init set openrc
+  clover-init set runit
+
+clover-init installs the package, writes /etc/clover-init.conf and adds the
+kernel parameter init=/sbin/openrc-init or init=/sbin/runit-init to GRUB
+through /etc/default/grub.d/99-clover-init.cfg.
+
+If a new init does not boot, choose the GRUB entry without that parameter:
+it always boots SysVinit. systemd is never installed or required.
+
+Services without systemd:
+  /etc/init.d/SERVICE status
+  sudo /etc/init.d/SERVICE start|stop|restart
+  sudo update-rc.d SERVICE defaults     (enable at boot)
+  sudo update-rc.d SERVICE remove       (disable at boot)
+Or use Clover Control Center > Tools > Services.
+"""),
+    ("internet", "Internet and Wi-Fi", """Internet and Wi-Fi
+
+1. Click the network icon in the system tray (bottom right).
+2. Choose a Wi-Fi network and type the password.
+3. Wired network: plug the cable; NetworkManager gets an address alone.
+
+In the terminal:
+  nmcli device wifi list
+  nmcli device wifi connect "NAME" password "PASSWORD"
+  nmcli connection show
+  ip a
+
+Broadcom Wi-Fi: Clover Control Center > Hardware > Broadcom Wi-Fi. It installs
+firmware-brcm80211 and broadcom-sta-dkms (wl), with firmware-b43-installer as
+fallback for old cards.
+
+Network service: /etc/init.d/network-manager (SysVinit).
+"""),
+    ("apps", "Programs and repositories", """Install programs
+
+Easiest: Clover Control Center.
+In the terminal (system repositories):
+  sudo apt update
+  sudo apt install PACKAGE_NAME
+  apt search keyword
+
+Clover metapackages:
+  clover-extras   LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender,
+                  Kdenlive, OBS Studio and developer tools
+  clover-gaming   GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine
+  clover-devel    git, compilers, cmake, gdb, Python 3, jq, shellcheck
+  clover-design   GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
+  clover-rescue   recovery tools
+
+Flatpak (universal apps):
+  sudo apt install flatpak
+  flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+  flatpak install flathub APP_NAME
+
+Included: Firefox, Dolphin (files), Konsole (terminal), Kate (text), Okular
+(PDF), Ark (zip), calculator, image viewer and KDE utilities.
+"""),
+    ("update", "Update system and kernel", """Update the system and the kernel
+
+Security and fixes:
+  sudo apt update
+  sudo apt upgrade
+  sudo apt autoremove --purge
+
+Or Clover Control Center > System > Update the system, or:
+  clover-update
+
+The signed Clover repository is already installed:
+  /etc/apt/sources.list.d/clover.list
+  /usr/share/keyrings/clover-archive-keyring.gpg
+
+Newer kernel (Excalibur backports, optional):
+  sudo apt update
+  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
+  sudo update-grub
+
+Backports have priority 100: nothing from backports installs unless you ask.
+The LTS 6.12 kernel stays in GRUB. Reboot after a kernel update.
+"""),
+    ("hardware", "Drivers, firmware, games and zram", """Drivers, firmware, games and zram
+
+  - NVIDIA: Control Center > Hardware > NVIDIA drivers (nvidia-driver,
+    nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
+  - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms.
+  - Extra firmware: Control Center > Hardware > Extra firmware.
+  - Graphics stack: Mesa and Vulkan drivers for Intel, AMD and NVIDIA.
+  - Printers, Bluetooth, scanner, webcam, laptop battery: Hardware/Network.
+  - Games: Control Center > Software > Gaming setup (clover-gaming) and
+    Steam/Lutris (Flatpak). Use: gamemoderun %command% and MANGOHUD=1.
+  - Low RAM: zram is ready (50% of RAM, zstd).
+
+In the terminal:
+  /etc/init.d/zramswap status
+  free -h
+  lspci -k
+  lsusb
+"""),
+    ("install", "Install to disk and make a USB stick", """Install Clover on the disk
+
+1. Click Install Clover on the desktop (opens Calamares).
+2. Choose the disk (WARNING: the whole disk is erased).
+3. The installer creates an EFI partition (512 MB, FAT32) and a root
+   partition (ext4), copies the system, writes fstab, installs GRUB for UEFI
+   and/or BIOS, removes live-mode leftovers and asks for user and password.
+4. The password can be 2 characters or more (no maximum, no dictionary check).
+
+Write the ISO to a USB stick:
+  lsblk                      # check the USB stick name (e.g. sdb)
+  sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+
+The ISO boots on BIOS and on UEFI.
+"""),
+    ("shortcuts", "Shortcuts and daily tips", """Shortcuts and daily tips
+
+  - Meta (Windows key) opens the application menu.
+  - Bottom panel: menu on the left, pinned apps, task manager, system tray
+    (network, sound, notifications, clipboard, devices) and clock.
+  - Right click the desktop > Configure Desktop: change the wallpaper.
+  - In the Control Center, open an action to see the exact command before it
+    runs. "Copy command" copies it for you.
+  - Help with a command:
+      man COMMAND       or       COMMAND --help
+      df -h                      # free disk space
+      free -h                    # memory and swap
+      clover-doctor --text       # system diagnosis
+      clover-init status         # boot system
+"""),
+]
+
+TOPICS_BY_ID = {tid: (title, text) for tid, title, text in TOPICS}
+
+
+def print_text(topic_id=None):
+    if topic_id:
+        if topic_id not in TOPICS_BY_ID:
+            print(f"Unknown topic: {topic_id}", file=sys.stderr)
+            return 2
+        print(TOPICS_BY_ID[topic_id][1])
+        return 0
+    print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+    for tid, title, text in TOPICS:
+        print(f"\n=== {title} ({tid}) ===")
+        print(text)
+    return 0
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk, GLib
+    except Exception:
+        return None
+
+    image_icon = "/usr/share/pixmaps/clover-logo.png"
+    win = Gtk.Window(title=f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+    win.set_default_size(960, 660)
+    if os.path.isfile(image_icon):
+        try:
+            win.set_icon_from_file(image_icon)
+        except Exception:
+            pass
+
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title("Clover Help")
+    header.set_subtitle(f"Clover GNU Linux {RELEASE}")
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+    win.add(root)
+
+    side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    side.set_size_request(240, -1)
+    side.set_border_width(10)
+    root.pack_start(side, False, False, 0)
+
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text("Search topics...")
+    side.pack_start(search, False, False, 0)
+
+    nav = Gtk.ListBox()
+    nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    nav_scroll = Gtk.ScrolledWindow()
+    nav_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    nav_scroll.add(nav)
+    side.pack_start(nav_scroll, True, True, 0)
+
+    root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
+
+    right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    right.set_border_width(14)
+    root.pack_start(right, True, True, 0)
+
+    topic_title = Gtk.Label()
+    topic_title.set_xalign(0)
+    topic_title.set_markup("<b>First steps</b>")
+    right.pack_start(topic_title, False, False, 0)
+
+    scroller = Gtk.ScrolledWindow()
+    scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    view = Gtk.TextView()
+    view.set_editable(False)
+    view.set_cursor_visible(False)
+    view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+    view.set_left_margin(8)
+    view.set_right_margin(8)
+    view.set_top_margin(8)
+    view.set_bottom_margin(8)
+    try:
+        view.set_monospace(True)
+    except Exception:
+        pass
+    buf = view.get_buffer()
+    scroller.add(view)
+    right.pack_start(scroller, True, True, 0)
+
+    row_by_id = {}
+
+    def show_topic(tid):
+        title, text = TOPICS_BY_ID.get(tid, TOPICS[0])
+        topic_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
+        buf.set_text(text)
+        buf.place_cursor(buf.get_start_iter())
+
+    def on_row(_lb, row):
+        if row is not None:
+            show_topic(row.topic_id)
+
+    nav.connect("row-selected", on_row)
+
+    def populate(flt=""):
+        for row in nav.get_children():
+            nav.remove(row)
+        row_by_id.clear()
+        flt = flt.strip().lower()
+        first = None
+        for tid, title, text in TOPICS:
+            hay = (title + " " + text).lower()
+            if flt and flt not in hay:
+                continue
+            row = Gtk.ListBoxRow()
+            lbl = Gtk.Label(label=title)
+            lbl.set_xalign(0)
+            lbl.set_margin_start(8)
+            lbl.set_margin_end(8)
+            lbl.set_margin_top(6)
+            lbl.set_margin_bottom(6)
+            row.add(lbl)
+            row.topic_id = tid
+            nav.add(row)
+            row_by_id[tid] = row
+            if first is None:
+                first = row
+        nav.show_all()
+        if first is not None:
+            nav.select_row(first)
+            show_topic(first.topic_id)
+        else:
+            topic_title.set_markup("<b>No topic found</b>")
+            buf.set_text("Try another word.")
+
+    def on_search(entry):
+        populate(entry.get_text())
+
+    search.connect("search-changed", on_search)
+    populate()
+
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+        return 0
+    if "--dry-run" in args:
+        for tid, title, _ in TOPICS:
+            print(f"{tid:<10} {title}")
+        return 0
+    if "--text" in args or "--topic" in args:
+        tid = None
+        if "--topic" in args:
+            i = args.index("--topic")
+            if i + 1 < len(args):
+                tid = args[i + 1]
+        elif len(args) >= 2 and not args[1].startswith("-"):
+            tid = args[1]
+        return print_text(tid)
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return print_text()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return print_text()
+    return int(rc)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

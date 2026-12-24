@@ -1,0 +1,43 @@
+#!/bin/sh
+### BEGIN INIT INFO
+# Provides:          clover-bootcheck
+# Required-Start:    $local_fs
+# Required-Stop:     $local_fs
+# Default-Start:     2 3 4 5
+# Default-Stop:      0 1 6
+# Short-Description: Marca boot completo do Clover (log e console serial)
+# Description:       Escreve um marcador em /run/clover-boot-ok e no console
+#                    (ttyS0, se existir) quando o userspace SysVinit sobe.
+#                    Ajuda no diagnóstico e no smoke test de QEMU no CI.
+### END INIT INFO
+
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+NAME=clover-bootcheck
+MARKER=/run/clover-boot-ok
+
+start() {
+    INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo desconhecido)"
+    MSG="CLOVER_BOOT_OK init=${INIT_NAME} runlevel=$(runlevel 2>/dev/null | awk '{print $2}') data=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    echo "$MSG" > "$MARKER" 2>/dev/null || true
+    if [ -c /dev/ttyS0 ]; then
+        echo "$MSG" > /dev/ttyS0 2>/dev/null || true
+    fi
+    if [ -c /dev/console ]; then
+        echo "$MSG" > /dev/console 2>/dev/null || true
+    fi
+
+    # Diagnóstico: systemd NÃO deve estar presente.
+    if [ "$INIT_NAME" = "systemd" ]; then
+        echo "CLOVER_FAIL systemd detectado como PID 1" > /dev/ttyS0 2>/dev/null || true
+    fi
+}
+
+case "$1" in
+    start)   start ;;
+    stop)    rm -f "$MARKER" ;;
+    restart|force-reload) start ;;
+    status)
+        if [ -f "$MARKER" ]; then cat "$MARKER"; exit 0; else echo "clover-bootcheck não executou"; exit 3; fi
+        ;;
+    *) echo "Uso: $0 {start|stop|restart|status}" >&2; exit 2 ;;
+esac

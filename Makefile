@@ -1,11 +1,11 @@
-# Kurani (kurani-next) - Makefile
+# Clover (clover) - Makefile
 # Atalhos para validar, construir, testar, limpar e verificar a ISO.
 
 SHELL       := /bin/bash
-WORK_DIR    ?= /tmp/kurani-build
+WORK_DIR    ?= /tmp/clover-build
 DIST_DIR    ?= dist
 MAX_ISO_MB  ?= 2050
-ISO_NAME    ?= kurani-amd64.iso
+ISO_NAME    ?= clover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
 .PHONY: all build clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
@@ -14,8 +14,8 @@ all: build
 
 ## build: valida o repositório, constrói a ISO completa (root) e confere o tamanho
 build: verify
-	sudo env KURANI_WORK=$(WORK_DIR) KURANI_DIST=$(abspath $(DIST_DIR)) \
-		KURANI_MAX_ISO_MB=$(MAX_ISO_MB) bash scripts/build.sh
+	sudo env CLOVER_WORK=$(WORK_DIR) CLOVER_DIST=$(abspath $(DIST_DIR)) \
+		CLOVER_MAX_ISO_MB=$(MAX_ISO_MB) bash scripts/build.sh
 	@$(MAKE) check-size
 
 ## verify: roda lint, checagem de pacotes .deb, políticas e smoke da ISO (se existir)
@@ -28,23 +28,23 @@ shellcheck: verify
 ## check-size: verifica limite de $(MAX_ISO_MB) MB e o SHA256SUMS
 check-size:
 	@if [ ! -f "$(ISO_FILE)" ]; then \
-		echo "[kurani] Nenhuma ISO encontrada em $(ISO_FILE)"; exit 1; \
+		echo "[clover] Nenhuma ISO encontrada em $(ISO_FILE)"; exit 1; \
 	fi; \
 	SIZE=$$(stat -c %s "$(ISO_FILE)"); \
 	MAXBYTES=$$(( $(MAX_ISO_MB) * 1000000 )); \
 	GB=$$(awk "BEGIN{printf \"%.2f\", $$SIZE/1000000000}"); \
-	printf "[kurani] ISO: %s\n[kurani] Tamanho: %s bytes (%s GB)\n" "$(ISO_FILE)" "$$SIZE" "$$GB"; \
+	printf "[clover] ISO: %s\n[clover] Tamanho: %s bytes (%s GB)\n" "$(ISO_FILE)" "$$SIZE" "$$GB"; \
 	if [ "$$SIZE" -gt "$$MAXBYTES" ]; then \
-		echo "[kurani] FALHA: a ISO passou do limite de $(MAX_ISO_MB) MB!"; exit 1; \
+		echo "[clover] FALHA: a ISO passou do limite de $(MAX_ISO_MB) MB!"; exit 1; \
 	fi; \
-	echo "[kurani] OK: dentro do limite de $(MAX_ISO_MB) MB."; \
+	echo "[clover] OK: dentro do limite de $(MAX_ISO_MB) MB."; \
 	if [ -f "$(DIST_DIR)/SHA256SUMS" ]; then \
 		( cd "$(DIST_DIR)" && sha256sum -c SHA256SUMS ); \
 	else \
-		echo "[kurani] AVISO: $(DIST_DIR)/SHA256SUMS não encontrado."; \
+		echo "[clover] AVISO: $(DIST_DIR)/SHA256SUMS não encontrado."; \
 	fi
 
-## smoke-iso: boota a ISO em QEMU e espera o marcador SysVinit (KURANI_BOOT_OK)
+## smoke-iso: boota a ISO em QEMU e espera o marcador SysVinit (CLOVER_BOOT_OK)
 smoke-iso:
 	bash scripts/smoke-iso.sh "$(ISO_FILE)"
 
@@ -69,9 +69,9 @@ clean:
 	fi
 	rm -rf $(DIST_DIR)/*.iso $(DIST_DIR)/SHA256SUMS $(DIST_DIR)/packages.manifest $(DIST_DIR)/backports.policy
 	rm -rf repo-out public upstream-pool
-	@echo "[kurani] Limpeza concluída."
+	@echo "[clover] Limpeza concluída."
 
 ## help: mostra os alvos disponíveis
 help:
-	@echo "Kurani (kurani-next) - alvos disponíveis:"
+	@echo "Clover (clover) - alvos disponíveis:"
 	@grep -E '^## ' $(MAKEFILE_LIST) | sed 's/^## /  make /'

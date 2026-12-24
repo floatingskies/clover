@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Kurani (kurani-next) - build-repo.sh
+# Clover (clover) - build-repo.sh
 # ---------------------------------------------------------------------------
-# Constrói o repositório APT do Kurani (mini-PPA) em uma árvore de diretório
+# Constrói o repositório APT do Clover (mini-PPA) em uma árvore de diretório
 # pronta para o GitHub Pages:
 #
 #   <out>/debian/dists/excalibur/{Release,InRelease,Release.gpg}
 #   <out>/debian/dists/excalibur/main/binary-amd64/{Packages,Packages.gz,Packages.bz2}
 #   <out>/debian/pool/main/*.deb
-#   <out>/kurani-archive-keyring.gpg, <out>/kurani.list, <out>/index.html
+#   <out>/clover-archive-keyring.gpg, <out>/clover.list, <out>/index.html
 #
 # Inclui:
-#   - todos os pacotes locais de packaging/ (kurani-*)
-#   - .deb extras de --pool-extra (rebuilds upstream com +kuraniN)
+#   - todos os pacotes locais de packaging/ (clover-*)
+#   - .deb extras de --pool-extra (rebuilds upstream com +cloverN)
 #
 # Assinatura: use --gpg-key <KEYID> (chave secreta já importada no chaveiro)
-# ou a variável KURANI_GPG_KEY_ID. Sem chave, gera Release não assinado e
+# ou a variável CLOVER_GPG_KEY_ID. Sem chave, gera Release não assinado e
 # avisa (não publique sem assinatura em produção).
 #
 # Uso:
@@ -27,14 +27,14 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 OUT_DIR="$REPO_ROOT/repo-out"
 EXTRA_POOL=""
-GPG_KEY="${KURANI_GPG_KEY_ID:-}"
+GPG_KEY="${CLOVER_GPG_KEY_ID:-}"
 SUITE="excalibur"
 COMP="main"
 ARCH="amd64"
-BASE_URL="https://floatingskies.github.io/kurani-next"
+BASE_URL="https://floatingskies.github.io/clover"
 
-log()  { printf '\033[1;34m[kurani-repo]\033[0m %s\n' "$*"; }
-warn() { printf '\033[1;33m[kurani-repo]\033[0m %s\n' "$*"; }
+log()  { printf '\033[1;34m[clover-repo]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[clover-repo]\033[0m %s\n' "$*"; }
 die()  { echo "ERRO: $*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
@@ -55,7 +55,7 @@ command -v bzip2 >/dev/null 2>&1 || warn "bzip2 ausente; Packages.bz2 não será
 OUT_DIR="$(mkdir -p "$OUT_DIR" && cd "$OUT_DIR" && pwd)"
 DIST="$OUT_DIR/debian/dists/$SUITE"
 POOL="$OUT_DIR/debian/pool/main"
-TMP="$(mktemp -d /tmp/kurani-build-repo-XXXXXX)"
+TMP="$(mktemp -d /tmp/clover-build-repo-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
 
 # Conteúdo gerado é reconstruído do zero (idempotente).
@@ -63,7 +63,7 @@ rm -rf "$OUT_DIR/debian"
 mkdir -p "$POOL" "$DIST/$COMP/binary-$ARCH"
 
 # --- 1. Pacotes locais (packaging/) ---
-log "Construindo pacotes locais do Kurani..."
+log "Construindo pacotes locais do Clover..."
 bash "$SCRIPT_DIR/make-local-pkgs.sh" "$TMP/pkgs"
 cp "$TMP"/pkgs/*.deb "$POOL/"
 
@@ -98,13 +98,13 @@ done
 # --- 4. Release ---
 log "Gerando Release..."
 apt-ftparchive \
-    -o "APT::FTPArchive::Release::Origin=Kurani" \
-    -o "APT::FTPArchive::Release::Label=Kurani" \
+    -o "APT::FTPArchive::Release::Origin=Clover" \
+    -o "APT::FTPArchive::Release::Label=Clover" \
     -o "APT::FTPArchive::Release::Suite=$SUITE" \
     -o "APT::FTPArchive::Release::Codename=$SUITE" \
     -o "APT::FTPArchive::Release::Architectures=$ARCH" \
     -o "APT::FTPArchive::Release::Components=$COMP" \
-    -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Kurani (Devuan Excalibur + SysVinit)" \
+    -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Clover (Devuan Excalibur + SysVinit)" \
     release "$DIST" > "$DIST/Release"
 # Índices imutáveis por hash (o apt busca pelo SHA256, sem race em updates).
 sed -i '/^Description:/a Acquire-By-Hash: yes' "$DIST/Release"
@@ -118,19 +118,19 @@ if [ -n "$GPG_KEY" ]; then
     gpg --batch --yes --pinentry-mode loopback --local-user "$GPG_KEY" \
         --digest-algo SHA256 -abs -o "$DIST/Release.gpg" "$DIST/Release"
     # Autoverificação com a chave pública versionada no repositório.
-    gpgv --keyring "$REPO_ROOT/repo/kurani-archive-keyring.gpg" \
+    gpgv --keyring "$REPO_ROOT/repo/clover-archive-keyring.gpg" \
         "$DIST/InRelease" >/dev/null 2>&1 \
-        || gpg --no-default-keyring --keyring "$REPO_ROOT/repo/kurani-archive-keyring.gpg" \
+        || gpg --no-default-keyring --keyring "$REPO_ROOT/repo/clover-archive-keyring.gpg" \
                --verify "$DIST/InRelease" >/dev/null 2>&1 \
-        || die "A assinatura gerada não confere com repo/kurani-archive-keyring.gpg! Use a chave correta."
+        || die "A assinatura gerada não confere com repo/clover-archive-keyring.gpg! Use a chave correta."
     SIGNED=1
 else
     warn "Sem --gpg-key: Release NÃO assinado (ok para teste local; não publique assim)."
 fi
 
 # --- 6. Arquivos auxiliares para o GitHub Pages ---
-cp "$REPO_ROOT/repo/kurani-archive-keyring.gpg" "$OUT_DIR/kurani-archive-keyring.gpg"
-cp "$REPO_ROOT/repo/kurani.list" "$OUT_DIR/kurani.list"
+cp "$REPO_ROOT/repo/clover-archive-keyring.gpg" "$OUT_DIR/clover-archive-keyring.gpg"
+cp "$REPO_ROOT/repo/clover.list" "$OUT_DIR/clover.list"
 if [ "$SIGNED" -eq 1 ]; then
     cp "$DIST/InRelease" "$OUT_DIR/InRelease"
 fi
@@ -139,26 +139,26 @@ COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
 PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
 cat > "$OUT_DIR/index.html" <<EOF
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kurani APT Repository</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clover APT Repository</title>
 <style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
-<h1>Repositório APT do Kurani (kurani-next)</h1>
-<p><strong>Kurani</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+kuraniN</code>).</p>
+<h1>Repositório APT do Clover (clover)</h1>
+<p><strong>Clover</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
 <h2>Como usar</h2>
-<pre>sudo install -m 0644 kurani-archive-keyring.gpg /usr/share/keyrings/
-echo "deb [signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg] $BASE_URL/debian $SUITE $COMP" \\
-  | sudo tee /etc/apt/sources.list.d/kurani.list
+<pre>sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
+echo "deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] $BASE_URL/debian $SUITE $COMP" \\
+  | sudo tee /etc/apt/sources.list.d/clover.list
 sudo apt update</pre>
-<p>Ou instale <code>kurani-archive-keyring</code>, <code>kurani-repo</code> e <code>kurani-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
-<h2>Metapacotes Kurani</h2>
+<p>Ou instale <code>clover-archive-keyring</code>, <code>clover-repo</code> e <code>clover-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
+<h2>Metapacotes Clover</h2>
 <ul>
-<li><code>kurani-desktop</code> — identidade, Central Kurani, Calamares, repositório e guarda.</li>
-<li><code>kurani-devel</code> — desenvolvimento: git, build-essential, cmake, gdb, Python 3, jq, shellcheck.</li>
-<li><code>kurani-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
-<li><code>kurani-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
-<li><code>kurani-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
-<li><code>kurani-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
+<li><code>clover-desktop</code> — identidade, Central Clover, Calamares, repositório e guarda.</li>
+<li><code>clover-devel</code> — desenvolvimento: git, build-essential, cmake, gdb, Python 3, jq, shellcheck.</li>
+<li><code>clover-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
+<li><code>clover-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
+<li><code>clover-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
+<li><code>clover-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>
 <table><thead><tr><th>Pacote</th><th>Versão</th></tr></thead><tbody>
@@ -166,11 +166,11 @@ $PKG_ROWS
 </tbody></table>
 <h2>Arquivos</h2>
 <ul>
-<li><a href="kurani.list">kurani.list</a> &middot; <a href="kurani-archive-keyring.gpg">kurani-archive-keyring.gpg</a></li>
+<li><a href="clover.list">clover.list</a> &middot; <a href="clover-archive-keyring.gpg">clover-archive-keyring.gpg</a></li>
 <li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a> &middot; <a href="debian/dists/$SUITE/Release">Release</a> &middot; <a href="debian/dists/$SUITE/Release.gpg">Release.gpg</a></li>
 <li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
 </ul>
-<p>Repositório: <a href="https://github.com/floatingskies/kurani-next">github.com/floatingskies/kurani-next</a></p>
+<p>Repositório: <a href="https://github.com/floatingskies/clover">github.com/floatingskies/clover</a></p>
 </body></html>
 EOF
 
@@ -178,7 +178,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in kurani-base-config kurani-magic kurani-calamares kurani-desktop kurani-devel kurani-design kurani-extras kurani-gaming kurani-rescue kurani-archive-keyring kurani-repo kurani-apt-guard; do
+for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

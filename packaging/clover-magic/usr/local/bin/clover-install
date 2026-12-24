@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Clover GNU Linux - clover-install
+# ---------------------------------------------------------------------------
+# Installer for Clover in Live mode. Uses Calamares (package clover-calamares)
+# when available; otherwise falls back to a simple installer (zenity + rsync).
+# Force the simple installer: CLOVER_USE_RSYNC=1 clover-install
+# ---------------------------------------------------------------------------
+# Already installed: do not open the installer (avoid erasing the disk).
+CLOVER_FORCE=0
+for _a in "$@"; do [ "$_a" = "--force" ] && CLOVER_FORCE=1; done
+SISTEMA_INSTALADO=0
+if [ -e /etc/clover/installed ]; then
+    SISTEMA_INSTALADO=1
+elif [ ! -e /run/live ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
+    SISTEMA_INSTALADO=1
+fi
+if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$CLOVER_FORCE" != "1" ]; then
+    MSG="Clover GNU Linux is already installed on this computer.\n\nUse the Clover Control Center to update and configure the system."
+    if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+        zenity --info --title="Install Clover" --text="$MSG" --width=440
+    else
+        echo "Clover GNU Linux is already installed on this computer."
+    fi
+    exit 0
+fi
+
+# Universal: keep the user's language. Calamares lets the user change it.
+export LANG="${LANG:-en_US.UTF-8}"
+export LC_ALL="${LC_ALL:-$LANG}"
+export LC_MESSAGES="${LC_MESSAGES:-$LANG}"
+
+if command -v calamares >/dev/null 2>&1 && [ "${CLOVER_USE_RSYNC:-0}" != "1" ]; then
+    if [ "$(id -u)" -eq 0 ]; then
+        exec calamares "$@"
+    fi
+    if command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env LANG="$LANG" LC_ALL="$LC_ALL" calamares "$@"
+    fi
+    exec sudo -E calamares "$@"
+fi
+
+# ---------------------------------------------------------------------------
+# Simple graphical installer (zenity, GTK 3 native theme) for Live mode.
+# ---------------------------------------------------------------------------
+set -euo pipefail
+
+TITLE="Install Clover"
+TARGET="/mnt/clover-install"
+
+msg_info()  { zenity --info --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf '%s\n' "$1"; }
+msg_warn()  { zenity --warning --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf '%s\n' "$1" >&2; }
+msg_error() { zenity --error --title="$TITLE" --text="$1" --width=460 2>/dev/null || printf 'ERROR: %s\n' "$1" >&2; }
+ask_yesno() {
+    zenity --question --title="$TITLE" --text="$1" --width=460 \
+        --ok-label="Continue" --cancel-label="Cancel" 2>/dev/null
+}
+pick_menu() {
+    # $1 = text, $2 = title, then pairs of (value, label)
+    local text="$1" title="$2"; shift 2
+    local args=()
+    while [ $# -ge 2 ]; do args+=( "$1" "$2" ); shift 2; done
+    zenity --list --title="$title" --text="$text" --width=560 --height=320 \
+        --column="Disk" --column="Details" --print-column=1 "${args[@]}" 2>/dev/null
+}
+
+die() {
+    msg_error "$1"
+    cleanup
+    exit 1
+}
+
+cleanup() {
+    set +e
+    for d in "$TARGET/dev/pts" "$TARGET/dev" "$TARGET/proc" "$TARGET/sys" "$TARGET/run"; do
+        mountpoint -q "$d" && umount "$d"
+    done
+    mountpoint -q "$TARGET" && umount "$TARGET"
+}
+
+# --- Need root ---
+if [ "$(id -u)" -ne 0 ]; then
+    exec pkexec "$0" "$@" 2>/dev/null || exec sudo "$0" "$@"
+fi
+
+trap cleanup EXIT
+
+# --- Check live mode ---
+if ! grep -q "boot=live" /proc/cmdline 2>/dev/null; then
+    ask_yesno "This installer is made for the Live system.\nIf you continue, the current system will be copied. Continue?" || exit 0
+fi
+
+# --- Pick the disk ---
+DISKS_LIST=()
+while read -r name size model; do
+    case "$name" in
+        loop*|ram*|sr*|zram*|fd*) continue ;;
+    esac
+    DISKS_LIST+=("$name" "$size - $model")
+done < <(lsblk -dno NAME,SIZE,MODEL 2>/dev/null | awk '{name=$1; size=$2; $1=$2=""; sub(/^  /,""); print name, size, $0}')
+
+[ "${#DISKS_LIST[@]}" -gt 0 ] || die "No hard disk found."
+
+DISK="$(pick_menu "WARNING: choose the target disk.\nALL data on the chosen disk will be ERASED." "$TITLE - Target disk" "${DISKS_LIST[@]}")" || exit 0
+[ -n "$DISK" ] || exit 0
+
+DEV="/dev/$DISK"
+[ -b "$DEV" ] || die "Device $DEV not found."
+
+ask_yesno "Install Clover on disk $DEV?\n\nALL DATA WILL BE ERASED." || exit 0
+
+# --- GPT partitioning: 512MB ESP + ext4 root ---
+case "$DISK" in
+    nvme*|mmcblk*|loop*) PART_PREFIX="${DEV}p" ;;
+    *)                   PART_PREFIX="${DEV}" ;;
+esac
+ESP="${PART_PREFIX}1"
+ROOT="${PART_PREFIX}2"
+
+zenity --progress --pulsate --auto-close --no-cancel --title="$TITLE" \
+    --text="Partitioning $DEV..." 2>/dev/null &
+PART_PID=$!
+parted -s "$DEV" mklabel gpt
+parted -s "$DEV" mkpart ESP fat32 1MiB 513MiB
+parted -s "$DEV" set 1 esp on
+parted -s "$DEV" mkpart root ext4 513MiB 100%
+partprobe "$DEV" 2>/dev/null || true
+sleep 2
+kill "$PART_PID" 2>/dev/null || true
+wait "$PART_PID" 2>/dev/null || true
+
+mkfs.vfat -F32 -n CLOVER_ESP "$ESP" >/dev/null
+mkfs.ext4 -F -L CLOVER_ROOT "$ROOT" >/dev/null
+
+# --- Mount target ---
+mkdir -p "$TARGET"
+mount "$ROOT" "$TARGET"
+mkdir -p "$TARGET/boot/efi"
+mount "$ESP" "$TARGET/boot/efi"
+
+# --- Copy live system with rsync ---
+zenity --info --title="$TITLE" --text="Copying the system (this can take a while)... Click OK to start." --width=420 2>/dev/null || true
+rsync -aAXH --info=progress2 \
+    --exclude=/proc/* --exclude=/sys/* --exclude=/dev/* --exclude=/run/* \
+    --exclude=/tmp/* --exclude=/mnt/* --exclude=/media/* \
+    --exclude=/lost+found --exclude=/boot/efi/* \
+    / "$TARGET/" || die "Could not copy the system with rsync."
+
+# --- fstab ---
+ROOT_UUID=$(blkid -s UUID -o value "$ROOT")
+ESP_UUID=$(blkid -s UUID -o value "$ESP")
+cat > "$TARGET/etc/fstab" <<EOF
+# /etc/fstab generated by clover-install
+UUID=$ROOT_UUID  /          ext4  errors=remount-ro  0 1
+UUID=$ESP_UUID   /boot/efi  vfat  umask=0077         0 1
+EOF
+
+# --- Remove live-mode leftovers ---
+rm -f "$TARGET/etc/sudoers.d/clover-live"
+rm -f "$TARGET/etc/sddm.conf.d/10-clover.conf"
+rm -f "$TARGET/etc/live/config.conf.d/10-clover.conf"
+rm -f "$TARGET/etc/skel/.config/autostart/clover-welcome.desktop"
+rm -f "$TARGET/home/clover/.config/clover-welcome.done"
+rm -f "$TARGET/etc/init.d/live-config" 2>/dev/null || true
+
+# --- Hostname and password ---
+HOSTNAME_NEW=$(zenity --entry --title="$TITLE" --text="Computer name (hostname):" --entry-text="clover" 2>/dev/null) || HOSTNAME_NEW="clover"
+[ -n "$HOSTNAME_NEW" ] && echo "$HOSTNAME_NEW" > "$TARGET/etc/hostname"
+
+msg_info "Now set the password of the user clover."
+chroot "$TARGET" passwd clover || true
+
+# --- Chroot: mount virtual systems and install GRUB ---
+mount --bind /dev  "$TARGET/dev"
+mount --bind /dev/pts "$TARGET/dev/pts"
+mount -t proc proc "$TARGET/proc"
+mount -t sysfs sys "$TARGET/sys"
+mount --bind /run "$TARGET/run"
+cp /etc/resolv.conf "$TARGET/etc/resolv.conf" 2>/dev/null || true
+
+chroot "$TARGET" update-initramfs -u -k all || true
+chroot "$TARGET" update-rc.d network-manager defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d sddm defaults 2>/dev/null || true
+chroot "$TARGET" update-rc.d zramswap defaults 2>/dev/null || true
+
+if [ -d /sys/firmware/efi ] && [ -d "$TARGET/usr/lib/grub/x86_64-efi" ]; then
+    chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+        --bootloader-id="Clover GNU Linux" --recheck || echo "Warning: grub-install UEFI failed" >> /tmp/clover-install.log
+fi
+if [ -d "$TARGET/usr/lib/grub/i386-pc" ]; then
+    chroot "$TARGET" grub-install --target=i386-pc --recheck "$DEV" || echo "Warning: grub-install BIOS failed" >> /tmp/clover-install.log
+fi
+chroot "$TARGET" update-grub || true
+
+sync
+msg_info "Installation complete!\n\nRemove the USB stick and restart the computer."
+exit 0

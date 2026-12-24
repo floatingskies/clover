@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU Linux - clover-services (Python 3 + GTK 3)
+=====================================================================
+Friendly service manager with init freedom. Lists the scripts in /etc/init.d,
+shows if each service is enabled at boot, and lets you see the status, start,
+stop, restart, enable or disable it. Root actions open through
+clover-magic-cmd so you always see the exact command first.
+Uses the native GTK 3 theme (no custom CSS).
+
+Usage:
+  clover-services            open the window (text mode without display)
+  clover-services --text     list services and boot state
+  clover-services --dry-run  list service actions and commands
+  clover-services --version
+"""
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Clover Services"
+APP_VERSION = "1.0.0"
+MAGIC = "/usr/local/bin/clover-magic-cmd"
+INIT_D = Path("/etc/init.d")
+
+
+def list_services():
+    out = []
+    if not INIT_D.is_dir():
+        return out
+    for p in sorted(INIT_D.iterdir()):
+        if not p.is_file() or not os.access(p, os.X_OK):
+            continue
+        name = p.name
+        if name in ("README", "skeleton"):
+            continue
+        enabled = False
+        for rc in ("/etc/rc2.d", "/etc/rc3.d", "/etc/rc5.d"):
+            d = Path(rc)
+            if d.is_dir() and any(f.name.startswith("S") and f.name.endswith(name) for f in d.iterdir()):
+                enabled = True
+                break
+        out.append((name, enabled))
+    return out
+
+
+ACTIONS = {
+    "status": ("Status of {s}", "/etc/init.d/{s} status"),
+    "start": ("Start {s}", "/etc/init.d/{s} start"),
+    "stop": ("Stop {s}", "/etc/init.d/{s} stop"),
+    "restart": ("Restart {s}", "/etc/init.d/{s} restart"),
+    "enable": ("Enable {s} at boot", "update-rc.d {s} defaults"),
+    "disable": ("Disable {s} at boot", "update-rc.d {s} remove"),
+}
+
+
+def print_text():
+    print(f"{APP_NAME} {APP_VERSION} - /etc/init.d services")
+    print("Init freedom: SysVinit scripts work with SysVinit; OpenRC and runit also use /etc/init.d on Devuan.")
+    for name, enabled in list_services():
+        print(f"  {name:<28} boot: {'yes' if enabled else 'no'}")
+    return 0
+
+
+def print_dry_run():
+    print(f"{APP_NAME} {APP_VERSION} - actions")
+    for key, (title, cmd) in ACTIONS.items():
+        print(f"{key:<8} {cmd.format(s='SERVICE')}")
+    return 0
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception:
+        return None
+
+    def run_magic(title, cmd):
+        if os.path.isfile(MAGIC) and os.access(MAGIC, os.X_OK):
+            subprocess.Popen([MAGIC, title, cmd], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+        else:
+            subprocess.Popen(["pkexec", "bash", "-c", cmd], start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL)
+
+    def show_status(name):
+        try:
+            res = subprocess.run(["/etc/init.d/" + name, "status"],
+                                 capture_output=True, text=True, timeout=8)
+            text = (res.stdout or "") + (res.stderr or "")
+            if not text.strip():
+                text = f"/etc/init.d/{name} status returned code {res.returncode}"
+        except Exception as exc:
+            text = str(exc)
+        dlg = Gtk.MessageDialog(transient_for=win, modal=True,
+                                message_type=Gtk.MessageType.INFO,
+                                buttons=Gtk.ButtonsType.CLOSE,
+                                text=f"Status: {name}")
+        dlg.format_secondary_text(text[:2000])
+        dlg.run()
+        dlg.destroy()
+
+    win = Gtk.Window(title=APP_NAME)
+    win.set_default_size(760, 560)
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(APP_NAME)
+    header.set_subtitle("Start, stop and enable services - works with SysVinit, OpenRC and runit")
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    win.add(root)
+
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text("Filter services...")
+    search.set_margin_start(10)
+    search.set_margin_end(10)
+    search.set_margin_top(8)
+    search.set_margin_bottom(8)
+    root.pack_start(search, False, False, 0)
+
+    sc = Gtk.ScrolledWindow()
+    sc.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    sc.add(listbox)
+    root.pack_start(sc, True, True, 0)
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    buttons.set_border_width(10)
+    btn_status = Gtk.Button(label="Status")
+    btn_start = Gtk.Button(label="Start")
+    btn_stop = Gtk.Button(label="Stop")
+    btn_restart = Gtk.Button(label="Restart")
+    btn_enable = Gtk.Button(label="Enable at boot")
+    btn_disable = Gtk.Button(label="Disable at boot")
+    for b in (btn_status, btn_start, btn_stop, btn_restart, btn_enable, btn_disable):
+        buttons.pack_start(b, False, False, 0)
+    root.pack_start(buttons, False, False, 0)
+
+    selected = {"name": None}
+    rows = {}
+
+    def populate(flt=""):
+        for r in listbox.get_children():
+            listbox.remove(r)
+        rows.clear()
+        flt = flt.strip().lower()
+        first = None
+        for name, enabled in list_services():
+            if flt and flt not in name.lower():
+                continue
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            box.set_border_width(8)
+            lbl = Gtk.Label(label=name)
+            lbl.set_xalign(0)
+            state = Gtk.Label(label="enabled at boot" if enabled else "disabled at boot")
+            state.get_style_context().add_class("dim-label")
+            box.pack_start(lbl, True, True, 0)
+            box.pack_end(state, False, False, 0)
+            row.add(box)
+            row.svc_name = name
+            listbox.add(row)
+            rows[name] = row
+            if first is None:
+                first = row
+        listbox.show_all()
+        if first:
+            listbox.select_row(first)
+            selected["name"] = first.svc_name
+        else:
+            selected["name"] = None
+
+    def on_select(_lb, row):
+        selected["name"] = row.svc_name if row is not None else None
+        active = selected["name"] is not None
+        for b in (btn_status, btn_start, btn_stop, btn_restart, btn_enable, btn_disable):
+            b.set_sensitive(active)
+
+    def do_action(key):
+        name = selected["name"]
+        if not name:
+            return
+        if key == "status":
+            show_status(name)
+            return
+        title, tmpl = ACTIONS[key]
+        run_magic(title.format(s=name) + " (Clover Services)", tmpl.format(s=name))
+        # Refresh boot state shortly after enable/disable.
+        if key in ("enable", "disable"):
+            from gi.repository import GLib
+            GLib.timeout_add_seconds(2, lambda: (populate(search.get_text()), False)[1])
+
+    listbox.connect("row-selected", on_select)
+    search.connect("search-changed", lambda e: populate(e.get_text()))
+    btn_status.connect("clicked", lambda *_: do_action("status"))
+    btn_start.connect("clicked", lambda *_: do_action("start"))
+    btn_stop.connect("clicked", lambda *_: do_action("stop"))
+    btn_restart.connect("clicked", lambda *_: do_action("restart"))
+    btn_enable.connect("clicked", lambda *_: do_action("enable"))
+    btn_disable.connect("clicked", lambda *_: do_action("disable"))
+    select_all = Gtk.Button(label="Select all")
+    buttons.pack_end(select_all, False, False, 0)
+    select_all.hide()
+
+    populate()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "--dry-run" in args:
+        return print_dry_run()
+    if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return print_text()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return print_text()
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

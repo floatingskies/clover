@@ -1,0 +1,7 @@
+// Clover GNU Linux - APT guard against system breakage
+// Blocks installing/upgrading systemd, systemd-sysv, systemd-resolved, snapd, kde-full
+// Blocks removing sysvinit-core, clover-base-config, clover-magic, clover-archive-keyring,
+// elogind, libpam-elogind, eudev, live-config-sysvinit.
+// Init freedom: openrc and runit are allowed.
+// To override on purpose: sudo CLOVER_ALLOW_BREAK=1 apt ...
+DPkg::Pre-Install-Pkgs { "/usr/lib/clover/apt-guard"; };

@@ -1,0 +1,26 @@
+#!/bin/sh
+# Clover - postinst do clover-base-config
+# Habilita os serviços SysVinit do Clover (update-rc.d) de forma idempotente.
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Correções de permissões (sudoers precisa ser 0440).
+    [ -f /etc/sudoers.d/clover-live ] && chmod 0440 /etc/sudoers.d/clover-live || true
+
+    # SysVinit: zram e marcador de boot (usado também no smoke test do CI).
+    update-rc.d zramswap defaults >/dev/null 2>&1 || true
+    update-rc.d clover-bootcheck defaults >/dev/null 2>&1 || true
+
+    # Regenera o grub.cfg para aplicar GRUB_DISTRIBUTOR="Clover" e incluir
+    # todos os kernels instalados (backports atual + LTS da base) e o memtest86+.
+    if [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
+        /usr/sbin/update-grub >/dev/null 2>&1 || true
+    fi
+
+    # Aplica o sysctl do Clover (pode falhar dentro do chroot; é opcional).
+    if command -v sysctl >/dev/null 2>&1; then
+        sysctl -e -p /etc/sysctl.d/99-clover.conf >/dev/null 2>&1 || true
+    fi
+fi
+
+exit 0

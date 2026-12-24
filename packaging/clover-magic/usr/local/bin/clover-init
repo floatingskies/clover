@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Clover GNU Linux - clover-init
+# ---------------------------------------------------------------------------
+# Init freedom: Clover does not force one init system. Pick the init you want
+# and keep the others available. This tool:
+#   - shows the current init (PID 1) and the selected boot init
+#   - lists the free inits (sysvinit, openrc, runit) and their package state
+#   - selects an init for the next boot through a GRUB kernel parameter
+#     (init=/sbin/openrc-init or init=/sbin/runit-init). The default sysvinit
+#     needs no parameter, so a bad choice never locks you out: the GRUB menu
+#     always boots SysVinit if you remove the parameter.
+# systemd is never installed or required.
+#
+# Usage:
+#   clover-init status
+#   clover-init list
+#   clover-init set sysvinit|openrc|runit [--dry-run]
+#   clover-init --help
+# ---------------------------------------------------------------------------
+set -u
+
+CONF="/etc/clover-init.conf"
+GRUB_CFG="/etc/default/grub.d/99-clover-init.cfg"
+DRY=0
+
+current_pid1() {
+    cat /proc/1/comm 2>/dev/null || echo unknown
+}
+
+selected_init() {
+    if [ -f "$CONF" ]; then
+        sed -n 's/^INIT=//p' "$CONF" | head -1
+    elif grep -qE 'init=/sbin/openrc-init|init=/sbin/runit-init' /proc/cmdline 2>/dev/null; then
+        case "$(cat /proc/cmdline)" in
+            *init=/sbin/openrc-init*) echo openrc ;;
+            *init=/sbin/runit-init*)  echo runit ;;
+        esac
+    else
+        echo sysvinit
+    fi
+}
+
+pkg_state() {
+    if command -v dpkg-query >/dev/null 2>&1 && \
+       dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'; then
+        echo "installed"
+    else
+        echo "not installed"
+    fi
+}
+
+init_binary() {
+    case "$1" in
+        openrc) echo "/sbin/openrc-init" ;;
+        runit)  echo "/sbin/runit-init" ;;
+        *)      echo "/sbin/init" ;;
+    esac
+}
+
+init_package() {
+    case "$1" in
+        sysvinit) echo "sysvinit-core" ;;
+        openrc)   echo "openrc" ;;
+        runit)    echo "runit-init" ;;
+    esac
+}
+
+show_status() {
+    echo "Clover init status"
+    echo "  PID 1 now:        $(current_pid1)"
+    echo "  Selected on boot: $(selected_init) ($(init_binary "$(selected_init)"))"
+    echo "  Init freedom:     sysvinit, openrc, runit (systemd is not installed)"
+}
+
+show_list() {
+    echo "Available inits in Clover GNU Linux:"
+    for i in sysvinit openrc runit; do
+        printf '  %-9s package %-13s %s\n' "$i" "$(init_package "$i")" "$(pkg_state "$(init_package "$i")")"
+    done
+    echo "  systemd   blocked (Clover keeps your boot simple and free)"
+}
+
+if [ $# -lt 1 ]; then
+    show_status
+    exit 0
+fi
+
+CMD="$1"; shift
+TARGET=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) DRY=1; shift ;;
+        sysvinit|openrc|runit) TARGET="$1"; shift ;;
+        *) echo "ERROR: unknown option: $1" >&2; exit 2 ;;
+    esac
+done
+
+case "$CMD" in
+    status) show_status ;;
+    list)   show_list ;;
+    set)
+        [ -n "$TARGET" ] || { echo "ERROR: use: clover-init set sysvinit|openrc|runit" >&2; exit 2; }
+        BIN="$(init_binary "$TARGET")"
+        PKG="$(init_package "$TARGET")"
+        if [ "$DRY" -eq 1 ]; then
+            echo "apt-get update && apt-get install -y $PKG"
+            echo "write $CONF: INIT=$TARGET"
+            if [ "$TARGET" = "sysvinit" ]; then
+                echo "write $GRUB_CFG: no init= parameter (SysVinit is the default)"
+            else
+                echo "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\""
+            fi
+            echo "update-grub"
+            exit 0
+        fi
+        if [ "$(id -u)" -ne 0 ]; then
+            if command -v sudo >/dev/null 2>&1; then
+                exec sudo /usr/local/bin/clover-init set "$TARGET"
+            elif command -v pkexec >/dev/null 2>&1; then
+                exec pkexec /usr/local/bin/clover-init set "$TARGET"
+            fi
+            echo "ERROR: run as root." >&2
+            exit 1
+        fi
+        export DEBIAN_FRONTEND=noninteractive
+        if [ "$(pkg_state "$PKG")" != "installed" ]; then
+            echo "==> Installing $PKG (init: $TARGET)"
+            apt-get update && apt-get install -y --no-install-recommends "$PKG" || {
+                echo "ERROR: could not install $PKG." >&2; exit 1; }
+        fi
+        mkdir -p /etc/default/grub.d
+        printf '# Clover GNU Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
+        if [ "$TARGET" = "sysvinit" ]; then
+            rm -f "$GRUB_CFG"
+        else
+            cat > "$GRUB_CFG" <<EOF
+# Clover GNU Linux - init freedom: boot with $TARGET
+GRUB_CMDLINE_LINUX_DEFAULT="\${GRUB_CMDLINE_LINUX_DEFAULT} init=$BIN"
+EOF
+        fi
+        if [ -x /usr/sbin/update-grub ]; then
+            update-grub >/dev/null 2>&1 || true
+        fi
+        echo "Clover: $TARGET selected for the next boot"
+        [ "$TARGET" = "sysvinit" ] || echo "  (GRUB menu entry without the init= parameter always boots SysVinit)"
+        ;;
+    -h|--help)
+        sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+        ;;
+    *) echo "ERROR: unknown command: $CMD (use status, list or set)" >&2; exit 2 ;;
+esac

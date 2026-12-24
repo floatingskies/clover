@@ -1,7 +1,0 @@
-// Kurani (kurani-next) - guarda do APT contra quebras do sistema
-// Recebe a lista de pacotes/ações do dpkg e bloqueia:
-//   - instalação/upgrade de systemd, systemd-sysv, systemd-resolved, snapd, kde-full
-//   - remoção/purga de sysvinit-core, kurani-base-config, kurani-magic,
-//     elogind, libpam-elogind, eudev, live-config-sysvinit
-// Para ignorar em um caso consciente: sudo KURANI_ALLOW_BREAK=1 apt ...
-DPkg::Pre-Install-Pkgs { "/usr/lib/kurani/apt-guard"; };
