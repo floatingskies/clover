@@ -22,16 +22,17 @@
   - software actions: LibreOffice Fresh, codecs, Flatpak/Flathub, Steam/Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`;
   - system actions: update, repair APT, clean, regenerate GRUB, Timeshift, signed Clover repository;
   - every action shows the exact command first, can copy it, and logs to `/var/log/clover/`.
-- **Six complete themes (light and dark):**
+- **KDE vanilla (slim, daily-ready):** upstream Plasma 6 Breeze theme and Breeze SDDM. The only KDE change is the Clover menu logo (`clover-tux` in Kickoff, Kicker and Dashboard) through the small Clover icon theme; all other KDE settings stay upstream. The daily base includes Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, SDDM settings, thumbnailers, printing and discovery.
+- **Six GTK 3 themes (light and dark):**
   - **Raspberry** / **Raspberry Dark** — based on Raspberry Pi OS Pixel (red accent);
   - **Clover** / **Clover Dark** — based on Mint-Y (green accent);
   - **Pop** / **Pop Dark** — Pop!_OS style (orange accent).
-  Each theme ships as GTK 3, KDE colour scheme and Konsole colour scheme. `clover-look <theme>` (or Control Center > Appearance) applies all of them live, with no logout.
+  `clover-look <theme>` (or Control Center > Appearance) sets the GTK 3 theme, the Clover icon theme and the upstream Breeze / Breeze Dark colour scheme live, with no logout.
 - **Clover logo and symbolic logo:** `clover-logo.png` and `clover-tux.png` are used everywhere: desktop, Start menu (Clover/CloverDark icon themes), SDDM, Calamares, fastfetch (`clover-logo.txt` ASCII art) and the tools. `clover-logo.svg`, `distributor-logo.svg` and `clover-tux.svg` embed those PNGs as base64 `<image>` instead of a pre-generated path; the `-symbolic.svg` icons stay dynamic (`currentColor` + `ColorScheme-Text`), so they follow light and dark themes.
-- **New wallpapers:** `clover-main.jpg` (default) and 20 Unsplash photos, normalized to 1920x1080 and each exposed in the KDE wallpaper selector (`/usr/share/wallpapers/Clover-*`).
+- **Community wallpapers (extra):** `clover-main.jpg` and 20 Unsplash photos, normalized to 1920x1080 and exposed in the KDE wallpaper selector (`/usr/share/wallpapers/Clover-*`). They are an optional community package (`clover-wallpapers`, also in `clover-extras`), not installed by default: the default wallpaper is upstream KDE Breeze.
 - **Tools:** `central-clover`, `clover-welcome`, `clover-help`, `clover-services` (service manager for SysVinit/OpenRC/runit), `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-magic-cmd`, `clover-desktop-sync`.
 - **Upstream-first:** package changes live in local `.deb` packages (`clover-base-config`, `clover-magic`, `clover-calamares`, `clover-repo`, `clover-archive-keyring`, `clover-apt-guard`) plus metapackages (`clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`) and patches to upstream packages (`+cloverN`, e.g. `nano`, `fastfetch`). `/etc/os-release` and friends use `dpkg-divert` over `base-files`.
-- **Base:** Devuan Excalibur with `sysvinit-core`, `eudev`, `elogind`, `polkitd`; backports (`excalibur-backports`) pinned at 100 (opt-in); current kernel from backports plus LTS 6.12; signed Clover repository pre-installed.
+- **Base:** Devuan Excalibur with `sysvinit-core`, `eudev`, `elogind`, `polkitd`; backports (`excalibur-backports`) pinned at 100 (opt-in); current kernel from backports plus LTS 6.12; signed Clover repository pre-installed; `apt-listchanges` and CPU microcode (`intel-microcode`/`amd64-microcode`) for a better Debian/Devuan base.
 - **Version:** 27 "Alfa" (packages `Version: 27.0.0`); next 28 "Beta".
 
 ## Build the ISO

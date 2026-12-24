@@ -2,7 +2,7 @@
 
 | Version | Codename | Status | Highlights |
 |---|---|---|---|
-| **27** | **Alfa** | **Current** | Universal base, init freedom (`clover-init`: SysVinit/OpenRC/runit), GTK 3 tools with native theme, six themes (Raspberry, Clover, Pop; light/dark), Clover logo + symbolic logo, new wallpapers, settings for everything |
+| **27** | **Alfa** | **Current** | Universal base, init freedom (`clover-init`: SysVinit/OpenRC/runit), GTK 3 tools with native theme, KDE Plasma 6 vanilla enxuto (Breeze, SDDM vanilla) com só o logo Clover nos 3 menus, Spectacle e base diária, temas GTK (Raspberry, Clover, Pop; light/dark), wallpapers da comunidade em pacote extra |
 | 28 | Beta | Next | To be planned |
 
 ## 27 "Alfa"
@@ -11,9 +11,12 @@
 - `.deb` packages with `Version: 27.0.0`;
 - Calamares branding `Clover GNU/Linux 27 (Alfa)`, sem slideshow/wallpaper durante a instalação (só a tela final de agradecimento);
 - Clover Control Center / Help / Welcome / Services / Rescue in Python + GTK 3 (native GTK theme);
-- themes: Raspberry / Raspberry Dark (Pixel style), Clover / Clover Dark (Mint-Y style), Pop / Pop Dark (Pop!_OS style), each as GTK 3 + KDE colour scheme + Konsole scheme;
+- KDE Plasma 6 vanilla enxuto: Breeze/Breeze Dark upstream, SDDM vanilla com tema Breeze; única alteração KDE é o logo `clover-tux` nos menus Kickoff/Kicker/Dashboard (tema de ícones Clover);
+- base diária KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão;
+- base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`;
+- temas: Raspberry / Raspberry Dark (Pixel style), Clover / Clover Dark (Mint-Y style), Pop / Pop Dark (Pop!_OS style), só GTK 3; `clover-look` usa Breeze/Breeze Dark upstream e o tema de ícones Clover;
 - init freedom: `clover-init status | list | set sysvinit|openrc|runit`;
-- logo: `clover-logo.png` + dynamic symbolic SVG; wallpapers: `clover-main.jpg` + 20 Unsplash photos.
+- logo: `clover-logo.png` + dynamic symbolic SVG; wallpapers da comunidade: pacote extra `clover-wallpapers` (`clover-main.jpg` + 20 fotos Unsplash).
 
 ## How to prepare the next version (28 Beta)
 

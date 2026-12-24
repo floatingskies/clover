@@ -1,8 +1,0 @@
-# Clover (clover) - Ajustes do tema Breeze do SDDM
-[General]
-background=/usr/share/backgrounds/clover/clover-main.jpg
-logo=/usr/share/pixmaps/clover-logo.png
-color=#1f6f9e
-showlogo=true
-showClock=true
-fontSize=10

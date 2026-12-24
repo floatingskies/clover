@@ -31,6 +31,8 @@ less
 nano
 vim-tiny
 bash-completion
+# Base Debian/Devuan: mostra changelogs nas atualizações
+apt-listchanges
 rsync
 parted
 dosfstools
@@ -67,6 +69,9 @@ firmware-atheros
 # Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
 # broadcom-sta-dkms e instalado sob demanda pela Central Clover).
 firmware-brcm80211
+# Microcódigo de CPU (segurança/estabilidade) quando disponível
+intel-microcode
+amd64-microcode
 
 # --- Kernel e sistema live (SysVinit) ---
 # Kernel LTS da base (6.12 no Excalibur): instalado aqui e mantido no sistema.
@@ -114,13 +119,23 @@ xserver-xorg-video-nouveau
 x11-xserver-utils
 xdg-utils
 xdg-desktop-portal-kde
+# Base KDE vanilla enxuta para uso no dia a dia (upstream Breeze)
+# kde-spectacle: captura de tela; kde-config-sddm: configurar SDDM (tema Breeze)
+kde-spectacle
+kde-config-sddm
+kwalletmanager
+kdeconnect
+dolphin-plugins
+kdegraphics-thumbnailers
+ffmpegthumbs
+print-manager
+cups
 # Utilitários leves que melhoram o uso no dia a dia
 ark
 okular
 kcalc
 kfind
 gwenview
-kde-spectacle
 kio-extras
 kde-config-gtk-style
 p7zip-full

@@ -51,8 +51,8 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/grub.d/99-clover-branding.cfg`: `GRUB_DISTRIBUTOR="Clover"` (o `postinst` roda `update-grub`).
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram e marcador de boot; `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
-- `/etc/skel/`: `.config/kwinrc`, layout do Plasma, autostart das boas-vindas e ícones da Área de Trabalho.
-- `/usr/share/backgrounds/clover/` (`clover-main.jpg` + 20 Unsplash wallpapers + wordmark), `/usr/share/wallpapers/Clover-*`, `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}`, `/usr/share/color-schemes/` and `/usr/share/konsole/` (6 themes each), `/usr/share/pixmaps/`, `/usr/share/icons/` (Clover, CloverDark, hicolor).
+- `/etc/skel/`: apenas `.config/kdeglobals` mínimo (só `[Icons] Theme=Clover`, o logo do menu), autostart das boas-vindas e ícones da Área de Trabalho. KDE e SDDM ficam vanilla (Breeze); nenhum `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole é instalado.
+- `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (Clover, CloverDark, hicolor).
 
 ### `clover-magic`
 
@@ -66,9 +66,14 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`) + branding em `/etc/calamares/branding/clover/`.
 - `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação para SysVinit (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d`, regenera o GRUB).
 
+### `clover-wallpapers` (extra da comunidade)
+
+- Opcional, não entra no ISO padrão; também é dependência do `clover-extras`.
+- `/usr/share/backgrounds/clover/` (`clover-main.jpg` + 20 wallpapers Unsplash + wordmark) e `/usr/share/wallpapers/Clover-*` para o seletor de papéis de parede do KDE.
+
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-rescue`: só declaram `Depends`; publicados no repositório APT.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`: só declaram `Depends`; publicados no repositório APT.
 
 ### `clover-archive-keyring`
 
@@ -125,6 +130,6 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Marca principal ("K"): ícone `clover-logo` (pixmaps + hicolor 256/512) e `distributor-logo.png`.
 - Tux + Clover: ícone `clover-tux` (instalador e boas-vindas).
 - Assinatura "Clover": `clover-wordmark.png`.
-- Default wallpaper: `/usr/share/backgrounds/clover/clover-main.jpg`.
-- 20 extra Unsplash wallpapers (1920x1080) with the credit in the file name.
+- Wallpaper padrão: Breeze do KDE (upstream).
+- Extras da comunidade: pacote `clover-wallpapers` com `clover-main.jpg` + 20 wallpapers Unsplash (1920x1080), com o crédito no nome do arquivo.
 - Logos: `clover-logo.png` (from the project artwork) and `clover-tux.png` are embedded (base64 `<image>`) in `clover-logo.svg`, `distributor-logo.svg` and `clover-tux.svg`; the `*-symbolic.svg` files stay dynamic (`currentColor`).

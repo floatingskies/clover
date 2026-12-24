@@ -38,8 +38,13 @@ Where to click:
 Everything is safe to repeat and the Control Center always shows the exact
 command before it runs. You can close any window and keep working.
 """),
-    ("themes", "Themes: Raspberry, Clover and Pop", """Six complete themes (light and dark), one click each
+    ("themes", "Themes: Raspberry, Clover and Pop", """KDE vanilla Breeze + GTK themes (light and dark)
 
+KDE keeps the upstream Breeze defaults. The only KDE change is the Clover
+logo icon theme used by the Start menu. For all other KDE options (colours,
+icons, effects, shortcuts), use System Settings.
+
+GTK 3 themes for GTK apps and the Clover tools:
   Clover / Clover Dark        based on Mint-Y (green accent)
   Raspberry / Raspberry Dark  based on Raspberry Pi OS Pixel (red accent)
   Pop / Pop Dark              inspired by Pop!_OS (orange accent)
@@ -54,12 +59,15 @@ Open Clover Control Center > Appearance and click a theme, or run:
   clover-look light     (same as clover)
   clover-look dark      (same as clover-dark)
 
-A theme changes KDE colours and Plasma style, the icon theme, the terminal
-colours and the GTK 3 theme used by GTK apps and by the Clover tools. The
-change is live: no logout and no restart.
+A theme uses the upstream Breeze (light) or Breeze Dark colour scheme and
+changes the GTK 3 theme and the Clover icon theme (menu logo). The change is
+live: no logout and no restart.
 
-Wallpapers: right click the desktop > Configure Desktop > Wallpaper. All
-Clover wallpapers appear in the list (folder Clover).
+Wallpapers: the default is the KDE Breeze wallpaper. The Clover community
+wallpapers are an extra package (not installed by default):
+  sudo apt install clover-wallpapers
+Then right click the desktop > Configure Desktop > Wallpaper and choose the
+Clover images.
 """),
     ("settings", "Configure everything", """One place for every setting
 

@@ -1,28 +1,4 @@
-# Clover (clover) - Padrões visuais do KDE Plasma 6
-[General]
-ColorScheme=CloverLight
-AccentColor=120,200,120
-BrowserApplication=firefox-esr.desktop
-FixedFont=Noto Sans Mono,10,-1,5,50,0,0,0,0,0
-Font=Noto Sans,10,-1,5,50,0,0,0,0,0
-MenuFont=Noto Sans,10,-1,5,50,0,0,0,0,0
-SmallFont=Noto Sans,9,-1,5,50,0,0,0,0,0
-ToolBarFont=Noto Sans,9,-1,5,50,0,0,0,0,0
-XftAntialias=true
-XftHintStyle=hintslight
-XftSubPixel=rgb
-widgetStyle=Breeze
-
+# Clover GNU/Linux - KDE vanilla: only the Clover menu logo icon theme.
+# Every other KDE setting uses the upstream Breeze defaults.
 [Icons]
 Theme=Clover
-
-[KDE]
-SingleClick=false
-ShowDeleteCommand=false
-ShowHelpButton=false
-ShowIntro=false
-WindowButtonLayout=0
-
-[KSplash]
-Engine=KSplashQML
-Theme=breeze

@@ -275,7 +275,6 @@ fi
 
 # --- Assets: Clover logo, Clover symbolic, new wallpapers ---
 for asset in \
-    usr/share/backgrounds/clover/clover-main.jpg \
     usr/share/pixmaps/clover-logo.png \
     usr/share/pixmaps/clover-tux.png \
     usr/share/pixmaps/clover-wordmark.png \
@@ -290,12 +289,13 @@ for asset in \
     usr/share/themes/Clover/gtk-3.0/gtk.css; do
     [ -s "packaging/clover-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
 done
-WP_COUNT=$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -ge 20 ]; then ok "wallpapers present ($WP_COUNT images, including clover-main.jpg)"; else fail "too few wallpapers in backgrounds/clover ($WP_COUNT; expected >= 20)"; fi
+WP_ROOT="packaging/clover-wallpapers"
+WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
+if [ "$WP_COUNT" -ge 20 ]; then ok "community wallpapers extra (clover-wallpapers): $WP_COUNT images, including clover-main.jpg"; else fail "too few wallpapers in clover-wallpapers ($WP_COUNT; expected >= 20)"; fi
 if python3 - <<'PYW'
 import json, os
 from pathlib import Path
-root = Path('packaging/clover-base-config')
+root = Path('packaging/clover-wallpapers')
 bg = root/'usr/share/backgrounds/clover'
 wp = root/'usr/share/wallpapers'
 imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
@@ -324,38 +324,39 @@ for d in pkgs:
     shot_tgt = os.readlink(shots[0])
     assert (bg/Path(shot_tgt).name).is_file(), shot_tgt
 PYW
-then ok "KDE wallpaper selector: $WP_COUNT packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in usr/share/wallpapers"; fi
+then ok "community wallpapers extra: $WP_COUNT KDE selector packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in clover-wallpapers"; fi
 
-APPLETSRC="packaging/clover-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc"
-grep -q 'Image=file:///usr/share/backgrounds/clover/clover-main.jpg' "$APPLETSRC" \
-    && ok "default wallpaper configured (clover-main.jpg)" || fail "default wallpaper is not clover-main.jpg"
-SYSTRAY_BAD=0
-while IFS= read -r sid; do
-    [ -z "$sid" ] && continue
-    if awk -v id="$sid" '
-        /^\[Containments\]\[[0-9]+\]$/ {
-            line=$0; sub(/^\[Containments\]\[/, "", line); sub(/\]$/, "", line)
-            inside = (line == id); next
-        }
-        /^\[/ { inside=0 }
-        inside && /^plugin=org\.kde\.plasma\.private\.systemtray$/ { found=1 }
-        END { exit !found }' "$APPLETSRC"; then
-        ok "appletsrc: system tray container [$sid] defined"
-    else
-        fail "appletsrc: SystrayContainmentId=$sid without a valid [Containments][$sid] block"
-        SYSTRAY_BAD=1
-    fi
-done < <(sed -n 's/^SystrayContainmentId=//p' "$APPLETSRC")
-KNOWN_PLUGINS=" org.kde.panel org.kde.desktopcontainment org.kde.plasma.kickoff org.kde.plasma.marginsseparator org.kde.plasma.taskmanager org.kde.plasma.panelspacer org.kde.plasma.systemtray org.kde.plasma.digitalclock org.kde.plasma.networkmanagement org.kde.plasma.volume org.kde.plasma.notifications org.kde.plasma.clipboard org.kde.plasma.devicenotifier org.kde.plasma.private.systemtray "
-BAD_PLUGIN=0
-while IFS= read -r plug; do
-    [ -z "$plug" ] && continue
-    case "$KNOWN_PLUGINS" in
-        *" $plug "*) : ;;
-        *) fail "appletsrc: plugin not available in Plasma 6 Excalibur: $plug"; BAD_PLUGIN=1 ;;
-    esac
-done < <(sed -n 's/^plugin=//p' "$APPLETSRC")
-[ "$BAD_PLUGIN" -eq 0 ] && ok "appletsrc: all plugins exist in Plasma 6 Excalibur"
+# KDE/SDDM vanilla: the only KDE change is the Clover menu-logo icon theme.
+for f in \
+    etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc \
+    etc/skel/.config/kwinrc \
+    etc/skel/.config/plasmarc \
+    etc/skel/.config/ksplashrc \
+    etc/skel/.config/kscreenlockerrc \
+    etc/skel/.config/konsolerc \
+    etc/skel/.local/share/konsole \
+    usr/share/konsole \
+    usr/share/color-schemes \
+    usr/share/sddm/themes/breeze/theme.conf.user \
+    usr/share/backgrounds/clover \
+    usr/share/wallpapers; do
+    [ ! -e "packaging/clover-base-config/$f" ] || fail "KDE/SDDM customization must be removed (vanilla): $f"
+done
+ok "KDE and SDDM vanilla: no custom appletsrc/kwinrc/plasmarc/ksplash/kscreenlocker/Konsole/colour schemes/SDDM theme/wallpapers in the base"
+if [ -s packaging/clover-base-config/etc/skel/.config/kdeglobals ] \
+    && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Clover$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && ! grep -qE '^(ColorScheme|AccentColor|Font|MenuFont)=' packaging/clover-base-config/etc/skel/.config/kdeglobals; then
+    ok "kdeglobals only sets the Clover menu-logo icon theme (all other KDE settings vanilla)"
+else
+    fail "kdeglobals must only set [Icons] Theme=Clover (KDE vanilla)"
+fi
+SDDM="packaging/clover-base-config/etc/sddm.conf.d/10-clover.conf"
+if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover$' "$SDDM" \
+    && ! grep -qE '^(background|logo|color|fontSize|Numlock)=' "$SDDM"; then
+    ok "SDDM vanilla: upstream Breeze theme, only Live autologin configured"
+else
+    fail "SDDM is not vanilla Breeze with Live autologin"
+fi
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
     fail "build still copies overlay/ directly to the chroot"
 else
@@ -363,7 +364,7 @@ else
 fi
 
 # ===========================================================================
-sec "4. Themes: Clover, Raspberry and Pop (light and dark)"
+sec "4. Themes: GTK 3 and Clover menu logo (KDE vanilla)"
 for t in Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-Dark; do
     d="packaging/clover-base-config/usr/share/themes/$t"
     if [ -s "$d/gtk-3.0/gtk.css" ] && [ -s "$d/index.theme" ] && grep -q "GtkTheme=$t" "$d/index.theme"; then
@@ -372,64 +373,15 @@ for t in Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-Dark; do
         fail "GTK 3 theme missing or invalid: $t"
     fi
 done
-for f in usr/share/konsole/Clover.profile etc/skel/.local/share/konsole/Clover.profile etc/skel/.config/kdeglobals etc/skel/.config/plasmarc etc/skel/.config/kscreenlockerrc usr/share/sddm/themes/breeze/theme.conf.user; do
-    [ -s "packaging/clover-base-config/$f" ] && ok "visual polish: $f" || fail "visual polish missing: $f"
-done
-grep -q '^ColorScheme=CloverLight' packaging/clover-base-config/etc/skel/.config/kdeglobals \
-    && ok "KDE default scheme CloverLight (Clover light theme)" || fail "kdeglobals without ColorScheme=CloverLight"
-awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=Clover$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
-    && ok "kdeglobals: icon theme Clover active" || fail "kdeglobals: [Icons] Theme=Clover missing"
-awk '/^\[Theme\]/{f=1;next} /^\[/{f=0} f && /^name=default$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/plasmarc \
-    && ok "plasmarc: Plasma theme default (light panel matches Clover light)" || fail "plasmarc without Theme name=default"
-grep -q '^ColorScheme=CloverLight' packaging/clover-base-config/usr/share/konsole/Clover.profile \
-    && ok "Konsole profile uses CloverLight" || fail "Clover.profile without ColorScheme=CloverLight"
-grep -q '^Opacity=0.9' packaging/clover-base-config/usr/share/konsole/Clover.profile \
-    && grep -q '^Opacity=0.9' packaging/clover-base-config/etc/skel/.local/share/konsole/Clover.profile \
-    && ok "Konsole light transparency (Opacity=0.9)" || fail "Konsole profile without Opacity=0.9"
-grep -q '^blurEnabled=true' packaging/clover-base-config/etc/skel/.config/kwinrc \
-    && ok "KWin blur enabled (kwinrc)" || fail "KWin without blur (kwinrc)"
-
-python3 - <<'PY2'
-import re
-def rgb(sec, key, path):
-    t=open(path).read()
-    m=re.search(r'^\['+re.escape(sec)+r'\]\n(.*?)(?=^\[|\Z)', t, re.M|re.S)
-    assert m, (path, sec)
-    mm=re.search(r'^'+key+r'=(\d+),(\d+),(\d+)$', m.group(1), re.M)
-    assert mm, (path, sec, key)
-    return tuple(map(int, mm.groups()))
-def lum(c): return 0.2126*c[0]+0.7152*c[1]+0.0722*c[2]
-base='packaging/clover-base-config/usr/share/color-schemes/'
-kbase='packaging/clover-base-config/usr/share/konsole/'
-MODES={'Clover':'light','CloverDark':'dark','Raspberry':'light','RaspberryDark':'dark','Pop':'light','PopDark':'dark'}
-for p, mode in MODES.items():
-    f=base+f'{p}.colors'
-    for sec in ('Colors:Header','Colors:Header][Inactive','Colors:Window','Colors:View','Colors:Button','Colors:Complementary','Colors:Tooltip','Colors:Selection'):
-        b=lum(rgb(sec,'BackgroundNormal',f)); fg=lum(rgb(sec,'ForegroundNormal',f))
-        if sec != 'Colors:Selection':
-            if mode=='light':
-                assert b > 190, (p, sec, 'light bg', b)
-                assert fg < 120, (p, sec, 'dark fg', fg)
-            else:
-                assert b < 90, (p, sec, 'dark bg', b)
-                assert fg > 170, (p, sec, 'light fg', fg)
-        hi,lo=max(b,fg),min(b,fg)
-        assert hi-lo >= 110, (p, sec, 'low contrast', hi-lo)
-    if mode=='light':
-        assert lum(rgb('WM','activeBackground',f)) > 190 and lum(rgb('WM','activeForeground',f)) < 120, (p,'WM light')
-    else:
-        assert lum(rgb('WM','activeBackground',f)) < 90 and lum(rgb('WM','activeForeground',f)) > 170, (p,'WM dark')
-    kf=kbase+f'{p}.colorscheme'
-    kt=open(kf).read()
-    for need in ('[Background]','[Foreground]','[General]','Description=') + tuple(f'[Color{i}]' for i in range(8)):
-        assert need in kt, (kf, need)
-    bg=lum(rgb('Background','Color',kf)); fg=lum(rgb('Foreground','Color',kf))
-    if mode=='light':
-        assert bg > 200 and fg < 120, (p, 'terminal light', bg, fg)
-    else:
-        assert bg < 90 and fg > 170, (p, 'terminal dark', bg, fg)
-PY2
-[ $? -eq 0 ] && ok "contrast: 6 themes (3 light / 3 dark) without mixing + matching Konsole terminal" || fail "invalid contrast/mode in themes or terminal"
+if [ ! -e packaging/clover-base-config/etc/skel/.config/kwinrc ] \
+    && [ ! -e packaging/clover-base-config/etc/skel/.config/plasmarc ] \
+    && [ ! -e packaging/clover-base-config/etc/skel/.config/kscreenlockerrc ] \
+    && [ ! -e packaging/clover-base-config/usr/share/konsole ] \
+    && [ ! -e packaging/clover-base-config/usr/share/color-schemes ]; then
+    ok "KDE vanilla: no custom KWin/Plasma/Konsole/colour schemes (upstream Breeze)"
+else
+    fail "KDE customizations still present (should be vanilla Breeze)"
+fi
 
 # Calamares: password rules + branding + contrast
 UC="packaging/clover-calamares/etc/calamares/modules/users.conf"
@@ -496,10 +448,11 @@ if [ -s "$ITD/index.theme" ] && grep -q '^Inherits=breeze-dark,hicolor' "$ITD/in
 else
     fail "CloverDark icon theme missing"
 fi
-if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=clover-tux$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
-    ok "Kickoff configured with icon=clover-tux (Kickoff, Kicker and Dashboard menus)"
+if [ ! -e packaging/clover-base-config/etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc ] \
+    && [ -L "$IT/scalable/apps/start-here-kde.svg" ] && [ -L "$ITD/scalable/apps/start-here-kde.svg" ]; then
+    ok "Upstream Kickoff/Kicker/Dashboard use clover-tux from the icon theme (no custom appletsrc)"
 else
-    fail "Kickoff (appletsrc) without icon=clover-tux"
+    fail "Start menus logo setup incomplete"
 fi
 if python3 - <<'PYS'
 import re, os, base64
@@ -662,40 +615,43 @@ else
     fail "apt-guard without init freedom note"
 fi
 
-# --- clover-look themes ---
+# --- clover-look (GTK + Clover icons; KDE stays vanilla Breeze) ---
 if [ -x packaging/clover-magic/usr/local/bin/clover-look ]; then
     LOOK_OK=1
-    while read -r m sc ic ks gtk; do
+    while read -r m sc ic pl gtk; do
         out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$m" 2>/dev/null | tail -1)"
-        case "$out" in *"mode=$m scheme=$sc icons=$ic terminal=$ks gtk=$gtk"*) ;; *) LOOK_OK=0; echo "  clover-look $m: $out" ;; esac
-    done <<'EOF'
-clover Clover Clover Clover Clover
-clover-dark CloverDark CloverDark CloverDark Clover-Dark
-raspberry Raspberry Clover Raspberry Raspberry
-raspberry-dark RaspberryDark CloverDark RaspberryDark Raspberry-Dark
-pop Pop Clover Pop Pop
-pop-dark PopDark CloverDark PopDark Pop-Dark
-EOF
+        case "$out" in *"mode=$m scheme=$sc icons=$ic gtk=$gtk"*) ;; *) LOOK_OK=0; echo "  clover-look $m: $out" ;; esac
+    done <<'LOOKEOF'
+clover Breeze Clover Clover Clover
+clover-dark BreezeDark CloverDark Clover-Dark Clover-Dark
+raspberry Breeze Clover Raspberry Raspberry
+raspberry-dark BreezeDark CloverDark Raspberry-Dark Raspberry-Dark
+pop Breeze Clover Pop Pop
+pop-dark BreezeDark CloverDark Pop-Dark Pop-Dark
+LOOKEOF
     for pair in "light clover" "dark clover-dark"; do
         set -- $pair
         out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$1" 2>/dev/null | tail -1)"
         case "$out" in *"mode=$2 "*) : ;; *) LOOK_OK=0; echo "  clover-look alias $1: $out" ;; esac
     done
-    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: 6 themes (light/dark) + icons + GTK + terminal, with light/dark shortcuts" \
-        || fail "clover-look does not apply all themes/schemes/icons/terminal/GTK"
+    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: 6 GTK themes (light/dark) + Clover icons + upstream Breeze/BreezeDark, with light/dark shortcuts" \
+        || fail "clover-look does not apply GTK/icons/upstream Breeze"
 else
     fail "clover-look missing"
 fi
 LOOK_LIGHT="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run clover 2>/dev/null || true)"
 LOOK_DARK="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run clover-dark 2>/dev/null || true)"
-if printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-desktoptheme default' \
-    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-desktoptheme breeze-dark' \
+if printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-colorscheme Breeze$' \
+    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-colorscheme BreezeDark$' \
+    && printf '%s\n' "$LOOK_LIGHT" | grep -q 'plasma-apply-desktoptheme breeze$' \
+    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-desktoptheme breeze-dark$' \
     && printf '%s\n' "$LOOK_LIGHT" | grep -q 'notifyChange 0' \
     && grep -q 'org.kde.KGlobalSettings.notifyChange "$t" 0' packaging/clover-magic/usr/local/bin/clover-look \
-    && grep -q 'org.kde.KWin.reconfigure' packaging/clover-magic/usr/local/bin/clover-look; then
-    ok "clover-look: live switch (plasma-apply-colorscheme/desktoptheme + notifyChange 0/3/4 + KWin reconfigure)"
+    && ! grep -q 'KWin.reconfigure' packaging/clover-magic/usr/local/bin/clover-look \
+    && ! grep -q 'ColorScheme=Clover' packaging/clover-magic/usr/local/bin/clover-look; then
+    ok "clover-look: uses upstream Breeze/Breeze Dark and refreshes live without custom KDE configs"
 else
-    fail "clover-look does not apply themes/icons/colours live"
+    fail "clover-look does not use vanilla Breeze or still changes KDE"
 fi
 
 # --- Welcome, help, desktop sync ---
@@ -730,6 +686,30 @@ else
     fail "clover-help without text/dry-run or new content"
 fi
 
+# --- Vanilla KDE daily base + Debian/Devuan base improvements ---
+if grep -qx 'kde-plasma-desktop' config/packages.list \
+    && grep -qx 'kde-spectacle' config/packages.list \
+    && grep -qx 'kde-config-sddm' config/packages.list \
+    && grep -qx 'kwalletmanager' config/packages.list \
+    && grep -qx 'kdeconnect' config/packages.list \
+    && grep -qx 'kdegraphics-thumbnailers' config/packages.list \
+    && grep -qx 'print-manager' config/packages.list \
+    && grep -qx 'cups' config/packages.list \
+    && grep -qx 'apt-listchanges' config/packages.list \
+    && grep -qx 'intel-microcode' config/packages.list \
+    && grep -qx 'amd64-microcode' config/packages.list; then
+    ok "vanilla KDE daily base (Spectacle, SDDM settings, KWallet, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
+else
+    fail "KDE daily base or Debian/Devuan base improvements missing in packages.list"
+fi
+if [ "$(sed -n 's/^Package:[[:space:]]*//p' packaging/clover-wallpapers/DEBIAN/control)" = "clover-wallpapers" ] \
+    && grep -q 'clover-wallpapers' packaging/clover-extras/DEBIAN/control \
+    && grep -q 'clover-wallpapers' scripts/build-repo.sh; then
+    ok "community wallpapers: separate clover-wallpapers package, included in clover-extras and repository"
+else
+    fail "clover-wallpapers package/listing missing"
+fi
+
 # --- Repo pre-installed + clover-update + repository action ---
 if grep -q 'clover-archive-keyring_\*\.deb /tmp/clover-repo_\*\.deb' scripts/02-chroot-setup.sh \
     && grep -q 'for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares' scripts/02-chroot-setup.sh \
@@ -743,9 +723,10 @@ if grep -q 'clover-archive-keyring_\*\.deb /tmp/clover-repo_\*\.deb' scripts/02-
 else
     fail "Clover repository not pre-installed or missing key/list/pin"
 fi
+UPDATE_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-update --dry-run 2>/dev/null || true)"
 if [ -x packaging/clover-magic/usr/local/bin/clover-update ] \
-    && bash packaging/clover-magic/usr/local/bin/clover-update --dry-run 2>/dev/null | grep -q '^apt-get update$' \
-    && bash packaging/clover-magic/usr/local/bin/clover-update --dry-run 2>/dev/null | grep -q '/etc/apt/sources.list.d/clover.list' \
+    && printf '%s\n' "$UPDATE_DRY" | grep -q '^apt-get update$' \
+    && printf '%s\n' "$UPDATE_DRY" | grep -q '/etc/apt/sources.list.d/clover.list' \
     && grep -q 'clover-update' packaging/clover-base-config/etc/motd; then
     ok "clover-update: updates through official repositories, cited in motd"
 else
@@ -969,7 +950,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

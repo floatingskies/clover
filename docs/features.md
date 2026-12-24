@@ -2,7 +2,8 @@
 
 ## Base system and init freedom
 
-- **Devuan Excalibur** (Debian 13 Trixie without systemd) built from scratch with `debootstrap --variant=minbase`.
+- **Devuan Excalibur** (Debian 13 Trixie without systemd) built from scratch with `debootstrap --variant=minbase`, plus `apt-listchanges` and CPU microcode (`intel-microcode`, `amd64-microcode`) for a solid base.
+- **KDE Plasma 6 vanilla enxuto:** upstream `kde-plasma-desktop` plus the daily tools (Dolphin, Konsole, Kate, **Spectacle**, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, SDDM settings, thumbnailers, printing). No custom KDE configs: only the Clover menu logo icon theme and the Clover desktop shortcuts.
 - **Default init: SysVinit** (`sysvinit-core`, `sysv-rc`, `initscripts`, `eudev`, `elogind`, `libpam-elogind`, `polkitd`, `dbus`).
 - **Init freedom:** `clover-init status | list | set sysvinit|openrc|runit`. The tool installs the chosen package and selects it for the next boot with a GRUB kernel parameter (`/etc/default/grub.d/99-clover-init.cfg`). The GRUB entry without the parameter always boots SysVinit, so it is always safe to go back. `clover-apt-guard` blocks systemd and allows OpenRC and runit.
 - **No systemd:** build step 02 aborts if `systemd` gets installed; `verify-repo.sh` forbids `systemd*`, `snapd`, `flatpak` pre-install and PIM suites in `packages.list`.
@@ -19,7 +20,7 @@ All graphical Clover tools are **Python 3 + GTK 3** (PyGObject). They use the **
 - **`clover-services`:** service manager for `/etc/init.d` (works with SysVinit, OpenRC and runit): status, start, stop, restart, enable/disable at boot.
 - **`clover-rescue`:** GParted, TestDisk, smartctl, ddrescue/fsarchiver instructions, Timeshift, diagnosis pack (`/tmp/clover-diagnostico-*.tar.gz`) and terminal.
 - **`clover-init`:** init freedom (see above).
-- **`clover-look`:** applies a full theme live (KDE colour scheme, Plasma style, icons, Konsole, GTK 3 settings + gsettings).
+- **`clover-look`:** applies the GTK 3 theme, the Clover icon theme (menu logo) and the upstream Breeze/Breeze Dark colour scheme live (no custom KDE configs).
 - **`clover-doctor`:** read-only health check (init freedom, systemd absent, disk, APT, backports pin, zram, GPU, snap/telemetry, services).
 - **`clover-install`:** opens Calamares (or the simple zenity+rsync fallback); refuses to run on an installed system.
 - **`clover-update`:** updates through the official repositories and repairs the signed Clover repository.
@@ -34,16 +35,16 @@ All graphical Clover tools are **Python 3 + GTK 3** (PyGObject). They use the **
 | Clover | Linux Mint Mint-Y | Clover | Clover Dark | green `#78c878` / `#8ed48e` |
 | Pop | Pop!_OS | Pop | Pop Dark | orange `#faa41a` |
 
-Each family provides a GTK 3 theme (`/usr/share/themes`), a KDE colour scheme (`/usr/share/color-schemes`) and a Konsole colour scheme (`/usr/share/konsole`). `clover-look <name>` applies all of them live. Shortcuts: `light` = Clover, `dark` = Clover Dark. CI checks contrast and that each theme is fully light or fully dark.
+Each family provides a GTK 3 theme (`/usr/share/themes`). KDE stays vanilla: the colour scheme is the upstream Breeze or Breeze Dark and the Plasma style is upstream Breeze (`breeze` / `breeze-dark`). `clover-look <name>` applies the GTK theme, the Clover icon theme (menu logo) and the matching Breeze scheme live. Shortcuts: `light` = Clover, `dark` = Clover Dark. No custom KDE colour schemes, Konsole schemes, KWin or Plasma files are shipped.
 
 ## Logo, symbolic logo and wallpapers
 
-- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes and pixmaps, SDDM and Calamares.
+- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes and pixmaps, and Calamares. SDDM is vanilla upstream Breeze (no custom theme).
 - **Start menus (Kickoff, Kicker, Dashboard):** `start-here`, `start-here-kde`, `start-here-kde-symbolic` and Kickoff use `clover-tux` (Tux + Clover).
 - **Tool icons:** each tool has its own Clover icon (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) on the desktop, applications menu and window title.
 - **Logo SVGs:** `clover-logo.svg` and `distributor-logo.svg` embed `clover-logo.png`; `clover-tux.svg` embeds `clover-tux.png`. The PNG is included as base64 inside an `<image>` element, so the SVG always matches the artwork (no hand-drawn or pre-generated path).
 - **Symbolic logo:** `clover-logo-symbolic.svg` and `distributor-logo-symbolic.svg` use `currentColor` + `ColorScheme-Text` (Breeze convention), so the desktop recolours them for light and dark themes.
-- **Wallpapers:** `clover-main.jpg` (default) plus 20 Unsplash photos from the project root, all normalized to 1920x1080, in `/usr/share/backgrounds/clover/` and each in `/usr/share/wallpapers/Clover-*` for the KDE wallpaper selector.
+- **Community wallpapers (extra):** `clover-wallpapers` package with `clover-main.jpg` plus 20 Unsplash photos, normalized to 1920x1080, in `/usr/share/backgrounds/clover/` and each in `/usr/share/wallpapers/Clover-*` for the KDE wallpaper selector. Not installed by default (also pulled by `clover-extras`); the default wallpaper is upstream KDE Breeze.
 - **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` uses `/usr/share/clover/clover-logo.txt` (ASCII art of the root `clover-logo.txt`) in Clover green; the upstream patch `+clover1` embeds the same art and detects `ID=clover`.
 
 ## Hardware, software and settings actions

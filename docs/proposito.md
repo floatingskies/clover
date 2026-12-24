@@ -11,7 +11,7 @@ It is built on **Devuan Excalibur 6** (Debian 13 Trixie rebuilt without systemd)
 3. **Nothing destructive outside APT:** customizations are local `.deb` packages tracked by dpkg. The only unavoidable conflict (`/etc/os-release`) uses `dpkg-divert`.
 4. **Easy for everyone:** configure everything from the Control Center, in plain language, with big targets and live theme switching (Raspberry, Clover, Pop; light and dark). Tools are Python + GTK 3 with the native GTK theme, and always show the exact command before running it.
 5. **Hardware support:** firmware and drivers (NVIDIA, Broadcom, Mesa/Vulkan, printers, Bluetooth, scanners, laptop battery) installed on demand from the Control Center.
-6. **Light and private:** KDE Plasma without the PIM suite, no snap, no telemetry, no pre-installed Flatpak. zram with 50% of RAM and zstd; Baloo off.
+6. **Light and private:** KDE Plasma 6 vanilla enxuto (upstream Breeze, Breeze SDDM, only the Clover logo in the menus; Spectacle and daily KDE apps), without the PIM suite, no snap, no telemetry, no pre-installed Flatpak. zram with 50% of RAM and zstd; Baloo off.
 7. **Universal:** neutral defaults (English, US keyboard, UTC), locale choice in the installer and in Settings, no region-specific lock-in.
 
 ## What Clover is not

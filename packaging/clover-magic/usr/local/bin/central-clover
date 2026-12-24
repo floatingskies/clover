@@ -325,8 +325,8 @@ ACTIONS = [
     # ------------------------------ Appearance ------------------------------
     {
         "id": "theme-clover",
-        "title": "Clover (light, Mint-Y style)",
-        "desc": "Light theme inspired by Mint-Y: soft greys, white cards, green accent. Sets KDE, GTK, icons and terminal at once.",
+        "title": "Clover Light (Breeze + Clover GTK)",
+        "desc": "Upstream KDE Breeze light colours, Clover icon theme (menu logo) and Clover GTK light theme.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Light",
@@ -336,8 +336,8 @@ ACTIONS = [
     },
     {
         "id": "theme-clover-dark",
-        "title": "Clover Dark (Mint-Y style)",
-        "desc": "Dark theme inspired by Mint-Y: charcoal surfaces with a soft green accent. KDE, GTK, icons and terminal together.",
+        "title": "Clover Dark (Breeze Dark + Clover GTK)",
+        "desc": "Upstream KDE Breeze Dark colours, Clover Dark icon theme (menu logo) and Clover GTK dark theme.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",
@@ -347,8 +347,8 @@ ACTIONS = [
     },
     {
         "id": "theme-raspberry",
-        "title": "Raspberry (light, Pixel style)",
-        "desc": "Light theme based on Raspberry Pi OS Pixel: clean grey windows and raspberry red accent. KDE, GTK, icons and terminal.",
+        "title": "Raspberry Light (Breeze + Raspberry GTK)",
+        "desc": "Upstream KDE Breeze light colours with the Raspberry GTK theme (Pixel style) and Clover icons.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Light",
@@ -358,8 +358,8 @@ ACTIONS = [
     },
     {
         "id": "theme-raspberry-dark",
-        "title": "Raspberry Dark (Pixel style)",
-        "desc": "Dark theme based on Raspberry Pi OS Pixel: deep grey surfaces and raspberry red accent.",
+        "title": "Raspberry Dark (Breeze Dark + Raspberry GTK)",
+        "desc": "Upstream KDE Breeze Dark colours with the Raspberry GTK dark theme (Pixel style) and Clover icons.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",
@@ -369,8 +369,8 @@ ACTIONS = [
     },
     {
         "id": "theme-pop",
-        "title": "Pop (light, Pop!_OS style)",
-        "desc": "Light theme inspired by Pop!_OS: bright surfaces and warm orange accent. KDE, GTK, icons and terminal.",
+        "title": "Pop Light (Breeze + Pop GTK)",
+        "desc": "Upstream KDE Breeze light colours with the Pop GTK theme (Pop!_OS style) and Clover icons.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Light",
@@ -380,8 +380,8 @@ ACTIONS = [
     },
     {
         "id": "theme-pop-dark",
-        "title": "Pop Dark (Pop!_OS style)",
-        "desc": "Dark theme inspired by Pop!_OS: dark grey surfaces and warm orange accent.",
+        "title": "Pop Dark (Breeze Dark + Pop GTK)",
+        "desc": "Upstream KDE Breeze Dark colours with the Pop GTK dark theme (Pop!_OS style) and Clover icons.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",

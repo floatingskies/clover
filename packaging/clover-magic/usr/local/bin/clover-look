@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 # Clover GNU/Linux - clover-look
 # ---------------------------------------------------------------------------
-# Applies a complete look in one step, live (no logout, no restart):
-#   - KDE colour scheme + accent + Plasma theme (light/dark)
-#   - icon theme (Clover / CloverDark)
-#   - Konsole terminal colours
-#   - GTK 3 theme (Raspberry / Clover / Pop, light or dark)
+# Applies the GTK 3 look and the Clover icon theme (menu logo) in one step,
+# live (no logout, no restart). KDE stays vanilla: the colour scheme is the
+# upstream Breeze / Breeze Dark and the Plasma theme is upstream Breeze.
 #
-# Themes:
-#   clover | clover-dark            Clover (based on Mint-Y, green)
-#   raspberry | raspberry-dark      Raspberry (based on Raspberry Pi OS Pixel, red)
-#   pop | pop-dark                  Pop (Pop!_OS style, orange)
+# Themes (GTK 3 + icon theme + upstream Breeze light/dark):
+#   clover | clover-dark            Clover GTK (Mint-Y style, green)
+#   raspberry | raspberry-dark      Raspberry GTK (Pixel style, red)
+#   pop | pop-dark                  Pop GTK (Pop!_OS style, orange)
 # Shortcuts: light = clover, dark = clover-dark.
 #
 # Usage:
@@ -43,51 +41,31 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || echo 0)"
 KDEGLOBALS="$TARGET_HOME/.config/kdeglobals"
 PLASMARC="$TARGET_HOME/.config/plasmarc"
-KWINRC="$TARGET_HOME/.config/kwinrc"
 GTK3RC="$TARGET_HOME/.config/gtk-3.0/settings.ini"
-KPROFILE="$TARGET_HOME/.local/share/konsole/Clover.profile"
-SYS_PROFILE="/usr/share/konsole/Clover.profile"
-
-current_mode() {
-    local cur=""
-    if [ -f "$KDEGLOBALS" ]; then
-        cur="$(sed -n 's/^ColorScheme=//p' "$KDEGLOBALS" | head -1)"
-    fi
-    case "$cur" in
-        Clover) echo "clover" ;;
-        CloverDark) echo "clover-dark" ;;
-        Raspberry) echo "raspberry" ;;
-        RaspberryDark) echo "raspberry-dark" ;;
-        Pop) echo "pop" ;;
-        PopDark) echo "pop-dark" ;;
-        *) echo "clover (default; current value: ${cur:-unknown})" ;;
-    esac
-}
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
-    echo "clover-look - Clover GNU/Linux themes (KDE + GTK + Konsole), live"
+    echo "clover-look - Clover GNU/Linux GTK + icon look (KDE stays vanilla Breeze), live"
     echo
     echo "Usage: clover-look <theme> [--dry-run] [--text]"
-    echo "  clover            light, Mint-Y inspired (green)"
-    echo "  clover-dark       dark, Mint-Y inspired (green)"
-    echo "  raspberry         light, Raspberry Pi OS Pixel inspired (red)"
-    echo "  raspberry-dark    dark, Raspberry Pi OS Pixel inspired (red)"
-    echo "  pop               light, Pop!_OS inspired (orange)"
-    echo "  pop-dark          dark, Pop!_OS inspired (orange)"
+    echo "  clover            Clover GTK light + Breeze light"
+    echo "  clover-dark       Clover GTK dark + Breeze Dark"
+    echo "  raspberry         Raspberry GTK light + Breeze light"
+    echo "  raspberry-dark    Raspberry GTK dark + Breeze Dark"
+    echo "  pop               Pop GTK light + Breeze light"
+    echo "  pop-dark          Pop GTK dark + Breeze Dark"
     echo "  light | dark      shortcuts for clover / clover-dark"
-    echo "Current theme: $(current_mode)"
     exit 0
 fi
 
-# SCHEME: KDE colour scheme | ICONS | PLASMA: light/dark Plasma style
-# ACCENT: r,g,b | GTK: GTK 3 theme name | KSCHEME: Konsole scheme | DESC
+# SCHEME: upstream KDE colour scheme | ICONS: Clover menu-logo icon theme
+# PLASMA: upstream Plasma style | GTK: GTK 3 theme | DESC
 case "$MODE" in
-    clover)         SCHEME="Clover";         ICONS="Clover";     PLASMA="default";     ACCENT="120,200,120"; GTK="Clover";        KSCHEME="Clover";        DESC="Clover (light)" ;;
-    clover-dark)    SCHEME="CloverDark";     ICONS="CloverDark"; PLASMA="breeze-dark"; ACCENT="142,212,142"; GTK="Clover-Dark";   KSCHEME="CloverDark";    DESC="Clover Dark" ;;
-    raspberry)      SCHEME="Raspberry";      ICONS="Clover";     PLASMA="default";     ACCENT="197,26,74";   GTK="Raspberry";     KSCHEME="Raspberry";     DESC="Raspberry (light)" ;;
-    raspberry-dark) SCHEME="RaspberryDark";  ICONS="CloverDark"; PLASMA="breeze-dark"; ACCENT="230,74,106";  GTK="Raspberry-Dark"; KSCHEME="RaspberryDark"; DESC="Raspberry Dark" ;;
-    pop)            SCHEME="Pop";            ICONS="Clover";     PLASMA="default";     ACCENT="250,164,26";  GTK="Pop";           KSCHEME="Pop";           DESC="Pop (light)" ;;
-    pop-dark)       SCHEME="PopDark";        ICONS="CloverDark"; PLASMA="breeze-dark"; ACCENT="250,164,26";  GTK="Pop-Dark";      KSCHEME="PopDark";       DESC="Pop Dark" ;;
+    clover)         SCHEME="Breeze";     ICONS="Clover";     PLASMA="breeze";      GTK="Clover";        DESC="Clover (light)" ;;
+    clover-dark)    SCHEME="BreezeDark"; ICONS="CloverDark"; PLASMA="breeze-dark"; GTK="Clover-Dark";   DESC="Clover Dark" ;;
+    raspberry)      SCHEME="Breeze";     ICONS="Clover";     PLASMA="breeze";      GTK="Raspberry";     DESC="Raspberry (light)" ;;
+    raspberry-dark) SCHEME="BreezeDark"; ICONS="CloverDark"; PLASMA="breeze-dark"; GTK="Raspberry-Dark"; DESC="Raspberry Dark" ;;
+    pop)            SCHEME="Breeze";     ICONS="Clover";     PLASMA="breeze";      GTK="Pop";           DESC="Pop (light)" ;;
+    pop-dark)       SCHEME="BreezeDark"; ICONS="CloverDark"; PLASMA="breeze-dark"; GTK="Pop-Dark";      DESC="Pop Dark" ;;
 esac
 case "$MODE" in
     *-dark) PREFER_DARK="true";  GS_SCHEME="prefer-dark" ;;
@@ -141,26 +119,22 @@ notify() {
 }
 
 if [ "$TEXT" -eq 1 ]; then
-    echo "Theme: $MODE ($DESC) -> colours $SCHEME, icons $ICONS, Plasma $PLASMA, GTK $GTK, terminal $KSCHEME"
+    echo "Look: $MODE ($DESC) -> upstream $SCHEME, icons $ICONS, Plasma $PLASMA, GTK $GTK"
     exit 0
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "plasma-apply-colorscheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group General --key ColorScheme $SCHEME"
-    echo "$KW --file $KDEGLOBALS --group General --key AccentColor $ACCENT"
     echo "$KW --file $KDEGLOBALS --group Icons --key Theme $ICONS"
     echo "$KW --file $PLASMARC --group Theme --key name $PLASMA"
     echo "plasma-apply-desktoptheme $PLASMA"
-    echo "$KW --file $KWINRC --group Plugins --key blurEnabled true"
-    echo "mkdir -p $(dirname "$KPROFILE") && cp $SYS_PROFILE $KPROFILE"
-    echo "sed -i 's/^ColorScheme=.*/ColorScheme=$KSCHEME/' $KPROFILE"
     echo "gtk settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
     echo "gsettings set org.gnome.desktop.interface gtk-theme $GTK"
     echo "gsettings set org.gnome.desktop.interface color-scheme $GS_SCHEME"
-    echo "notifyChange 0 (colours), 3 (settings), 4 (icons); KWin reconfigure"
+    echo "notifyChange 0 (colours), 3 (settings), 4 (icons)"
     echo "mode=$MODE plasma=$PLASMA"
-    echo "mode=$MODE scheme=$SCHEME icons=$ICONS terminal=$KSCHEME gtk=$GTK"
+    echo "mode=$MODE scheme=$SCHEME icons=$ICONS gtk=$GTK"
     exit 0
 fi
 
@@ -168,36 +142,20 @@ if [ -z "$KW" ]; then
     echo "WARNING: kwriteconfig6/5 not found; install plasma-workspace." >&2
     exit 1
 fi
-mkdir -p "$TARGET_HOME/.config" "$(dirname "$KPROFILE")" "$(dirname "$GTK3RC")"
+mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")"
 
-# 1) KDE colours, Plasma theme, icons and accent (files first, then live).
+# 1) KDE vanilla: upstream Breeze/Breeze Dark colour scheme + Clover menu-logo icons.
 if [ -n "$PLASMA_APPLY" ]; then
     run_user "$PLASMA_APPLY" "$SCHEME" >/dev/null 2>&1 || true
 fi
 run_user "$KW" --file "$KDEGLOBALS" --group General --key ColorScheme "$SCHEME" || true
-run_user "$KW" --file "$KDEGLOBALS" --group General --key AccentColor "$ACCENT" || true
 run_user "$KW" --file "$KDEGLOBALS" --group Icons --key Theme "$ICONS" || true
 run_user "$KW" --file "$PLASMARC" --group Theme --key name "$PLASMA" || true
 if [ -n "$PLASMA_THEME" ]; then
     run_user "$PLASMA_THEME" "$PLASMA" >/dev/null 2>&1 || true
 fi
-if [ -f "$KWINRC" ]; then
-    run_user "$KW" --file "$KWINRC" --group Plugins --key blurEnabled true || true
-fi
 
-# 2) Konsole profile points at the palette's scheme.
-if [ ! -f "$KPROFILE" ] && [ -f "$SYS_PROFILE" ]; then
-    run_user cp "$SYS_PROFILE" "$KPROFILE" 2>/dev/null || cp "$SYS_PROFILE" "$KPROFILE" || true
-fi
-if [ -f "$KPROFILE" ]; then
-    if grep -q '^ColorScheme=' "$KPROFILE"; then
-        sed -i "s/^ColorScheme=.*/ColorScheme=$KSCHEME/" "$KPROFILE" 2>/dev/null || true
-    else
-        printf '\nColorScheme=%s\n' "$KSCHEME" >> "$KPROFILE" 2>/dev/null || true
-    fi
-fi
-
-# 3) GTK 3 theme (used by GTK apps and by the Clover tools).
+# 2) GTK 3 theme (used by GTK apps and by the Clover tools).
 cat > "$GTK3RC" <<EOF
 [Settings]
 gtk-theme-name=$GTK
@@ -212,17 +170,14 @@ if [ -n "$GSETTINGS" ]; then
 fi
 
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-    chown "$TARGET_USER:" "$KDEGLOBALS" "$PLASMARC" "$KPROFILE" "$GTK3RC" 2>/dev/null || true
+    chown "$TARGET_USER:" "$KDEGLOBALS" "$PLASMARC" "$GTK3RC" 2>/dev/null || true
 fi
 
-# 4) Tell KDE and KWin to refresh immediately.
+# 3) Tell KDE to refresh immediately.
 notify 0
 notify 3
 notify 4
-if [ -n "$QDBUS" ]; then
-    run_user "$QDBUS" org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
-fi
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
     run_user kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
-echo "Clover: theme applied live -> $DESC (colours $SCHEME, icons $ICONS, Plasma $PLASMA, GTK $GTK, terminal $KSCHEME)."
+echo "Clover: look applied live -> $DESC (Breeze $SCHEME, icons $ICONS, GTK $GTK)."
