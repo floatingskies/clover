@@ -55,37 +55,55 @@ for tool in curl dpkg-deb xz gpgv awk; do
 done
 
 download() {
-    # $1 = URL, $2 = destino
-    local url="$1" out="$2"
-    if curl -fsSL --retry 3 --max-time 180 "$url" -o "$out" \
-        || wget -q -T 60 -O "$out" "$url"; then
+    # $1 = URL, $2 = destino. Baixa para .part e so troca no fim (atomico):
+    # um download interrompido nunca deixa um arquivo valido pela metade no cache.
+    local url="$1" out="$2" tmp="$2.part"
+    rm -f "$tmp"
+    if curl -fsSL --retry 3 --max-time 180 "$url" -o "$tmp" \
+        || wget -q -T 60 -O "$tmp" "$url"; then
+        mv -f "$tmp" "$out"
         return 0
     fi
+    rm -f "$tmp"
     # Fallback: tenta HTTPS no mesmo espelho antes de desistir.
     case "$url" in
         http://deb.devuan.org/*)
             url="https://deb.devuan.org/${url#http://deb.devuan.org/}"
             log "AVISO: HTTP falhou; tentando $url" >&2
-            curl -fsSL --retry 3 --max-time 180 "$url" -o "$out" \
-                || wget -q -T 60 -O "$out" "$url" \
-                || die "Falha ao baixar $1 (HTTP e HTTPS)"
+            curl -fsSL --retry 3 --max-time 180 "$url" -o "$tmp" \
+                || wget -q -T 60 -O "$tmp" "$url" \
+                || { rm -f "$tmp"; die "Falha ao baixar $1 (HTTP e HTTPS)"; }
+            mv -f "$tmp" "$out"
             ;;
         *) die "Falha ao baixar $1" ;;
     esac
 }
 
-# Descobre o caminho (Filename) de um pacote no índice do Devuan Excalibur.
+# Cache valido: arquivo existe, e um .deb integro e foi baixado da mesma URL
+# (o nome do .deb inclui a versao; se o indice mudar, baixa de novo).
+cache_valid() {
+    local file="$1" url="$2"
+    [ -s "$file" ] || return 1
+    dpkg-deb -I "$file" >/dev/null 2>&1 || return 1
+    [ -f "$file.url" ] && [ "$(cat "$file.url" 2>/dev/null)" = "$url" ] || return 1
+    return 0
+}
+
+# Descobre o caminho (Filename) de um pacote no indice do Devuan Excalibur.
 fetch_pkg_filename() {
     local pkg="$1"
     local index="$CACHE_DIR/Packages-main"
 
     mkdir -p "$CACHE_DIR"
-    if [ ! -s "$index" ]; then
-        # stderr: esta função é chamada dentro de $(...), não misture log com o retorno.
-        log "Baixando índice de pacotes do Devuan Excalibur..." >&2
-        download "$MIRROR/dists/$SUITE/main/binary-$ARCH/Packages.xz" "$index.xz"
-        xz -dc "$index.xz" > "$index"
-    fi
+    # O indice NAO e reaproveitado entre builds: o cache do CI guarda o
+    # diretorio inteiro, e um indice antigo apontaria para .deb que ja sairam
+    # do espelho. Baixa e descompacta sempre, de forma atomica.
+    rm -f "$index" "$index.xz" "$index.xz.part" "$index.part"
+    # stderr: esta funcao e chamada dentro de $(...), nao misture log com o retorno.
+    log "Baixando indice de pacotes do Devuan Excalibur..." >&2
+    download "$MIRROR/dists/$SUITE/main/binary-$ARCH/Packages.xz" "$index.xz"
+    xz -dc "$index.xz" > "$index.part" || die "Falha ao descompactar o indice de pacotes."
+    mv -f "$index.part" "$index"
 
     awk -v p="$pkg" '
         BEGIN { RS=""; FS="\n" }
@@ -106,13 +124,22 @@ KEY_FN="$(fetch_pkg_filename devuan-keyring)"
 [[ "$DB_FN"  =~ ^pool/ ]] || die "debootstrap não encontrado no índice do Devuan (retorno: '$DB_FN')."
 [[ "$KEY_FN" =~ ^pool/ ]] || die "devuan-keyring não encontrado no índice do Devuan (retorno: '$KEY_FN')."
 
-# Cache: reaproveita os .deb baixados em builds anteriores (CI e local).
-if [ -s "$CACHE_DIR/debootstrap.deb" ] && dpkg-deb -I "$CACHE_DIR/debootstrap.deb" >/dev/null 2>&1 \
-    && [ -s "$CACHE_DIR/devuan-keyring.deb" ] && dpkg-deb -I "$CACHE_DIR/devuan-keyring.deb" >/dev/null 2>&1; then
+# Cache: reaproveita os .deb baixados em builds anteriores (CI e local) so
+# quando o arquivo e um .deb valido e veio da mesma URL/versao do indice atual.
+DB_URL="$MIRROR/$DB_FN"
+KEY_URL="$MIRROR/$KEY_FN"
+if cache_valid "$CACHE_DIR/debootstrap.deb" "$DB_URL" \
+    && cache_valid "$CACHE_DIR/devuan-keyring.deb" "$KEY_URL"; then
     log "Usando debootstrap e devuan-keyring do cache ($CACHE_DIR)."
 else
-    download "$MIRROR/$DB_FN"  "$CACHE_DIR/debootstrap.deb"
-    download "$MIRROR/$KEY_FN" "$CACHE_DIR/devuan-keyring.deb"
+    if ! cache_valid "$CACHE_DIR/debootstrap.deb" "$DB_URL"; then
+        download "$DB_URL" "$CACHE_DIR/debootstrap.deb"
+        printf '%s\n' "$DB_URL" > "$CACHE_DIR/debootstrap.deb.url"
+    fi
+    if ! cache_valid "$CACHE_DIR/devuan-keyring.deb" "$KEY_URL"; then
+        download "$KEY_URL" "$CACHE_DIR/devuan-keyring.deb"
+        printf '%s\n' "$KEY_URL" > "$CACHE_DIR/devuan-keyring.deb.url"
+    fi
 fi
 
 rm -rf "$DB_DIR" "$KEY_DIR"
@@ -140,6 +167,12 @@ log "Executando debootstrap (suite=$SUITE, arch=$ARCH, variant=minbase)..."
 # O script do Devuan já inclui devuan-keyring e sysvinit-core no minbase.
 # --components=main: pacotes não livres e firmwares entram depois via sources.list.
 mkdir -p "$CACHE_DIR/apt"
+# Um .deb corrompido deixado por um build interrompido no cache do debootstrap
+# quebraria o debootstrap; remove apenas os invalidos antes de comecar.
+for deb in "$CACHE_DIR/apt"/*.deb; do
+    [ -e "$deb" ] || continue
+    dpkg-deb -I "$deb" >/dev/null 2>&1 || rm -f "$deb"
+done
 DEBOOTSTRAP_DIR="$DB_DIR/usr/share/debootstrap" \
 "$DB_DIR/usr/sbin/debootstrap" \
     --variant=minbase \

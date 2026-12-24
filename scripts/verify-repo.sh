@@ -720,17 +720,36 @@ if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
 else
     fail "CI workflow not aligned with the single ISO build"
 fi
-if grep -q 'smoke-iso.sh --uefi' .github/workflows/build-iso.yml \
-    && grep -q 'ovmf' .github/workflows/build-iso.yml \
-    && grep -q 'actions/cache@v4' .github/workflows/build-iso.yml \
-    && grep -q -- '--uefi' scripts/smoke-iso.sh \
-    && grep -q 'OVMF_CODE' scripts/smoke-iso.sh \
-    && grep -q 'actions/cache@v4' .github/workflows/build-iso.yml \
-    && grep -q -- '--cache-dir' scripts/01-debootstrap.sh; then
-    ok "CI: BIOS and UEFI (OVMF CD-ROM) smoke boots in QEMU plus debootstrap/package cache"
-else
-    fail "CI missing UEFI smoke boot, ovmf or build cache"
-fi
+UEFI_OK=1
+grep -q -- '--uefi' scripts/smoke-iso.sh || UEFI_OK=0
+bash scripts/smoke-iso.sh --help >/dev/null 2>&1 || UEFI_OK=0
+grep -q 'OVMF_CODE_4M.fd' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'OVMF_VARS_4M.fd' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'if=pflash,format=raw,unit=0,readonly=on' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'if=pflash,format=raw,unit=1' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q -- '-cdrom "$ISO"' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'serial "file:$SERIAL"' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'CLOVER_BOOT_OK' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'CLOVER_FAIL' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'init=${EXPECT_PID1}' scripts/smoke-iso.sh || UEFI_OK=0
+grep -q 'smoke-iso.sh --uefi "dist/clover-amd64.iso"' .github/workflows/build-iso.yml || UEFI_OK=0
+grep -q 'smoke-iso.sh "dist/clover-amd64.iso"' .github/workflows/build-iso.yml || UEFI_OK=0
+grep -q 'qemu-system-x86 ovmf xorriso' .github/workflows/build-iso.yml || UEFI_OK=0
+[ "$UEFI_OK" -eq 1 ] && ok "smoke-iso --uefi: OVMF pflash (code readonly + vars copy), ISO as CD-ROM, serial file, marker CLOVER_BOOT_OK init=init and CI runs BIOS + UEFI" \
+    || fail "UEFI smoke boot script/CI incomplete (OVMF, serial marker or CI steps)"
+CACHE_OK=1
+grep -q -- '--cache-dir="$CACHE_DIR/apt"' scripts/01-debootstrap.sh || CACHE_OK=0
+grep -q 'cache_valid()' scripts/01-debootstrap.sh || CACHE_OK=0
+grep -q 'debootstrap.deb.url' scripts/01-debootstrap.sh || CACHE_OK=0
+grep -q '\.part' scripts/01-debootstrap.sh || CACHE_OK=0
+if grep -q 'if \[ ! -s "\$index" \]' scripts/01-debootstrap.sh; then CACHE_OK=0; fi
+grep -q 'rm -f "\$index" "\$index.xz"' scripts/01-debootstrap.sh || CACHE_OK=0
+grep -q 'dpkg-deb -I "\$deb"' scripts/01-debootstrap.sh || CACHE_OK=0
+grep -q 'path: ${{ runner.temp }}/clover-build/cache' .github/workflows/build-iso.yml || CACHE_OK=0
+grep -q 'CLOVER_WORK: ${{ runner.temp }}/clover-build' .github/workflows/build-iso.yml || CACHE_OK=0
+grep -q 'actions/cache@v4' .github/workflows/build-iso.yml || CACHE_OK=0
+[ "$CACHE_OK" -eq 1 ] && ok "debootstrap cache: fresh Packages index, URL/version-checked .deb cache, atomic .part downloads, --cache-dir and matching CI cache path" \
+    || fail "debootstrap cache unsafe or CI cache path mismatch"
 if grep -q 'update-rc.d' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && ! grep -qE 'openrc|rc-update' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
     ok "calamares post-install: enables services with update-rc.d (SysVinit)"

@@ -7,7 +7,9 @@
 #   - Espera o marcador CLOVER_BOOT_OK (serviço SysVinit clover-bootcheck)
 #   - Falha em Kernel panic, systemd como PID 1 ou timeout
 #
-# Uso: scripts/smoke-iso.sh [ISO] [timeout_segundos]
+# Uso: scripts/smoke-iso.sh [--uefi] [ISO] [timeout_segundos]
+#   sem --uefi: extrai kernel/initrd da ISO e inicia direto no QEMU (BIOS)
+#   com --uefi: inicia a ISO como CD-ROM pelo OVMF (GRUB + UEFI reais)
 # ---------------------------------------------------------------------------
 set -euo pipefail
 
@@ -47,15 +49,17 @@ if [ "$UEFI" -eq 1 ]; then
     # Boot real da ISO pela UEFI (OVMF): testa o GRUB e a entrada híbrida.
     OVMF_CODE=""
     for c in /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/OVMF/OVMF_CODE.fd /usr/share/ovmf/OVMF.fd; do
-        [ -f "$c" ] && { OVMF_CODE="$c"; break; }
+        [ -s "$c" ] && { OVMF_CODE="$c"; break; }
     done
     OVMF_VARS=""
     for v in /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/OVMF/OVMF_VARS.fd; do
-        [ -f "$v" ] && { OVMF_VARS="$v"; break; }
+        [ -s "$v" ] && { OVMF_VARS="$v"; break; }
     done
     [ -n "$OVMF_CODE" ] && [ -n "$OVMF_VARS" ] || die "OVMF não encontrado (instale o pacote ovmf)."
-    cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd"
-    log "Boot UEFI (OVMF) da ISO como CD-ROM..."
+    cp "$OVMF_VARS" "$TMP/OVMF_VARS.fd" || die "Não foi possível copiar OVMF_VARS."
+    log "Boot UEFI da ISO pelo OVMF: $OVMF_CODE (vars: $TMP/OVMF_VARS.fd)"
+    # q35 + pflash: codigo OVMF somente leitura (unit=0) e variaveis graváveis
+    # (unit=1). O marcador clover-bootcheck escreve direto em /dev/ttyS0.
     ARGS=(
         -m 4096 -smp 2 -machine q35 -display none -no-reboot -boot d
         -drive "if=pflash,format=raw,unit=0,readonly=on,file=$OVMF_CODE"
@@ -116,11 +120,13 @@ case "$RESULT" in
     ok)
         MARKER="$(grep -a 'CLOVER_BOOT_OK' "$SERIAL" | tr -d '\000\r' | tail -1)"
         echo "$MARKER"
-        if echo "$MARKER" | grep -q "init=${EXPECT_PID1}"; then
-            log "OK: userspace subiu (PID 1 = ${EXPECT_PID1}) e o marcador de boot foi gravado."
+        MODE_LABEL="BIOS"
+        [ "$UEFI" -eq 1 ] && MODE_LABEL="UEFI (OVMF)"
+        if echo "$MARKER" | grep -qE "CLOVER_BOOT_OK init=${EXPECT_PID1}( |$)"; then
+            log "OK ($MODE_LABEL): userspace subiu (PID 1 = ${EXPECT_PID1}) e o marcador de boot foi gravado na serial."
             exit 0
         fi
-        die "Boot chegou ao marcador, mas o PID 1 não é ${EXPECT_PID1}: $MARKER"
+        die "Boot $MODE_LABEL chegou ao marcador, mas o PID 1 não é ${EXPECT_PID1}: $MARKER"
         ;;
     panic) die "Kernel panic detectado no boot." ;;
     fail-marker) die "Marcador de falha detectado (systemd como PID 1?)." ;;
