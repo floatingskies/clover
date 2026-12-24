@@ -141,10 +141,29 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Preparar notas da release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          source VERSION
+          {
+            echo "## Clover GNU/Linux ${CLOVER_RELEASE_NAME}"
+            echo ""
+            echo "- Versão: ${CLOVER_RELEASE_NAME}"
+            echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo ""
+            echo "### Arquivos"
+            echo ""
+            echo "- \`clover-sysvinit-amd64.iso\`: live e instalação, SysVinit (padrão)"
+            echo "- \`clover-openrc-amd64.iso\`: live e instalação, OpenRC"
+            echo "- \`SHA256SUMS\`, manifestos de pacotes e políticas de backports"
+          } > release-body.md
+
       - name: Release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          body_path: release-body.md
           files: |
             dist/clover-*-amd64.iso
             dist/SHA256SUMS
