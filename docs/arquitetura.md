@@ -132,6 +132,6 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Marca principal: ícone `clover-logo` (pixmaps e hicolor 256/512) e `distributor-logo.png`.
 - Tux com trevo: ícone `clover-tux` (instalador e boas-vindas).
 - Assinatura Clover: `clover-wordmark.png`.
-- Papel de parede padrão: Breeze do KDE.
+- Papel de parede padrão: foto da comunidade `clover-eduardo-bresciani-N-S75zDzW2c.jpg` (1920x1080), em `/usr/share/backgrounds/clover/` e no pacote KDE `/usr/share/wallpapers/Clover`. O `clover-base-config` define o fundo do tema Breeze do SDDM (`theme.conf.user`) e o papel de parede padrão do Plasma (`org.kde.breeze.desktop/contents/defaults`, com `dpkg-divert`).
 - Extras da comunidade: pacote `clover-wallpapers` com `clover-main.jpg` e 20 papéis de parede do Unsplash (1920x1080), com o crédito no nome do arquivo.
 - SVGs: `clover-logo.svg` e `distributor-logo.svg` contêm `clover-logo.png`; `clover-tux.svg` contém `clover-tux.png`. O PNG fica em base64 dentro de `<image>`. Os arquivos `*-symbolic.svg` são dinâmicos (`currentColor`).

@@ -10,5 +10,5 @@ Description: Extra community wallpapers for Clover GNU/Linux
  Community extras: clover-main.jpg and 20 community photos (Unsplash),
  normalized to 1920x1080, in /usr/share/backgrounds/clover and each
  exposed in the KDE wallpaper selector (/usr/share/wallpapers/Clover-*).
- Not installed by default: the default KDE Plasma wallpaper is upstream
- Breeze. Install with: apt install clover-wallpapers
+ Not installed by default: the default wallpaper (Plasma and SDDM) comes in
+ clover-base-config. Install with: apt install clover-wallpapers

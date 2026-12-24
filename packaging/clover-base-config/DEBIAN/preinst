@@ -21,6 +21,20 @@ divert_breeze() {
     fi
 }
 
+# O tema global Breeze (plasma-workspace) define o papel de parede padrão em
+# contents/defaults. O Clover troca só o papel de parede (Image=Clover) e
+# guarda o original como *.upstream.
+divert_file() {
+    f="$1"; d="$2"
+    if [ -e "$f" ] || [ -L "$f" ]; then
+        dpkg-divert --package clover-base-config \
+            --add --divert "$d" --rename "$f" >/dev/null 2>&1 || true
+    else
+        dpkg-divert --package clover-base-config \
+            --add --divert "$d" "$f" >/dev/null 2>&1 || true
+    fi
+}
+
 case "$1" in
     install|upgrade)
         for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
@@ -41,6 +55,8 @@ case "$1" in
             done
             divert_breeze "/usr/share/icons/$t/places/16/start-here-symbolic.svg"
         done
+        divert_file /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
+            /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults.upstream
         ;;
 esac
 

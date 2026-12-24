@@ -63,8 +63,9 @@ A theme uses the upstream Breeze (light) or Breeze Dark colour scheme and
 changes the GTK 3 theme and the Breeze/Breeze Dark icons (with the Clover
 logo in the Start menus). The change is live: no logout and no restart.
 
-Wallpapers: the default is the KDE Breeze wallpaper. The Clover community
-wallpapers are an extra package (not installed by default):
+Wallpapers: the default is a Clover community photo (Eduardo Bresciani),
+both on the Plasma desktop and on the SDDM Breeze login screen. More Clover
+community wallpapers are an extra package (not installed by default):
   sudo apt install clover-wallpapers
 Then right click the desktop > Configure Desktop > Wallpaper and choose the
 Clover images.

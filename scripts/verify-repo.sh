@@ -336,13 +336,10 @@ for f in \
     etc/skel/.config/konsolerc \
     etc/skel/.local/share/konsole \
     usr/share/konsole \
-    usr/share/color-schemes \
-    usr/share/sddm/themes/breeze/theme.conf.user \
-    usr/share/backgrounds/clover \
-    usr/share/wallpapers; do
+    usr/share/color-schemes; do
     [ ! -e "packaging/clover-base-config/$f" ] || fail "KDE/SDDM customization must be removed (vanilla): $f"
 done
-ok "KDE and SDDM vanilla: no custom appletsrc/kwinrc/plasmarc/ksplash/kscreenlocker/Konsole/colour schemes/SDDM theme/wallpapers in the base"
+ok "KDE and SDDM vanilla: no custom appletsrc/kwinrc/plasmarc/ksplash/kscreenlocker/Konsole/colour schemes/SDDM theme in the base"
 if [ -s packaging/clover-base-config/etc/skel/.config/kdeglobals ] \
     && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=breeze$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
     && ! grep -qE '^(ColorScheme|AccentColor|Font|MenuFont)=' packaging/clover-base-config/etc/skel/.config/kdeglobals; then
@@ -356,6 +353,26 @@ if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover
     ok "SDDM vanilla: upstream Breeze theme, only Live autologin configured"
 else
     fail "SDDM is not vanilla Breeze with Live autologin"
+fi
+# Default wallpaper: SDDM Breeze theme + Plasma desktop (Breeze global theme).
+DEFWP="clover-eduardo-bresciani-N-S75zDzW2c.jpg"
+SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
+LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
+if [ -s packaging/clover-base-config/usr/share/backgrounds/clover/$DEFWP ] \
+    && [ -s "$SDDMU" ] && grep -q '^type=image$' "$SDDMU" \
+    && grep -qx "background=/usr/share/backgrounds/clover/$DEFWP" "$SDDMU" \
+    && [ -s "$LNFD" ] \
+    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover$/{ok=1} END{exit !ok}' "$LNFD" \
+    && grep -q '^\[kdeglobals\]\[Icons\]$' "$LNFD" \
+    && cmp -s packaging/clover-base-config/usr/share/backgrounds/clover/$DEFWP packaging/clover-wallpapers/usr/share/backgrounds/clover/$DEFWP \
+    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/$DEFWP" ] \
+    && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
+    ok "default wallpaper: Eduardo Bresciani photo in the SDDM Breeze theme (theme.conf.user) and in the Plasma desktop (Breeze global theme Image=Clover)"
+else
+    fail "default wallpaper for SDDM/Plasma missing or incomplete"
 fi
 if grep -rnE 'cp -a .*overlay|overlay/' scripts/*.sh 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -vE '^[^:]+:[0-9]+:\s*#' | grep -q .; then
     fail "build still copies overlay/ directly to the chroot"

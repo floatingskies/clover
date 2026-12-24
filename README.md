@@ -12,7 +12,7 @@ O sistema continua perto do Devuan. O `apt`, os repositórios do Devuan e as fer
 - **Mais leve em computadores antigos.** Ajustado para PCs e notebooks de 10 a 15 anos: zram com lz4, ajustes de memória, watchdog desligado, Baloo desligado e uma entrada de boot com `nomodeset` para placas antigas. O kernel LTS fica no GRUB.
 - **Suporte a muito hardware.** Firmware para Wi-Fi Intel, Realtek, Atheros, MediaTek e Broadcom, e drivers para placas gráficas antigas e novas. Em MacBooks, o teclado, o touchpad, a luz da tela e o vídeo funcionam desde o início do boot. As teclas F1 a F12 funcionam sem segurar `fn`.
 - **Primeiro boot fácil.** Teclado US, UTC e `en_US.UTF-8` são o padrão. Você muda o idioma e o teclado no instalador ou depois nas Configurações. O instalador não impõe regra nenhuma de senha.
-- **Três temas extras** claros e escuros (Raspberry, Clover e Pop), aplicados com `clover-look`. Os papéis de parede são um pacote opcional, `clover-wallpapers`.
+- **Três temas extras** claros e escuros (Raspberry, Clover e Pop), aplicados com `clover-look`. O papel de parede padrão é uma foto da comunidade (Eduardo Bresciani), no Plasma e na tela de login do SDDM. Mais papéis de parede da comunidade são um pacote opcional, `clover-wallpapers`.
 - **Ferramentas do Clover:** `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update` e `clover-desktop-sync`. Todas também funcionam no terminal com `--text` ou `--dry-run`.
 - **Repositório APT do Clover**, assinado, em `https://floatingskies.github.io/clover/debian` (`excalibur main`), já configurado no sistema instalado.
 - **Versão:** 27 "Alfa". A próxima será a 28 "Beta".

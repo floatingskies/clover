@@ -47,13 +47,14 @@ Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito 
 
 ## Logo, ícones e papéis de parede
 
-- **Logo:** `clover-logo.png` nos tamanhos de ícone do hicolor e em pixmaps, e no Calamares. O SDDM é o Breeze original, sem tema próprio.
+- **Logo:** `clover-logo.png` nos tamanhos de ícone do hicolor e em pixmaps, e no Calamares. O SDDM é o Breeze original, sem tema próprio; só o fundo (`theme.conf.user`) é o papel de parede padrão do Clover.
 - **Menu iniciar (Kickoff, Kicker e Dashboard):** o pacote patcheia o Breeze e o Breeze Dark originais com `dpkg-divert`. Os ícones `start-here-kde`, `start-here-kde-plasma`, `start-here-kde-symbolic` e `start-here-symbolic` apontam para o `clover-logo.svg` (e o `clover-logo-symbolic.svg` nas versões simbólicas). O `clover-logo`, o `clover-logo-symbolic`, o `clover-tux` e os `distributor-logo` também entram em `breeze/apps/48` e `breeze-dark/apps/48`. Não existe mais tema de ícones Clover/CloverDark: o Breeze é o tema padrão.
 - **Ícones de ferramentas e logos:** `clover-logo`, `clover-tux`, `distributor-logo` e os seis ícones das ferramentas ficam no `hicolor` (tamanhos de 22 a 512) e em pixmaps.
 - **Ícones das ferramentas:** cada ferramenta tem o seu (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) na área de trabalho, no menu de aplicativos e na janela.
 - **SVGs do logo:** `clover-logo.svg` e `distributor-logo.svg` contêm o `clover-logo.png`; `clover-tux.svg` contém o `clover-tux.png`. O PNG entra em base64 dentro de um `<image>`, então o SVG sempre mostra a arte certa.
 - **SVGs simbólicos:** `clover-logo-symbolic.svg` e `distributor-logo-symbolic.svg` usam `currentColor` e `ColorScheme-Text` (padrão do Breeze), para a cor mudar sozinha no tema claro e no escuro.
-- **Papéis de parede da comunidade (extra):** pacote `clover-wallpapers` com `clover-main.jpg` e 20 fotos do Unsplash, no tamanho 1920x1080, em `/usr/share/backgrounds/clover/` e também em `/usr/share/wallpapers/Clover-*` para o seletor do KDE. Não vem instalado por padrão (o `clover-extras` também puxa esse pacote). O papel de parede padrão é o Breeze do KDE.
+- **Papel de parede padrão:** a foto da comunidade `clover-eduardo-bresciani-N-S75zDzW2c.jpg` (Eduardo Bresciani, 1920x1080) no desktop do Plasma (tema global Breeze, `Image=Clover`) e na tela de login do SDDM com o tema Breeze (`theme.conf.user`).
+- **Papéis de parede da comunidade (extra):** pacote `clover-wallpapers` com `clover-main.jpg` e 20 fotos do Unsplash, no tamanho 1920x1080, em `/usr/share/backgrounds/clover/` e também em `/usr/share/wallpapers/Clover-*` para o seletor do KDE. Não vem instalado por padrão (o `clover-extras` também puxa esse pacote).
 - **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` usa `/usr/share/clover/clover-logo.txt` (a arte ASCII do `clover-logo.txt` da raiz) em verde Clover e mostra as informações do sistema ao lado do logo (sistema, kernel, uptime, pacotes, shell, desktop, CPU, GPU, memória, disco, rede, bateria e cores). O patch `+clover1` inclui a mesma arte e reconhece `ID=clover`.
 
 ## Ações de hardware, software e configurações

@@ -38,6 +38,10 @@ case "$1" in
                 dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
             fi
         done
+        f=/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults
+        if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
+            dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
+        fi
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f clover-bootcheck remove >/dev/null 2>&1 || true
         ;;
