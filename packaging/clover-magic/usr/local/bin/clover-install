@@ -33,6 +33,11 @@ if command -v calamares >/dev/null 2>&1 && [ "${CLOVER_USE_RSYNC:-0}" != "1" ]; 
     if [ "$(id -u)" -eq 0 ]; then
         exec calamares "$@"
     fi
+    # Live user "clover" has NOPASSWD in /etc/sudoers.d/clover-live, so sudo
+    # runs Calamares as root without asking for a password.
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        exec sudo -n -E env LANG="$LANG" LC_ALL="$LC_ALL" LC_MESSAGES="$LC_MESSAGES" calamares "$@"
+    fi
     if command -v pkexec >/dev/null 2>&1; then
         exec pkexec env LANG="$LANG" LC_ALL="$LC_ALL" calamares "$@"
     fi
@@ -79,6 +84,9 @@ cleanup() {
 
 # --- Need root ---
 if [ "$(id -u)" -ne 0 ]; then
+    if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        exec sudo -n -E "$0" "$@"
+    fi
     exec pkexec "$0" "$@" 2>/dev/null || exec sudo "$0" "$@"
 fi
 
