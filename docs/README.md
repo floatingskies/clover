@@ -1,18 +1,18 @@
-# Clover GNU/Linux documentation
+# Documentação do Clover GNU/Linux
 
-- [Purpose and philosophy](proposito.md)
-- [Features](features.md)
-- [Versions (27 Alfa → 28 Beta)](versoes.md)
-- [Architecture and packages](arquitetura.md)
-- [ISO build and tests](build.md)
-- [APT repository and upstream rebuilds](repositorio-apt.md)
+- [Propósito e filosofia](proposito.md)
+- [Recursos](features.md)
+- [Versões (27 Alfa e 28 Beta)](versoes.md)
+- [Arquitetura e pacotes](arquitetura.md)
+- [Build da ISO e testes](build.md)
+- [Repositório APT e rebuilds upstream](repositorio-apt.md)
 - [CI/CD (GitHub Actions)](ci-cd.md)
-- [Troubleshooting](solucao-de-problemas.md)
+- [Solução de problemas](solucao-de-problemas.md)
 
-Quick commands:
+Comandos rápidos:
 
 ```bash
-central-clover                 # Control Center (Python + GTK 3)
+central-clover                 # Central Clover (Python + GTK 3)
 clover-look clover|raspberry|pop|clover-dark|raspberry-dark|pop-dark
 clover-init status|list|set sysvinit|openrc|runit
 clover-doctor --text

@@ -8,17 +8,17 @@
 │   ├── build-iso.yml                   # verify, build da ISO, smoke em QEMU, release
 │   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages
 ├── config/
-│   ├── packages.list                   # lista enxuta de pacotes APT (sem systemd/snap/PIM)
+│   ├── packages.list                   # lista enxuta de pacotes APT (sem systemd, snap ou PIM)
 │   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
 │   ├── excalibur-backports.list        # backports (equivalente Devuan do trixie-backports)
 │   ├── apt-preferences                 # pinning 100 do backports
 │   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
 ├── packaging/
-│   ├── clover-base-config/             # branding, sysctl, zram SysVinit, skel, wallpapers, logos
+│   ├── clover-base-config/             # identidade, sysctl, zram SysVinit, skel, wallpapers, logos
 │   ├── clover-magic/                   # Central Clover, doctor, services, help, welcome, install
 │   ├── clover-archive-keyring/         # chave pública do repositório APT
 │   ├── clover-repo/                    # fonte APT assinada + pin 600
-│   └── clover-apt-guard/               # hook APT anti-quebras
+│   └── clover-apt-guard/               # hook APT que protege a base
 ├── repo/
 │   ├── clover-archive-keyring.gpg      # chave pública (privada no secret do GitHub)
 │   └── clover.list                     # linha APT para usuários
@@ -42,43 +42,43 @@
 
 ## Pacotes `.deb` locais
 
-Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`, permissões canônicas e `Installed-Size` calculado. São instalados no chroot com `dpkg -i` e publicados no repositório APT.
+Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`, permissões padrão e `Installed-Size` calculado. São instalados no chroot com `dpkg -i` e publicados no repositório APT.
 
 ### `clover-base-config`
 
 - `DEBIAN/control`, `conffiles`, `preinst`, `postinst`, `postrm`.
-- `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package clover-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
+- `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: único conflito com `base-files`. O `preinst` usa `dpkg-divert --package clover-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e devolve os originais.
 - `/etc/default/grub.d/99-clover-branding.cfg`: `GRUB_DISTRIBUTOR="Clover"`, `GRUB_THEME=""` (menu padrão do GRUB, sem tema do Clover nem do Devuan) e parâmetros `zswap.enabled=0 nowatchdog` (o `postinst` roda `update-grub`).
-- `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4/zstd) e marcador de boot; `postinst` habilita com `update-rc.d`.
+- `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4 ou zstd) e marcador de boot; o `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
-- `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBooks (teclado SPI, touchpad, SMC, gmux) e GPUs Intel/AMD/NVIDIA no initramfs; `hid_apple fnmode=2`. O passo 02 regenera os initrds depois dos pacotes locais.
-- `/etc/skel/`: apenas `.config/kdeglobals` mínimo (só `[Icons] Theme=Clover`, o logo do menu), autostart das boas-vindas e ícones da Área de Trabalho. KDE e SDDM ficam vanilla (Breeze); nenhum `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole é instalado.
+- `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBook (teclado SPI, touchpad, SMC, gmux) e GPUs Intel, AMD e NVIDIA no initramfs; `hid_apple fnmode=2`. A etapa 02 regenera os initrds depois dos pacotes locais.
+- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=Clover`, o logo do menu), o autostart das boas-vindas e ícones da área de trabalho. KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
 - `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (Clover, CloverDark, hicolor).
 
 ### `clover-magic`
 
-- `/usr/local/bin/`: `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, native theme), `clover-init` (init freedom), `clover-look` (themes), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`.
+- `/usr/local/bin/`: `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (escolha do init), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`.
 - `/usr/share/applications/*.desktop`.
-- Depends: `zenity`, `konsole`, `bash`, `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `coreutils`, `apt`; recommends `polkitd`, `kdialog` (KDE apps).
+- Dependências: `zenity`, `konsole`, `bash`, `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `coreutils`, `apt`. Recomenda: `polkitd`, `kdialog`.
 
 ### `clover-calamares`
 
-- Depende de `calamares`, `bash`, `rsync`; conflita/substitui `calamares-settings-debian`.
-- `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`) + branding em `/etc/calamares/branding/clover/`.
-- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d` ou `rc-update add` conforme `/etc/clover-init.conf`, regenera o GRUB).
+- Depende de `calamares`, `bash`, `rsync`. Conflita e substitui `calamares-settings-debian`.
+- `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/`.
+- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d` ou `rc-update add` conforme `/etc/clover-init.conf`, regenera o GRUB).
 
 ### `clover-wallpapers` (extra da comunidade)
 
-- Opcional, não entra no ISO padrão; também é dependência do `clover-extras`.
-- `/usr/share/backgrounds/clover/` (`clover-main.jpg` + 20 wallpapers Unsplash + wordmark) e `/usr/share/wallpapers/Clover-*` para o seletor de papéis de parede do KDE.
+- Opcional, não entra na ISO padrão. O `clover-extras` também depende dele.
+- `/usr/share/backgrounds/clover/` (`clover-main.jpg`, 20 papéis de parede do Unsplash e o wordmark) e `/usr/share/wallpapers/Clover-*` para o seletor do KDE.
 
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`: só declaram `Depends`; publicados no repositório APT.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`: só declaram `Depends` e ficam publicados no repositório APT.
 
 ### `clover-archive-keyring`
 
-- Instala `/usr/share/keyrings/clover-archive-keyring.gpg` (chave pública do repositório).
+- Instala `/usr/share/keyrings/clover-archive-keyring.gpg` (a chave pública do repositório).
 
 ### `clover-repo`
 
@@ -88,50 +88,50 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 ### `clover-apt-guard`
 
 - `/etc/apt/apt.conf.d/99clover-guard` (`DPkg::Pre-Install-Pkgs`).
-- `/usr/lib/clover/apt-guard`: bloqueia instalar/atualizar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd`, `kde-full`; bloqueia remover/purgar `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `clover-base-config`, `clover-magic`, `clover-archive-keyring`. Override consciente: `CLOVER_ALLOW_BREAK=1`.
+- `/usr/lib/clover/apt-guard`: bloqueia instalar ou atualizar `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd` e `kde-full`; bloqueia remover ou purgar `sysvinit-core`, `initscripts`, `sysv-rc`, `eudev`, `elogind`, `libpam-elogind`, `live-config-sysvinit`, `clover-base-config`, `clover-magic` e `clover-archive-keyring`. Para permitir de propósito, use `CLOVER_ALLOW_BREAK=1`.
 
-## Por que não há `overlay/` copiado por cima
+## Por que não existe `overlay/` copiado por cima
 
-Antigamente um `overlay/` era copiado direto para o chroot. Isso sobrescreve arquivos de pacotes sem registro no dpkg (o erro clássico de derivadas). Hoje:
+Antes, um diretório `overlay/` era copiado direto para o chroot. Isso sobrescreve arquivos de pacotes sem avisar o dpkg, e esse é um erro comum em derivadas. Hoje:
 
-- todas as customizações pertencem a um pacote;
+- toda mudança pertence a um pacote;
 - o build só copia fontes APT na etapa 01 e instala `.deb` na etapa 02;
-- `verify-repo.sh` falha se algum script voltar a copiar `overlay/` para o chroot.
+- o `verify-repo.sh` falha se algum script voltar a copiar `overlay/` para o chroot.
 
-## Contrato Debian/Devuan
+## Regras com a base Debian/Devuan
 
-- Fontes: apenas `http://deb.devuan.org/merged` (`excalibur`, `excalibur-updates`, `excalibur-security`, `excalibur-backports`). Sem `testing`, `sid`, `unstable` ou mistura com Debian puro.
+- Fontes: só `http://deb.devuan.org/merged` (`excalibur`, `excalibur-updates`, `excalibur-security`, `excalibur-backports`). Nada de `testing`, `sid`, `unstable` ou mistura com Debian puro.
 - Backports: `Pin: release n=excalibur-backports`, `Pin-Priority: 100`.
-- `deb-src` só em lista temporária nos scripts (rebuild upstream), com `signed-by` da chave Devuan versionada em `config/`.
-- Sem `curl | sh`, sem `apt-mark hold`, sem `trusted=yes` / `AllowInsecure`.
-- `verify-repo.sh` valida todos esses pontos no CI.
+- `deb-src` só em lista temporária nos scripts de rebuild upstream, com `signed-by` da chave Devuan versionada em `config/`.
+- Sem `curl | sh`, sem `apt-mark hold`, sem `trusted=yes` ou `AllowInsecure`.
+- O `verify-repo.sh` confere tudo isso no CI.
 
 ## Limpeza da imagem
 
 Antes do `mksquashfs` (etapas 02 e 03):
 
 - `apt autoremove --purge`, `apt clean`, listas e caches do APT;
-- `/usr/share/doc`: mantém apenas `copyright`;
-- remove `man`, `info`, `groff`, `lintian`, completions;
-- locales de mensagens: só `pt_BR`, `pt`, `en`, `en_US`, `C`;
-- limpa `/tmp`, `/var/tmp`, logs, `machine-id`, `resolv.conf`.
+- `/usr/share/doc`: mantém só `copyright`;
+- remove `man`, `info`, `groff`, `lintian` e completions;
+- locales de mensagens: só `pt_BR`, `pt`, `en`, `en_US` e `C`;
+- limpa `/tmp`, `/var/tmp`, logs, `machine-id` e `resolv.conf`.
 
-## Artefatos gerados
+## Arquivos gerados
 
-| Artefato | Onde | Conteúdo |
-|----------|------|----------|
+| Arquivo | Onde | Conteúdo |
+|---|---|---|
 | `clover-sysvinit-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com SysVinit (padrão) |
 | `clover-openrc-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com OpenRC (fallback SysVinit no menu) |
-| `SHA256SUMS` | `dist/` | todas as ISOs + `packages-<init>.manifest` + `backports-<init>.policy` |
-| `packages-<init>.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões, arquitetura |
+| `SHA256SUMS` | `dist/` | todas as ISOs, `packages-<init>.manifest` e `backports-<init>.policy` |
+| `packages-<init>.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões e arquitetura |
 | `backports-<init>.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
 | repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
 
 ## Identidade visual
 
-- Marca principal ("K"): ícone `clover-logo` (pixmaps + hicolor 256/512) e `distributor-logo.png`.
-- Tux + Clover: ícone `clover-tux` (instalador e boas-vindas).
-- Assinatura "Clover": `clover-wordmark.png`.
-- Wallpaper padrão: Breeze do KDE (upstream).
-- Extras da comunidade: pacote `clover-wallpapers` com `clover-main.jpg` + 20 wallpapers Unsplash (1920x1080), com o crédito no nome do arquivo.
-- Logos: `clover-logo.png` (from the project artwork) and `clover-tux.png` are embedded (base64 `<image>`) in `clover-logo.svg`, `distributor-logo.svg` and `clover-tux.svg`; the `*-symbolic.svg` files stay dynamic (`currentColor`).
+- Marca principal: ícone `clover-logo` (pixmaps e hicolor 256/512) e `distributor-logo.png`.
+- Tux com trevo: ícone `clover-tux` (instalador e boas-vindas).
+- Assinatura Clover: `clover-wordmark.png`.
+- Papel de parede padrão: Breeze do KDE.
+- Extras da comunidade: pacote `clover-wallpapers` com `clover-main.jpg` e 20 papéis de parede do Unsplash (1920x1080), com o crédito no nome do arquivo.
+- SVGs: `clover-logo.svg` e `distributor-logo.svg` contêm `clover-logo.png`; `clover-tux.svg` contém `clover-tux.png`. O PNG fica em base64 dentro de `<image>`. Os arquivos `*-symbolic.svg` são dinâmicos (`currentColor`).

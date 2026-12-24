@@ -1,28 +1,28 @@
-# Clover GNU/Linux versions
+# Versões do Clover GNU/Linux
 
-| Version | Codename | Status | Highlights |
+| Versão | Nome | Situação | Novidades |
 |---|---|---|---|
-| **27** | **Alfa** | **Current** | Base universal, init freedom (`clover-init`: SysVinit/OpenRC/runit; ISOs separadas SysVinit e OpenRC), GTK 3 tools with native theme, KDE Plasma 6 vanilla enxuto (Breeze, SDDM vanilla) com só o logo Clover nos 3 menus, Spectacle e base diária, temas GTK (Raspberry, Clover, Pop; light/dark), wallpapers da comunidade em pacote extra, otimização para PCs de 10-15 anos (zram lz4 75%, sysctl, zswap off, nowatchdog) e suporte a MacBooks/notebooks atuais (initramfs com applespi/bcm5974/hid-apple/apple-gmux e firmware MediaTek) |
-| 28 | Beta | Next | To be planned |
+| **27** | **Alfa** | **Atual** | Base completa, escolha do init (`clover-init`: SysVinit, OpenRC ou runit; ISOs separadas SysVinit e OpenRC), ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, temas GTK (Raspberry, Clover, Pop; claro e escuro), papéis de parede da comunidade em pacote extra, ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
+| 28 | Beta | Próxima | A planejar |
 
 ## 27 "Alfa"
 
-- `os-release` / `lsb-release` / `issue` / `issue.net` / `motd`: `Clover GNU/Linux 27 (Alfa)`; next `28 (Beta)` announced;
-- `.deb` packages with `Version: 27.0.0`;
-- Calamares branding `Clover GNU/Linux 27 (Alfa)`, sem slideshow/wallpaper durante a instalação (só a tela final de agradecimento);
-- Clover Control Center / Help / Welcome / Services / Rescue in Python + GTK 3 (native GTK theme);
-- KDE Plasma 6 vanilla enxuto: Breeze/Breeze Dark upstream, SDDM vanilla com tema Breeze; única alteração KDE é o logo `clover-tux` nos menus Kickoff/Kicker/Dashboard (tema de ícones Clover);
-- base diária KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão;
-- base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`;
-- temas: Raspberry / Raspberry Dark (Pixel style), Clover / Clover Dark (Mint-Y style), Pop / Pop Dark (Pop!_OS style), só GTK 3; `clover-look` usa Breeze/Breeze Dark upstream e o tema de ícones Clover;
-- init freedom: duas ISOs separadas (`clover-sysvinit-amd64.iso` e `clover-openrc-amd64.iso`) e `clover-init status | list | set sysvinit|openrc|runit`;
-- logo: `clover-logo.png` + dynamic symbolic SVG; wallpapers da comunidade: pacote extra `clover-wallpapers` (`clover-main.jpg` + 20 fotos Unsplash).
+- `os-release`, `lsb-release`, `issue`, `issue.net` e `motd`: `Clover GNU/Linux 27 (Alfa)`; a próxima já é anunciada como `28 (Beta)`.
+- Pacotes `.deb` com `Version: 27.0.0`.
+- Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`, sem slideshow e sem papel de parede durante a instalação (só a tela final de agradecimento).
+- Central Clover, Ajuda, Boas-vindas, Serviços e Recuperação em Python + GTK 3, com o tema GTK nativo.
+- KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. A única mudança no KDE é o logo `clover-tux` nos menus Kickoff, Kicker e Dashboard (tema de ícones Clover).
+- Base diária do KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão.
+- Base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`.
+- Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE e o tema de ícones Clover.
+- Escolha do init: duas ISOs separadas (`clover-sysvinit-amd64.iso` e `clover-openrc-amd64.iso`) e `clover-init status | list | set sysvinit|openrc|runit`.
+- Logo: `clover-logo.png` e SVG simbólico dinâmico. Papéis de parede da comunidade no pacote extra `clover-wallpapers` (`clover-main.jpg` e 20 fotos do Unsplash).
 
-## How to prepare the next version (28 Beta)
+## Como preparar a próxima versão (28 Beta)
 
-1. Update `VERSION`: `CLOVER_VERSION="28"`, `CLOVER_CODENAME="Beta"` and set the next fields.
-2. Update `etc/os-release`, `usr/lib/os-release`, `etc/issue`, `etc/issue.net`, `etc/motd`, `etc/lsb-release` in `packaging/clover-base-config`.
-3. Update `packaging/clover-calamares/etc/calamares/branding/clover/branding.desc`.
-4. Bump `Version:` in all `packaging/*/DEBIAN/control`.
-5. Update version text in `central-clover`, `clover-help`, `clover-welcome`, `clover-doctor`.
-6. Run `bash scripts/verify-repo.sh --no-iso`.
+1. Atualize o `VERSION`: `CLOVER_VERSION="28"`, `CLOVER_CODENAME="Beta"` e os campos da próxima versão.
+2. Atualize `etc/os-release`, `usr/lib/os-release`, `etc/issue`, `etc/issue.net`, `etc/motd` e `etc/lsb-release` em `packaging/clover-base-config`.
+3. Atualize `packaging/clover-calamares/etc/calamares/branding/clover/branding.desc`.
+4. Aumente o `Version:` em todos os `packaging/*/DEBIAN/control`.
+5. Atualize o texto da versão em `central-clover`, `clover-help`, `clover-welcome` e `clover-doctor`.
+6. Rode `bash scripts/verify-repo.sh --no-iso`.

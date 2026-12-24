@@ -1,22 +1,22 @@
-# Purpose and philosophy
+# Propósito e filosofia
 
-Clover GNU/Linux is a **universal, friendly Linux distribution** for every person: easy to try, easy to install and easy to configure, with its own identity and the freedom to choose how the system boots.
+O Clover GNU/Linux é uma distribuição Linux para qualquer pessoa. É fácil de testar, de instalar e de configurar. Tem identidade própria e deixa você escolher como o sistema inicia.
 
-It is built on **Devuan Excalibur 6** (Debian 13 Trixie rebuilt without systemd) and **walks with upstream**: the base stays Debian/Devuan (security updates, kernels, KDE Plasma 6, Firefox ESR, PipeWire), while Clover adds an **own signed APT repository** with identity packages, usability tools and **binary rebuilds of upstream packages with patches** (`+cloverN`).
+A base é o Devuan Excalibur (Debian 13 sem systemd). O Clover não troca a base: atualizações de segurança, kernels, KDE Plasma 6, Firefox ESR e PipeWire continuam vindo do Devuan e do Debian. O Clover só acrescenta um repositório APT próprio, assinado, com os pacotes do projeto, ferramentas simples e algumas versões recompiladas de pacotes do upstream com patches (versão `+cloverN`).
 
-## Principles
+## Ideias do projeto
 
-1. **Init freedom:** SysVinit by default, OpenRC and runit one command away (`clover-init`). No lock-in: the GRUB entry without an init parameter always boots SysVinit. systemd is never required.
-2. **Work with upstream, without breaking:** no mixing `testing`/`sid`, no `curl | sh`, no unsigned repositories. Official sources + signed Clover repository.
-3. **Nothing destructive outside APT:** customizations are local `.deb` packages tracked by dpkg. The only unavoidable conflict (`/etc/os-release`) uses `dpkg-divert`.
-4. **Easy for everyone:** configure everything from the Control Center, in plain language, with big targets and live theme switching (Raspberry, Clover, Pop; light and dark). Tools are Python + GTK 3 with the native GTK theme, and always show the exact command before running it.
-5. **Hardware support:** firmware and drivers (NVIDIA, Broadcom, Mesa/Vulkan, printers, Bluetooth, scanners, laptop battery) installed on demand from the Control Center.
-6. **Light and private:** KDE Plasma 6 vanilla enxuto (upstream Breeze, Breeze SDDM, only the Clover logo in the menus; Spectacle and daily KDE apps), without the PIM suite, no snap, no telemetry, no pre-installed Flatpak. Optimized for 10-15 year old PCs and modest laptops: zram with lz4 at 75% of RAM, low-RAM sysctl, `zswap.enabled=0 nowatchdog`, Baloo off, old-GPU drivers and MacBook keyboard/trackpad modules in the initramfs.
-7. **Universal:** neutral defaults (English, US keyboard, UTC), locale choice in the installer and in Settings, no region-specific lock-in.
+1. **Você escolhe o init.** SysVinit é o padrão. OpenRC e runit ficam a um comando de distância com `clover-init`. A entrada normal do GRUB sempre inicia o SysVinit, então escolher outro init nunca deixa o sistema sem boot. O systemd não é necessário em nenhum momento.
+2. **Nada quebra a base.** Só entram fontes oficiais (Devuan) e o repositório assinado do Clover. Não há mistura com `testing` ou `sid`, nem `curl | sh`, nem repositório sem assinatura.
+3. **Tudo passa pelo APT.** As mudanças do Clover são pacotes `.deb` locais, registrados pelo dpkg. O único arquivo que gera conflito é `/etc/os-release`, e ele é trocado com `dpkg-divert`. Nada é sobrescrito sem registro.
+4. **Fácil para todo mundo.** A maior parte das tarefas está na Central Clover, com texto simples e botões grandes. Os temas Raspberry, Clover e Pop (claro e escuro) trocam na hora, sem sair da sessão. As ferramentas usam Python e GTK 3 com o tema nativo, e sempre mostram o comando antes de executar.
+5. **Suporte a hardware.** Firmware e drivers (NVIDIA, Broadcom, Mesa/Vulkan, impressoras, Bluetooth, scanners, bateria de notebook) são instalados quando você precisa, pela Central Clover.
+6. **Leve e sem rastreamento.** KDE Plasma 6 sem pacotes extras que ninguém pediu: tema e SDDM do próprio KDE, sem o conjunto PIM, sem snap, sem telemetria e sem Flatpak pré-instalado. O sistema é ajustado para PCs de 10 a 15 anos e notebooks modestos: zram com lz4 em 75% da RAM, ajustes de memória, `zswap.enabled=0 nowatchdog`, Baloo desligado, drivers para placas antigas e módulos de teclado e touchpad de MacBook no initramfs.
+7. **Serve para qualquer região.** O padrão é inglês, teclado US e UTC. O idioma, o teclado e o fuso horário são escolhidos no instalador ou nas Configurações.
 
-## What Clover is not
+## O que o Clover não é
 
-- Not a Debian fork: packages still come from Devuan/Debian.
-- Not a rolling release: it follows Excalibur stable and its backports (pin 100, opt-in).
-- It does not force an init system, snap or a heavy app store.
-- The private signing key never lives in the repository (GitHub Actions secret).
+- Não é um fork do Debian. Os pacotes continuam vindo do Devuan e do Debian.
+- Não é uma distribuição rolling release. Ele segue o Excalibur estável e os backports (prioridade 100, só se você quiser).
+- Não obriga usar um init, nem snap, nem uma loja de aplicativos pesada.
+- A chave privada que assina o repositório nunca fica no git. Ela está guardada como secret do GitHub Actions.

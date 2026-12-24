@@ -1,79 +1,79 @@
-# Features
+# Recursos
 
-## Base system and init freedom
+## Base do sistema e escolha do init
 
-- **Devuan Excalibur** (Debian 13 Trixie without systemd) built from scratch with `debootstrap --variant=minbase`, plus `apt-listchanges` and CPU microcode (`intel-microcode`, `amd64-microcode`) for a solid base.
-- **KDE Plasma 6 vanilla enxuto:** upstream `kde-plasma-desktop` plus the daily tools (Dolphin, Konsole, Kate, **Spectacle**, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, SDDM settings, thumbnailers, printing). No custom KDE configs: only the Clover menu logo icon theme and the Clover desktop shortcuts.
-- **Default init: SysVinit** (`sysvinit-core`, `sysv-rc`, `initscripts`, `eudev`, `elogind`, `libpam-elogind`, `polkitd`, `dbus`).
-- **Two separate ISOs:** `clover-sysvinit-amd64.iso` (default) and `clover-openrc-amd64.iso`. The OpenRC ISO installs `openrc`, boots with `init=/sbin/openrc-init rw`, sets up the gettys and services in OpenRC runlevels, and keeps a **SysVinit fallback** menu entry without `init=`. The installed system follows the ISO it came from.
-- **Init freedom:** `clover-init status | list | set sysvinit|openrc|runit`. The tool installs the chosen package, selects it for the next boot with a GRUB kernel parameter (`/etc/default/grub.d/99-clover-init.cfg`), and for OpenRC also adds gettys/services with `rc-update` and updates `INIT=` in `os-release`. The GRUB entry without the parameter always boots SysVinit, so it is always safe to go back. `clover-apt-guard` blocks systemd and allows OpenRC and runit.
-- **No systemd:** build step 02 aborts if `systemd` gets installed; `verify-repo.sh` forbids `systemd*`, `snapd`, `flatpak` pre-install and PIM suites in `packages.list`.
-- **Old PCs (10-15 years), modest laptops and current hardware:**
-  - zram with **lz4, 75% of RAM**, priority 100 and algorithm fallback (`lz4`/`zstd`); Baloo indexing off.
-  - sysctl tuning: `vm.swappiness=180`, `vm.vfs_cache_pressure=50`, `vm.page-cluster=0`, lower dirty ratios, scheduler autogroup and a larger network backlog.
-  - kernel parameters `zswap.enabled=0 nowatchdog` in the installed system and the live ISO (no double compression, fewer wakeups); GRUB keeps the LTS kernel and the live ISO has a `nomodeset` compatibility entry.
-  - Xorg drivers for old and new GPUs: Intel, `amdgpu`, `nouveau`, classic AMD `radeon`, `vesa`, `fbdev`, plus `libinput` for touchpads.
-  - firmware for Intel, Realtek, Atheros, MediaTek and Broadcom Wi-Fi (`firmware-mediatek` added); `lm-sensors` for temperatures and fans.
-- **MacBooks:** initramfs hook `/etc/initramfs-tools/hooks/clover-hardware` adds `applespi`, `spi-pxa2xx-platform`, `spi-pxa2xx-pci`, `applesmc`, `hid-apple`, `bcm5974` and `apple-gmux` (only when present in the kernel), and also Intel/AMD/NVIDIA KMS modules. `/etc/modprobe.d/clover-macbook.conf` sets `hid_apple fnmode=2` for media keys. Broadcom Wi-Fi uses `firmware-brcm80211` and the Control Center Broadcom action (`broadcom-sta-dkms`) for models that need `wl`.
-- **Backports:** `excalibur-backports` with `/etc/apt/preferences.d/99-backports` (`Pin-Priority: 100`, opt-in).
-- **Zero telemetry / zero snap / no Flatpak pre-installed** (Flathub remote available on demand).
+- **Devuan Excalibur** (Debian 13 sem systemd), montado do zero com `debootstrap --variant=minbase`, com `apt-listchanges` e microcódigo de CPU (`intel-microcode`, `amd64-microcode`).
+- **KDE Plasma 6 sem modificações:** `kde-plasma-desktop` do próprio KDE com os aplicativos do dia a dia (Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, configurações do SDDM, miniaturas e impressão). Nenhuma configuração de KDE é alterada, exceto o tema de ícones Clover com o logo no menu.
+- **Init padrão: SysVinit** (`sysvinit-core`, `sysv-rc`, `initscripts`, `eudev`, `elogind`, `libpam-elogind`, `polkitd`, `dbus`).
+- **Duas ISOs separadas:** `clover-sysvinit-amd64.iso` (padrão) e `clover-openrc-amd64.iso`. A ISO OpenRC instala o `openrc`, inicia com `init=/sbin/openrc-init rw`, cria os gettys e coloca os serviços nos runlevels do OpenRC, e ainda deixa uma entrada de fallback para SysVinit no menu do GRUB. O sistema instalado segue o init da ISO de onde veio.
+- **Troca de init:** `clover-init status | list | set sysvinit|openrc|runit`. A ferramenta instala o pacote escolhido, coloca a opção no GRUB para o próximo boot (`/etc/default/grub.d/99-clover-init.cfg`) e, no OpenRC, também cria gettys e serviços com `rc-update` e muda `INIT=` no `os-release`. A entrada do GRUB sem essa opção sempre inicia o SysVinit, então dá para voltar a qualquer momento. O `clover-apt-guard` bloqueia o systemd e permite OpenRC e runit.
+- **Sem systemd:** a etapa 02 do build para se o `systemd` for instalado. O `verify-repo.sh` também barra `systemd*`, `snapd`, `flatpak` pré-instalado e suítes PIM na lista de pacotes.
+- **PCs de 10 a 15 anos, notebooks modestos e máquinas atuais:**
+  - zram com **lz4, 75% da RAM**, prioridade 100 e fallback de algoritmo (`lz4` ou `zstd`); Baloo desligado.
+  - ajustes de memória: `vm.swappiness=180`, `vm.vfs_cache_pressure=50`, `vm.page-cluster=0`, taxas de escrita menores, autogroup do escalonador e fila de rede maior.
+  - parâmetros `zswap.enabled=0 nowatchdog` no sistema instalado e na ISO live (evita compressão dupla e reduz despertadores); o GRUB mantém o kernel LTS e a ISO live tem uma entrada de compatibilidade com `nomodeset`.
+  - drivers Xorg para placas antigas e novas: Intel, `amdgpu`, `nouveau`, `radeon` (AMD antiga), `vesa`, `fbdev`, e `libinput` para touchpads.
+  - firmware para Wi-Fi Intel, Realtek, Atheros, MediaTek e Broadcom (`firmware-mediatek` incluído); `lm-sensors` para temperaturas e ventoinhas.
+- **MacBooks:** o hook `/etc/initramfs-tools/hooks/clover-hardware` coloca `applespi`, `spi-pxa2xx-platform`, `spi-pxa2xx-pci`, `applesmc`, `hid-apple`, `bcm5974` e `apple-gmux` no initramfs (só quando existem no kernel), além dos módulos KMS de Intel, AMD e NVIDIA. O arquivo `/etc/modprobe.d/clover-macbook.conf` define `hid_apple fnmode=2` para as teclas de mídia. Wi-Fi Broadcom usa `firmware-brcm80211` e, nos modelos que precisam do `wl`, a ação Broadcom da Central Clover (`broadcom-sta-dkms`).
+- **Backports:** `excalibur-backports` com `/etc/apt/preferences.d/99-backports` (`Pin-Priority: 100`, só se você pedir).
+- **Sem telemetria, sem snap e sem Flatpak pré-instalado** (o remoto Flathub fica disponível quando você quiser).
 
-## Desktop and tools (Python + GTK 3, native theme)
+## Desktop e ferramentas (Python + GTK 3, tema nativo)
 
-All graphical Clover tools are **Python 3 + GTK 3** (PyGObject). They use the **native GTK theme** and add no custom CSS, so they follow the Raspberry, Clover or Pop theme chosen by the user. Every tool also has text modes (`--text`, `--dry-run`).
+Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o tema GTK nativo, sem CSS próprio. Assim elas seguem o tema Raspberry, Clover ou Pop escolhido. Todas também funcionam no terminal (`--text`, `--dry-run`).
 
-- **Clover Control Center (`central-clover`):** categories Home, Hardware, Software, Appearance, System, Network, Settings and Tools; search (`Ctrl+F`, `Esc`); installed state via `dpkg-query`; each action shows the exact command and can copy it; root actions run in a terminal through `clover-magic-cmd` with logs in `/var/log/clover/`. Settings open desktop pages directly with one click.
-- **`clover-welcome`:** first-login window (once); "Install Clover" appears only on Live.
-- **`clover-help`:** offline guide (first steps, themes, settings, init freedom, internet, apps, updates, drivers, install, shortcuts).
-- **`clover-services`:** service manager for `/etc/init.d` (works with SysVinit, OpenRC and runit): status, start, stop, restart, enable/disable at boot.
-- **`clover-rescue`:** GParted, TestDisk, smartctl, ddrescue/fsarchiver instructions, Timeshift, diagnosis pack (`/tmp/clover-diagnostico-*.tar.gz`) and terminal.
-- **`clover-init`:** init freedom (see above).
-- **`clover-look`:** applies the GTK 3 theme, the Clover icon theme (menu logo) and the upstream Breeze/Breeze Dark colour scheme live (no custom KDE configs).
-- **`clover-doctor`:** read-only health check (init freedom, systemd absent, disk, APT, backports pin, zram, GPU, snap/telemetry, services).
-- **`clover-install`:** opens Calamares (or the simple zenity+rsync fallback); refuses to run on an installed system.
-- **`clover-update`:** updates through the official repositories and repairs the signed Clover repository.
-- **`clover-magic-cmd`:** shows the exact command, then runs it in a terminal or only shows it (`zenity` dialogs, GTK 3).
-- **`clover-desktop-sync`:** keeps desktop icons right for Live vs installed systems.
+- **Central Clover (`central-clover`):** categorias Início, Hardware, Software, Aparência, Sistema, Rede, Configurações e Ferramentas; busca (`Ctrl+F`, `Esc` limpa); mostra se cada item já está instalado com `dpkg-query`; cada ação mostra o comando exato e pode copiá-lo; ações de administrador rodam em um terminal pelo `clover-magic-cmd` e gravam log em `/var/log/clover/`. As Configurações abrem direto a página certa do desktop.
+- **`clover-welcome`:** janela de boas-vindas no primeiro login (só uma vez). O botão "Instalar o Clover" aparece apenas no modo live.
+- **`clover-help`:** guia sem internet (primeiros passos, temas, configurações, init, internet, aplicativos, atualizações, drivers, instalação, atalhos).
+- **`clover-services`:** gerenciador de serviços de `/etc/init.d` (funciona com SysVinit, OpenRC e runit): status, iniciar, parar, reiniciar, habilitar e desabilitar no boot.
+- **`clover-rescue`:** GParted, TestDisk, smartctl, instruções de ddrescue e fsarchiver, Timeshift, pacote de diagnóstico (`/tmp/clover-diagnostico-*.tar.gz`) e terminal.
+- **`clover-init`:** escolha do init (veja acima).
+- **`clover-look`:** aplica o tema GTK 3, o tema de ícones Clover (logo do menu) e o esquema Breeze ou Breeze Dark na hora, sem configurar o KDE.
+- **`clover-doctor`:** verificação de saúde, sem alterar nada (init, ausência de systemd, disco, APT, backports, zram, GPU, snap e telemetria, serviços).
+- **`clover-install`:** abre o Calamares (ou o modo simples com zenity e rsync). Não roda em um sistema já instalado.
+- **`clover-update`:** atualiza pelos repositórios oficiais e conserta o repositório assinado do Clover.
+- **`clover-magic-cmd`:** mostra o comando exato e depois o executa em um terminal, ou só mostra o comando (`zenity`, GTK 3).
+- **`clover-desktop-sync`:** mantém os ícones da área de trabalho certos no live e no sistema instalado.
 
-## Themes (three families, light and dark)
+## Temas (três famílias, claro e escuro)
 
-| Family | Based on | Light | Dark | Accent |
+| Família | Base | Claro | Escuro | Cor |
 |---|---|---|---|---|
-| Raspberry | Raspberry Pi OS Pixel | Raspberry | Raspberry Dark | raspberry red `#c51a4a` / `#e64a6a` |
-| Clover | Linux Mint Mint-Y | Clover | Clover Dark | green `#78c878` / `#8ed48e` |
-| Pop | Pop!_OS | Pop | Pop Dark | orange `#faa41a` |
+| Raspberry | Raspberry Pi OS Pixel | Raspberry | Raspberry Dark | vermelho `#c51a4a` / `#e64a6a` |
+| Clover | Linux Mint Mint-Y | Clover | Clover Dark | verde `#78c878` / `#8ed48e` |
+| Pop | Pop!_OS | Pop | Pop Dark | laranja `#faa41a` |
 
-Each family provides a GTK 3 theme (`/usr/share/themes`). KDE stays vanilla: the colour scheme is the upstream Breeze or Breeze Dark and the Plasma style is upstream Breeze (`breeze` / `breeze-dark`). `clover-look <name>` applies the GTK theme, the Clover icon theme (menu logo) and the matching Breeze scheme live. Shortcuts: `light` = Clover, `dark` = Clover Dark. No custom KDE colour schemes, Konsole schemes, KWin or Plasma files are shipped.
+Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito original: o esquema de cores é o Breeze ou Breeze Dark e o estilo do Plasma é o Breeze (`breeze` / `breeze-dark`). O comando `clover-look <nome>` aplica o tema GTK, o tema de ícones Clover e o esquema Breeze na hora. Atalhos: `light` = Clover, `dark` = Clover Dark. O projeto não envia esquemas de cor do KDE, esquemas do Konsole, nem arquivos do KWin ou do Plasma.
 
-## Logo, symbolic logo and wallpapers
+## Logo, ícones e papéis de parede
 
-- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes and pixmaps, and Calamares. SDDM is vanilla upstream Breeze (no custom theme). The project root keeps only `clover-logo.txt`; stray artwork is not kept there.
-- **Start menus (Kickoff, Kicker, Dashboard):** `start-here`, `start-here-kde`, `start-here-kde-symbolic` and Kickoff use `clover-tux` (Tux + Clover).
-- **Tool icons:** each tool has its own Clover icon (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) on the desktop, applications menu and window title.
-- **Logo SVGs:** `clover-logo.svg` and `distributor-logo.svg` embed `clover-logo.png`; `clover-tux.svg` embeds `clover-tux.png`. The PNG is included as base64 inside an `<image>` element, so the SVG always matches the artwork (no hand-drawn or pre-generated path).
-- **Symbolic logo:** `clover-logo-symbolic.svg` and `distributor-logo-symbolic.svg` use `currentColor` + `ColorScheme-Text` (Breeze convention), so the desktop recolours them for light and dark themes.
-- **Community wallpapers (extra):** `clover-wallpapers` package with `clover-main.jpg` plus 20 Unsplash photos, normalized to 1920x1080, in `/usr/share/backgrounds/clover/` and each in `/usr/share/wallpapers/Clover-*` for the KDE wallpaper selector. Not installed by default (also pulled by `clover-extras`); the default wallpaper is upstream KDE Breeze.
-- **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` uses `/usr/share/clover/clover-logo.txt` (ASCII art of the root `clover-logo.txt`) in Clover green; the upstream patch `+clover1` embeds the same art and detects `ID=clover`.
+- **Logo:** `clover-logo.png` nos tamanhos de ícone do hicolor e em pixmaps, e no Calamares. O SDDM é o Breeze original, sem tema próprio.
+- **Menu iniciar (Kickoff, Kicker e Dashboard):** os ícones `start-here`, `start-here-kde`, `start-here-kde-symbolic` e o Kickoff usam o `clover-tux` (Tux com trevo).
+- **Ícones das ferramentas:** cada ferramenta tem o seu (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) na área de trabalho, no menu de aplicativos e na janela.
+- **SVGs do logo:** `clover-logo.svg` e `distributor-logo.svg` contêm o `clover-logo.png`; `clover-tux.svg` contém o `clover-tux.png`. O PNG entra em base64 dentro de um `<image>`, então o SVG sempre mostra a arte certa.
+- **SVGs simbólicos:** `clover-logo-symbolic.svg` e `distributor-logo-symbolic.svg` usam `currentColor` e `ColorScheme-Text` (padrão do Breeze), para a cor mudar sozinha no tema claro e no escuro.
+- **Papéis de parede da comunidade (extra):** pacote `clover-wallpapers` com `clover-main.jpg` e 20 fotos do Unsplash, no tamanho 1920x1080, em `/usr/share/backgrounds/clover/` e também em `/usr/share/wallpapers/Clover-*` para o seletor do KDE. Não vem instalado por padrão (o `clover-extras` também puxa esse pacote). O papel de parede padrão é o Breeze do KDE.
+- **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` usa `/usr/share/clover/clover-logo.txt` (a arte ASCII do `clover-logo.txt` da raiz) em verde Clover. O patch `+clover1` inclui a mesma arte e reconhece `ID=clover`.
 
-## Hardware, software and settings actions
+## Ações de hardware, software e configurações
 
-- **Hardware:** NVIDIA drivers (backports), graphics stack (Mesa/Vulkan/VA-API), extra firmware (Intel, Realtek, Atheros, MediaTek, Broadcom), Broadcom Wi-Fi, current kernel (backports), LTS kernel (6.12), zram (lz4, 75%), TRIM, TLP battery, webcam/microphone test.
-- **Software:** LibreOffice Fresh, multimedia codecs, Flatpak + Flathub, Steam/Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`.
-- **System:** update, repair APT/dpkg, clean, regenerate GRUB, Timeshift, Clover repository.
-- **Network:** network settings, Bluetooth (BlueZ + Blueman), printers and scanners (CUPS + SANE), simple firewall (UFW), Flatpak.
-- **Settings (configure everything):** language and region, keyboard, mouse and touchpad, display, sound, users, date and time, power and battery, accessibility, default applications, desktop style, hardware information (KInfoCenter).
-- **Tools:** services, init, doctor, recovery, help, installer, logs, about.
+- **Hardware:** drivers NVIDIA (backports), pilha gráfica (Mesa, Vulkan, VA-API), firmware extra (Intel, Realtek, Atheros, MediaTek, Broadcom), Wi-Fi Broadcom, kernel atual (backports), kernel LTS (6.12), zram (lz4, 75%), TRIM, bateria com TLP, teste de webcam e microfone.
+- **Software:** LibreOffice Fresh, codecs de mídia, Flatpak com Flathub, Steam e Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`.
+- **Sistema:** atualização, conserto do APT e dpkg, limpeza, regenerar GRUB, Timeshift e repositório do Clover.
+- **Rede:** configurações de rede, Bluetooth (BlueZ e Blueman), impressoras e scanners (CUPS e SANE), firewall simples (UFW), Flatpak.
+- **Configurações:** idioma e região, teclado, mouse e touchpad, tela, som, usuários, data e hora, energia e bateria, acessibilidade, aplicativos padrão, estilo do desktop e informações do hardware (KInfoCenter).
+- **Ferramentas:** serviços, init, diagnóstico, recuperação, ajuda, instalador, logs e sobre.
 
-## Metapackages and repository
+## Metapacotes e repositório
 
 - `clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`.
-- Signed APT repository at `https://floatingskies.github.io/clover/debian` (pre-installed in ISO and system with keyring + pin 600 + `Acquire-By-Hash`).
-- Upstream rebuilds with patches (`+cloverN`), e.g. `nano`, `fastfetch`.
-- `clover-apt-guard` blocks systemd/systemd-sysv/systemd-resolved/libpam-systemd/snapd/kde-full and protects base packages (override: `CLOVER_ALLOW_BREAK=1`).
+- Repositório APT assinado em `https://floatingskies.github.io/clover/debian` (já configurado na ISO e no sistema instalado, com chave, pin 600 e `Acquire-By-Hash`).
+- Rebuilds de pacotes do upstream com patches (`+cloverN`), como `nano` e `fastfetch`.
+- `clover-apt-guard` bloqueia `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd` e `kde-full`, e protege os pacotes da base (para permitir, use `CLOVER_ALLOW_BREAK=1`).
 
-## Universal and friendly
+## Simples e universal
 
-- Neutral defaults: `en_US.UTF-8`, US keyboard, UTC; locale/keyboard/time zone chosen in Calamares or Settings.
-- Tools use plain language, big hit targets, keyboard search, and never block your work: every window closes, every action is safe to repeat and shows its command first.
-- Live user `clover` (passwordless sudo, removed on install); XDG folders created as the user at login and after install.
-- Installer: Calamares with **any password** accepted (no minimum or maximum length, empty allowed, no dictionary or strength check), BIOS+UEFI GRUB; simple zenity+rsync fallback.
+- Padrões neutros: `en_US.UTF-8`, teclado US e UTC. Idioma, teclado e fuso horário você escolhe no Calamares ou nas Configurações.
+- As ferramentas falam em linguagem simples, têm botões grandes, busca por teclado e nunca travam o seu trabalho: toda janela fecha, toda ação pode ser repetida sem problema e mostra antes o comando.
+- Usuário live `clover` (com senha de administrador liberada, removido na instalação); as pastas XDG são criadas com o seu usuário no login e depois da instalação.
+- Instalador: Calamares aceita **qualquer senha** (sem tamanho mínimo ou máximo, pode ser vazia, sem teste de força ou dicionário), GRUB para BIOS e UEFI, e o modo simples com zenity e rsync como alternativa.

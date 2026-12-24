@@ -1,30 +1,30 @@
-# Repositório APT (mini-PPA) e rebuilds upstream
+# Repositório APT e rebuilds upstream
 
-O Clover publica um repositório APT próprio, assinado, no GitHub Pages:
+O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
-- **URL:** `https://floatingskies.github.io/clover/debian`
-- **Suíte:** `excalibur` (base Trixie) · **Componente:** `main` · **Arquitetura:** `amd64`
+- **Endereço:** `https://floatingskies.github.io/clover/debian`
+- **Suíte:** `excalibur` (base Trixie). **Componente:** `main`. **Arquitetura:** `amd64`
 - **Branch:** `gh-pages`, publicada pelo workflow `.github/workflows/build-repo.yml`
 - **Página:** `https://floatingskies.github.io/clover/`
 
-## Conteúdo
+## O que tem no repositório
 
-1. **Pacotes locais do Clover** (`packaging/`):
+1. **Pacotes do Clover** (`packaging/`):
    - `clover-base-config`, `clover-magic`, `clover-calamares`, `clover-archive-keyring`, `clover-repo`, `clover-apt-guard`;
-   - metapacotes: `clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`.
-   - `status`/índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com versão.
-2. **Rebuilds upstream** (`upstream/rebuild.conf` + `upstream/patches/<pacote>/`):
-   - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha versão `<versão>+clover1`;
-   - exemplos incluídos: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão; e `fastfetch` com logo próprio do Clover (`src/logo/ascii/clover-logo.txt`, gerado a partir do `clover-logo.txt` da raiz, em azul-marinho 256/24) detectado por `ID=clover`.
+   - metapacotes: `clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`;
+   - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
+2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
+   - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha a versão `<versão>+clover1`;
+   - exemplos: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão; e `fastfetch` com o logo do Clover (`src/logo/ascii/clover-logo.txt`, gerado a partir do `clover-logo.txt` da raiz, em azul-marinho 256/24) reconhecido por `ID=clover`.
 
 ## Assinatura
 
-- Chave: **Clover Archive Signing Key** (`clover-archive@users.noreply.github.com`), RSA 4096, validade 5 anos.
+- Chave: **Clover Archive Signing Key** (`clover-archive@users.noreply.github.com`), RSA 4096, validade de 5 anos.
 - Fingerprint público: `3AA0EACA866D31DE4ED14FD6C786C78AF852238B`.
-- Chave pública versionada: `repo/clover-archive-keyring.gpg` (e no pacote `clover-archive-keyring`).
-- Chave privada: **apenas** no secret `CLOVER_GPG_PRIVATE_KEY` do repositório no GitHub Actions (nunca no git).
-- Arquivos gerados: `Release`, `InRelease` (clearsign) e `Release.gpg` (assinatura destacada), SHA256.
-- O `build-repo.sh` autoverifica a assinatura com a chave pública versionada antes de considerar o repositório válido.
+- Chave pública no git: `repo/clover-archive-keyring.gpg` (e no pacote `clover-archive-keyring`).
+- Chave privada: só no secret `CLOVER_GPG_PRIVATE_KEY` do GitHub Actions, nunca no git.
+- Arquivos gerados: `Release`, `InRelease` (clearsign) e `Release.gpg` (assinatura destacada), com SHA256.
+- O `build-repo.sh` confere a assinatura com a chave pública do git antes de dar o repositório como válido.
 
 ## Como usar no sistema
 
@@ -42,9 +42,9 @@ sudo apt update
 sudo apt install clover-repo clover-apt-guard
 ```
 
-Ou, dentro do Clover/Devuan, instale os pacotes `clover-archive-keyring` e `clover-repo` (eles configuram tudo).
+No Clover ou no Devuan, também dá para instalar os pacotes `clover-archive-keyring` e `clover-repo`, que já configuram tudo.
 
-O pacote `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin floatingskies.github.io` e `Pin-Priority: 600`: pacotes do Clover e rebuilds `+cloverN` entram como atualização sem misturar com `testing`/`sid`. O backports continua em prioridade 100 (opt-in).
+O `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin floatingskies.github.io` e `Pin-Priority: 600`. Assim os pacotes do Clover e os rebuilds `+cloverN` entram como atualização, sem misturar com `testing` ou `sid`. Os backports continuam com prioridade 100, só quando você pedir.
 
 ## Build local do repositório
 
@@ -56,17 +56,17 @@ bash scripts/verify-repo.sh --no-iso --repo repo-out
 
 O script `scripts/build-repo.sh` aceita:
 
-- `--out DIR` — diretório de saída (padrão `repo-out`);
-- `--pool-extra DIR` — inclui `.deb` de rebuilds upstream;
-- `--gpg-key KEYID` (ou `CLOVER_GPG_KEY_ID`) — assina `InRelease`/`Release.gpg`.
+- `--out DIR`: diretório de saída (padrão `repo-out`);
+- `--pool-extra DIR`: inclui `.deb` de rebuilds upstream;
+- `--gpg-key KEYID` (ou `CLOVER_GPG_KEY_ID`): assina `InRelease` e `Release.gpg`.
 
-Sem chave, o script gera `Release` **não assinado** e avisa; o workflow de publicação exige assinatura e falha se o secret não existir.
+Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publicação exige assinatura e falha se o secret não existir.
 
 ## Metapacotes disponíveis
 
 ```bash
 sudo apt install clover-desktop   # identidade + Central + Calamares + repo + guarda
-sudo apt install clover-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + dev (o que pesa e fica fora do ISO padrão)
+sudo apt install clover-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + ferramentas de desenvolvimento (o que é pesado fica fora da ISO padrão)
 sudo apt install clover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux)
 sudo apt install clover-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install clover-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
@@ -82,7 +82,7 @@ sudo apt install clover-rescue    # GParted, TestDisk, smartmontools, ddrescue, 
    <pacote>|upstream/patches/<pacote>|Descrição curta que entra no changelog
    ```
 
-   A 4ª coluna é opcional: lista de dependências mínimas de compilação separadas por vírgula (ex.: `fastfetch|upstream/patches/fastfetch|Logo do Clover|cmake,debhelper-compat,pkgconf,libdbus-1-dev|yyjson`). Quando presente, o script instala só essas dependências e compila com `dpkg-buildpackage -d`, evitando Build-Depends opcionais que faltam no runner. A 5ª coluna (opcional) é uma lista de dependências compiladas do código-fonte em `/usr/local` — hoje `yyjson` 0.10.0, porque o runner Ubuntu não tem `libyyjson-dev`.
+   A 4ª coluna é opcional: lista de dependências mínimas de compilação, separadas por vírgula (exemplo: `fastfetch|upstream/patches/fastfetch|Logo do Clover|cmake,debhelper-compat,pkgconf,libdbus-1-dev|yyjson`). Quando ela existe, o script instala só essas dependências e compila com `dpkg-buildpackage -d`, para não depender de Build-Depends opcionais que faltam no runner. A 5ª coluna, também opcional, é uma lista de dependências compiladas do código-fonte em `/usr/local`. Hoje é o `yyjson` 0.10.0, porque o runner Ubuntu não tem `libyyjson-dev`.
 
 3. Faça push em `main` (ou rode `workflow_dispatch`). O job `upstream` compila e o job `publish` publica o `.deb` `<versão>+clover1` no repositório.
 
@@ -90,23 +90,23 @@ sudo apt install clover-rescue    # GParted, TestDisk, smartmontools, ddrescue, 
 
 ```bash
 sudo make upstream-rebuild PKG=nano
-# ou só até aplicar patches/changelog (sem compilar):
+# ou só até aplicar patches e changelog (sem compilar):
 sudo env CLOVER_SKIP_BUILD=1 bash scripts/rebuild-upstream.sh nano upstream-pool
 ```
 
-O script `scripts/rebuild-upstream.sh`:
+O que o `scripts/rebuild-upstream.sh` faz:
 
-1. monta um `sourceparts` privado com as fontes binárias do host (para resolver dependências) e uma lista temporária `deb-src` do Excalibur, updates e security com `signed-by` da chave Devuan versionada em `config/devuan-archive-keyring.gpg`;
-2. roda `apt-get update` em diretório de listas próprio (`$CLOVER_WORK/upstream/<pkg>/lists`), sem tocar no `sources.list` do sistema;
-3. instala `build-dep` do pacote (ou as dependências mínimas da 4ª coluna do `rebuild.conf`, compilando com `-d`);
+1. monta um `sourceparts` privado com as fontes binárias do host (para resolver dependências) e uma lista temporária `deb-src` do Excalibur, updates e security com `signed-by` da chave Devuan em `config/devuan-archive-keyring.gpg`;
+2. roda `apt-get update` em um diretório de listas próprio (`$CLOVER_WORK/upstream/<pkg>/lists`), sem mexer no `sources.list` do sistema;
+3. instala o `build-dep` do pacote (ou as dependências mínimas da 4ª coluna do `rebuild.conf`, compilando com `-d`);
 4. baixa as fontes com `apt-get source`;
 5. aplica os patches com `patch -p1 --forward`;
-6. adiciona `+clover1` no `debian/changelog` via `dch` (`--distribution excalibur`);
-7. compila apenas binários com `dpkg-buildpackage -b -us -uc -j$(nproc)` e `DEB_BUILD_OPTIONS=nocheck`;
+6. adiciona `+clover1` no `debian/changelog` com `dch` (`--distribution excalibur`);
+7. compila só os binários com `dpkg-buildpackage -b -us -uc -j$(nproc)` e `DEB_BUILD_OPTIONS=nocheck`;
 8. copia os `.deb` para `upstream-pool/`.
 
-## Fluxo do workflow `build-repo.yml`
+## O que o workflow `build-repo.yml` faz
 
-1. **verify:** `verify-repo.sh --no-iso` (lint, `.deb`, políticas).
-2. **upstream:** instala `build-essential`, `dpkg-dev`, `devscripts`, `fakeroot`, `patch`, `quilt`; recompila cada linha de `upstream/rebuild.conf`; salva o artefato `upstream-debs`.
+1. **verify:** roda `verify-repo.sh --no-iso` (lint, `.deb`, políticas).
+2. **upstream:** instala `build-essential`, `dpkg-dev`, `devscripts`, `fakeroot`, `patch` e `quilt`; recompila cada linha de `upstream/rebuild.conf`; salva o artefato `upstream-debs`.
 3. **publish:** importa `CLOVER_GPG_PRIVATE_KEY`, roda `build-repo.sh --out public --pool-extra upstream-pool --gpg-key <KEYID>`, valida com `verify-repo.sh --no-iso --repo public` e publica `public/` na branch `gh-pages`.
