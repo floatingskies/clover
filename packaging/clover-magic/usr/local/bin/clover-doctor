@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU Linux - clover-doctor
+# Clover GNU/Linux - clover-doctor
 # ---------------------------------------------------------------------------
 # Local, read-only health check (changes nothing).
 # Checks:

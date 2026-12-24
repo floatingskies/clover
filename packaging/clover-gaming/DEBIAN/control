@@ -1,7 +1,7 @@
 Package: clover-gaming
-Version: 1.0.0
+Version: 27.0.0
 Architecture: all
-Maintainer: Clover GNU Linux <clover@localhost>
+Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
 Depends: gamemode, mangohud, goverlay, vkbasalt, vulkan-tools, mesa-vulkan-drivers, libvulkan1, vulkan-validationlayers, wine, wine64, mesa-utils
 Section: metapackages

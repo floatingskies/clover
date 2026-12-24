@@ -1,4 +1,4 @@
-// Clover GNU Linux - APT guard against system breakage
+// Clover GNU/Linux - APT guard against system breakage
 // Blocks installing/upgrading systemd, systemd-sysv, systemd-resolved, snapd, kde-full
 // Blocks removing sysvinit-core, clover-base-config, clover-magic, clover-archive-keyring,
 // elogind, libpam-elogind, eudev, live-config-sysvinit.

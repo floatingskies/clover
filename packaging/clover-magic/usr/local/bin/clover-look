@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU Linux - clover-look
+# Clover GNU/Linux - clover-look
 # ---------------------------------------------------------------------------
 # Applies a complete look in one step, live (no logout, no restart):
 #   - KDE colour scheme + accent + Plasma theme (light/dark)
@@ -65,7 +65,7 @@ current_mode() {
 }
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
-    echo "clover-look - Clover GNU Linux themes (KDE + GTK + Konsole), live"
+    echo "clover-look - Clover GNU/Linux themes (KDE + GTK + Konsole), live"
     echo
     echo "Usage: clover-look <theme> [--dry-run] [--text]"
     echo "  clover            light, Mint-Y inspired (green)"

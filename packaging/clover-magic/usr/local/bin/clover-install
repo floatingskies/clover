@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU Linux - clover-install
+# Clover GNU/Linux - clover-install
 # ---------------------------------------------------------------------------
 # Installer for Clover in Live mode. Uses Calamares (package clover-calamares)
 # when available; otherwise falls back to a simple installer (zenity + rsync).
@@ -15,11 +15,11 @@ elif [ ! -e /run/live ] && ! grep -q 'boot=live' /proc/cmdline 2>/dev/null; then
     SISTEMA_INSTALADO=1
 fi
 if [ "$SISTEMA_INSTALADO" = "1" ] && [ "$CLOVER_FORCE" != "1" ]; then
-    MSG="Clover GNU Linux is already installed on this computer.\n\nUse the Clover Control Center to update and configure the system."
+    MSG="Clover GNU/Linux is already installed on this computer.\n\nUse the Clover Control Center to update and configure the system."
     if command -v zenity >/dev/null 2>&1 && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
         zenity --info --title="Install Clover" --text="$MSG" --width=440
     else
-        echo "Clover GNU Linux is already installed on this computer."
+        echo "Clover GNU/Linux is already installed on this computer."
     fi
     exit 0
 fi
@@ -192,7 +192,7 @@ chroot "$TARGET" update-rc.d zramswap defaults 2>/dev/null || true
 
 if [ -d /sys/firmware/efi ] && [ -d "$TARGET/usr/lib/grub/x86_64-efi" ]; then
     chroot "$TARGET" grub-install --target=x86_64-efi --efi-directory=/boot/efi \
-        --bootloader-id="Clover GNU Linux" --recheck || echo "Warning: grub-install UEFI failed" >> /tmp/clover-install.log
+        --bootloader-id="Clover GNU/Linux" --recheck || echo "Warning: grub-install UEFI failed" >> /tmp/clover-install.log
 fi
 if [ -d "$TARGET/usr/lib/grub/i386-pc" ]; then
     chroot "$TARGET" grub-install --target=i386-pc --recheck "$DEV" || echo "Warning: grub-install BIOS failed" >> /tmp/clover-install.log

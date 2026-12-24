@@ -8,13 +8,13 @@ windowSize: 900px, 590px
 windowPlacement: center
 
 strings:
-    productName:         Clover GNU Linux
+    productName:         Clover GNU/Linux
     shortProductName:    Clover
-    version:             1.0
-    shortVersion:        1.0
-    versionedName:       Clover GNU Linux 1.0 (Four Leaf)
-    shortVersionedName:  Clover 1.0 (Four Leaf)
-    bootloaderEntryName: Clover GNU Linux
+    version:             27
+    shortVersion:        27
+    versionedName:       Clover GNU/Linux 27 (Alfa)
+    shortVersionedName:  Clover 27 (Alfa)
+    bootloaderEntryName: Clover GNU/Linux
     productUrl:          https://github.com/floatingskies/clover
     supportUrl:          https://github.com/floatingskies/clover/issues
     knownIssuesUrl:      https://github.com/floatingskies/clover/issues

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU Linux - Clover Control Center (Python 3 + GTK 3)
+Clover GNU/Linux - Clover Control Center (Python 3 + GTK 3)
 =====================================================================
 A friendly control center. It uses the native GTK 3 theme for all styling
 (no custom CSS): the user picks Raspberry, Clover or Pop (light or dark) in
@@ -32,7 +32,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "1.0.0"
+APP_VERSION = "27.0.0"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -799,7 +799,7 @@ def run_gui():
     def system_report():
         info = os_info()
         return (
-            f"System:    {info.get('PRETTY_NAME', 'Clover GNU Linux')}\n"
+            f"System:    {info.get('PRETTY_NAME', 'Clover GNU/Linux')}\n"
             f"Base:      Devuan Excalibur (Debian 13 Trixie compatible) with init freedom\n"
             f"Init:      {init_state()} (PID 1; SysVinit / OpenRC / runit)\n"
             f"Desktop:   KDE Plasma 6 + GTK 3 themes\n"
@@ -1042,7 +1042,7 @@ def run_gui():
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
             header.set_title(APP_NAME)
-            header.set_subtitle(f"Clover GNU Linux 1.0 - kernel {kernel_version()} - init {init_state()}")
+            header.set_subtitle(f"Clover GNU/Linux 27 - kernel {kernel_version()} - init {init_state()}")
             self.set_titlebar(header)
             self.search = Gtk.SearchEntry()
             self.search.set_placeholder_text("Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init")
@@ -1068,7 +1068,7 @@ def run_gui():
             bt = Gtk.Label()
             bt.set_markup("<b>Clover</b>")
             bt.set_xalign(0)
-            bs = Gtk.Label(label="GNU Linux")
+            bs = Gtk.Label(label="GNU/Linux")
             bs.set_xalign(0)
             bs.get_style_context().add_class("dim-label")
             bcol.pack_start(bt, False, False, 0)
@@ -1131,7 +1131,7 @@ def run_gui():
             self.status_label.set_xalign(0)
             self.status_label.get_style_context().add_class("dim-label")
             self.statusbar.pack_start(self.status_label, True, True, 0)
-            pill = Gtk.Label(label=f"{os_info().get('PRETTY_NAME', 'Clover GNU Linux')} - init {init_state()}")
+            pill = Gtk.Label(label=f"{os_info().get('PRETTY_NAME', 'Clover GNU/Linux')} - init {init_state()}")
             pill.get_style_context().add_class("dim-label")
             self.statusbar.pack_end(pill, False, False, 0)
 

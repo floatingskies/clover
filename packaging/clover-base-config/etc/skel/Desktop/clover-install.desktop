@@ -2,7 +2,7 @@
 Type=Application
 Name=Install Clover
 Name[pt_BR]=Instalar Clover
-Comment=Install Clover GNU Linux on the hard disk (Live/Install).
+Comment=Install Clover GNU/Linux on the hard disk (Live/Install).
 Exec=/usr/local/bin/clover-install
 Icon=clover-logo
 Terminal=false

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU Linux - clover-services (Python 3 + GTK 3)
+Clover GNU/Linux - clover-services (Python 3 + GTK 3)
 =====================================================================
 Friendly service manager with init freedom. Lists the scripts in /etc/init.d,
 shows if each service is enabled at boot, and lets you see the status, start,
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Services"
-APP_VERSION = "1.0.0"
+APP_VERSION = "27.0.0"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 INIT_D = Path("/etc/init.d")
 

@@ -1,7 +1,7 @@
 Package: clover-desktop
-Version: 1.0.0
+Version: 27.0.0
 Architecture: all
-Maintainer: Clover GNU Linux <clover@localhost>
+Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
 Depends: clover-base-config, clover-magic, clover-calamares, clover-repo, clover-archive-keyring, clover-apt-guard
 Section: metapackages

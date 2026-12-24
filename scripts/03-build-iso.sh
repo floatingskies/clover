@@ -139,19 +139,19 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Clover GNU Linux 1.0 (Four Leaf) - Devuan Excalibur (Debian 13) - init freedom - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+printf 'Clover GNU/Linux 27 (Alfa) - Devuan Excalibur (Debian 13) - init freedom - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
-# Clover GNU Linux - Live ISO boot menu
+# Clover GNU/Linux - Live ISO boot menu
 # Base: Devuan Excalibur (Debian Trixie) com SysVinit (sem systemd).
 # live-config-sysvinit cria o usuário live "clover" durante o boot.
 set default=0
 set timeout=5
 insmod all_video
 
-menuentry "Clover GNU Linux Live - start" --class clover --class linux {
+menuentry "Clover GNU/Linux Live - start" --class clover --class linux {
     linux /live/vmlinuz boot=live components username=clover quiet splash
     initrd /live/initrd.img
 }

@@ -1,5 +1,5 @@
 # Clover (clover) - Tema do GRUB
-title-text: "Clover GNU Linux 1.0"
+title-text: "Clover GNU/Linux 27"
 desktop-image: "background.jpg"
 desktop-color: "#0d2b1c"
 terminal-font: "DejaVu Sans Mono Regular 12"

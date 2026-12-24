@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU Linux - clover-init
+# Clover GNU/Linux - clover-init
 # ---------------------------------------------------------------------------
 # Init freedom: Clover does not force one init system. Pick the init you want
 # and keep the others available. This tool:
@@ -73,7 +73,7 @@ show_status() {
 }
 
 show_list() {
-    echo "Available inits in Clover GNU Linux:"
+    echo "Available inits in Clover GNU/Linux:"
     for i in sysvinit openrc runit; do
         printf '  %-9s package %-13s %s\n' "$i" "$(init_package "$i")" "$(pkg_state "$(init_package "$i")")"
     done
@@ -129,12 +129,12 @@ case "$CMD" in
                 echo "ERROR: could not install $PKG." >&2; exit 1; }
         fi
         mkdir -p /etc/default/grub.d
-        printf '# Clover GNU Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
+        printf '# Clover GNU/Linux - selected init (clover-init)\nINIT=%s\n' "$TARGET" > "$CONF"
         if [ "$TARGET" = "sysvinit" ]; then
             rm -f "$GRUB_CFG"
         else
             cat > "$GRUB_CFG" <<EOF
-# Clover GNU Linux - init freedom: boot with $TARGET
+# Clover GNU/Linux - init freedom: boot with $TARGET
 GRUB_CMDLINE_LINUX_DEFAULT="\${GRUB_CMDLINE_LINUX_DEFAULT} init=$BIN"
 EOF
         fi

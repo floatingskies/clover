@@ -28,7 +28,7 @@ Presentation
                 anchors.horizontalCenter: parent.horizontalCenter
             }
             Text {
-                text: qsTr("Clover GNU Linux 1.0 (Four Leaf)")
+                text: qsTr("Clover GNU/Linux 27 (Alfa)")
                 font.pixelSize: 28; font.bold: true
                 color: "#143524"
                 anchors.horizontalCenter: parent.horizontalCenter

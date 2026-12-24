@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU Linux - clover-rescue (Python 3 + GTK 3)
+Clover GNU/Linux - clover-rescue (Python 3 + GTK 3)
 =====================================================================
 Recovery and maintenance center: GParted, TestDisk/PhotoRec, smartctl,
 ddrescue/fsarchiver instructions, Timeshift, a diagnosis pack and a terminal.
@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 APP_NAME = "Clover Rescue"
-APP_VERSION = "1.0.0"
+APP_VERSION = "27.0.0"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 

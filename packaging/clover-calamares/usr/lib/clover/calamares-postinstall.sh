@@ -1,5 +1,5 @@
 #!/bin/sh
-# Clover GNU Linux - Calamares post-install
+# Clover GNU/Linux - Calamares post-install
 # Runs inside the installed system's chroot (shellprocess, dontChroot: false).
 # Removes live leftovers, disables live autologin and enables services with
 # update-rc.d (works with SysVinit, OpenRC and runit on Devuan).

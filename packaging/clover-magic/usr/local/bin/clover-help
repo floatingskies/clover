@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU Linux - clover-help (Python 3 + GTK 3)
+Clover GNU/Linux - clover-help (Python 3 + GTK 3)
 =====================================================================
 Offline help guide. Uses the native GTK 3 theme (no custom CSS).
 Without GTK or display it works in text mode.
@@ -18,11 +18,11 @@ import os
 import sys
 
 APP_NAME = "Clover Help"
-APP_VERSION = "1.0.0"
-RELEASE = "1.0 (Four Leaf)"
+APP_VERSION = "27.0.0"
+RELEASE = "27 (Alfa)"
 
 TOPICS = [
-    ("start", "First steps", """Welcome to Clover GNU Linux 1.0 (Four Leaf)
+    ("start", "First steps", """Welcome to Clover GNU/Linux 27 (Alfa)
 
 Clover is a universal, friendly Linux distribution based on Devuan Excalibur
 (Debian 13 Trixie without systemd). It works with SysVinit by default and lets
@@ -261,7 +261,7 @@ def run_gui():
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title("Clover Help")
-    header.set_subtitle(f"Clover GNU Linux {RELEASE}")
+    header.set_subtitle(f"Clover GNU/Linux {RELEASE}")
     win.set_titlebar(header)
 
     root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)

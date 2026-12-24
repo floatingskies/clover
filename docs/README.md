@@ -1,8 +1,8 @@
-# Clover GNU Linux documentation
+# Clover GNU/Linux documentation
 
 - [Purpose and philosophy](proposito.md)
 - [Features](features.md)
-- [Versions (1.0 Four Leaf → 1.1 Shamrock)](versoes.md)
+- [Versions (27 Alfa → 28 Beta)](versoes.md)
 - [Architecture and packages](arquitetura.md)
 - [ISO build and tests](build.md)
 - [APT repository and upstream rebuilds](repositorio-apt.md)

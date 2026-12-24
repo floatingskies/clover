@@ -1,4 +1,4 @@
-# Clover GNU Linux
+# Clover GNU/Linux
 
 **A universal, friendly Linux distribution** built on **Devuan Excalibur** (Debian 13 Trixie without systemd), with **init freedom** (SysVinit, OpenRC or runit), **KDE Plasma 6** and a **signed APT repository** on GitHub Pages. Clover adds drivers, easy settings for everything and its own tools. Your work never stops: every tool shows the exact command before it runs and every window can be closed at any time.
 
@@ -32,7 +32,7 @@
 - **Tools:** `central-clover`, `clover-welcome`, `clover-help`, `clover-services` (service manager for SysVinit/OpenRC/runit), `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-magic-cmd`, `clover-desktop-sync`.
 - **Upstream-first:** package changes live in local `.deb` packages (`clover-base-config`, `clover-magic`, `clover-calamares`, `clover-repo`, `clover-archive-keyring`, `clover-apt-guard`) plus metapackages (`clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`) and patches to upstream packages (`+cloverN`, e.g. `nano`, `fastfetch`). `/etc/os-release` and friends use `dpkg-divert` over `base-files`.
 - **Base:** Devuan Excalibur with `sysvinit-core`, `eudev`, `elogind`, `polkitd`; backports (`excalibur-backports`) pinned at 100 (opt-in); current kernel from backports plus LTS 6.12; signed Clover repository pre-installed.
-- **Version:** 1.0 "Four Leaf" (packages `Version: 1.0.0`); next 1.1 "Shamrock".
+- **Version:** 27 "Alfa" (packages `Version: 27.0.0`); next 28 "Beta".
 
 ## Build the ISO
 
@@ -75,7 +75,7 @@ Makefile     build, verify, check-size, smoke-iso, repo, upstream-rebuild, clean
 
 - [Purpose and philosophy](docs/proposito.md)
 - [Features](docs/features.md)
-- [Versions (1.0 Four Leaf → 1.1 Shamrock)](docs/versoes.md)
+- [Versions (27 Alfa → 28 Beta)](docs/versoes.md)
 - [Architecture and packages](docs/arquitetura.md)
 - [ISO build and tests](docs/build.md)
 - [APT repository and upstream rebuilds](docs/repositorio-apt.md)

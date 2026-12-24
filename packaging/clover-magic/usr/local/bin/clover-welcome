@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Clover GNU Linux - clover-welcome (Python 3 + GTK 3)
+Clover GNU/Linux - clover-welcome (Python 3 + GTK 3)
 =====================================================================
 First-login welcome window. It uses the native GTK 3 theme (no custom CSS),
 so it follows the Raspberry, Clover or Pop theme chosen by the user.
@@ -20,9 +20,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-APP_NAME = "Welcome to Clover GNU Linux"
-APP_VERSION = "1.0.0"
-RELEASE = "1.0 (Four Leaf)"
+APP_NAME = "Welcome to Clover GNU/Linux"
+APP_VERSION = "27.0.0"
+RELEASE = "27 (Alfa)"
 
 CENTRAL = "/usr/local/bin/central-clover"
 HELP = "/usr/local/bin/clover-help"
@@ -243,7 +243,7 @@ def run_gui():
     root.pack_start(sc, True, True, 0)
 
     foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-    f = Gtk.Label(label=f"Clover GNU Linux {RELEASE} - KDE Plasma 6 - native GTK 3 theme - free init")
+    f = Gtk.Label(label=f"Clover GNU/Linux {RELEASE} - KDE Plasma 6 - native GTK 3 theme - free init")
     f.set_xalign(0)
     f.set_line_wrap(True)
     f.get_style_context().add_class("dim-label")

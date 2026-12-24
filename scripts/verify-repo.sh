@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU Linux - verify-repo.sh
+# Clover GNU/Linux - verify-repo.sh
 # ---------------------------------------------------------------------------
 # Automatic validation of the repository (runs locally and in CI):
 #   1. Static lint: bash -n / sh -n, python compile, shellcheck (if installed), YAML
@@ -127,7 +127,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 1\.0\.0$' "$ctl" && ok "$pkg: Version 1.0.0" || fail "$pkg: Version is not 1.0.0"
+        grep -q '^Version: 27\.0\.0$' "$ctl" && ok "$pkg: Version 27.0.0" || fail "$pkg: Version is not 27.0.0"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -256,9 +256,9 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU Linux 1.0' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit openrc runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU Linux 1.0 and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 27 and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -445,12 +445,12 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#eef5ef"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Clover GNU Linux 1.0 (Four Leaf)' "$BE/branding.desc" \
-    && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Clover GNU Linux 1.0 (Four Leaf)' "$BE/show.qml" \
+    && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/branding.desc" \
+    && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/show.qml" \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU Linux 1.0 (Four Leaf) branding with high-contrast stylesheet.qss"
+    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding with high-contrast stylesheet.qss"
 else
-    fail "Calamares without 1.0 branding or contrast stylesheet.qss"
+    fail "Calamares without 27 (Alfa) branding or contrast stylesheet.qss"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
@@ -713,7 +713,7 @@ fi
 if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^themes' \
     && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^init' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null | grep -q 'Clover GNU Linux 1.0'; then
+    && python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null | grep -q 'Clover GNU/Linux 27'; then
     ok "clover-help: Python/GTK 3 guide with themes and init freedom topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -765,7 +765,7 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'Clover GNU Linux 1.0 (Four Leaf)' scripts/03-build-iso.sh; then
+    && grep -q 'Clover GNU/Linux 27 (Alfa)' scripts/03-build-iso.sh; then
     ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
 else
     fail "universal defaults incomplete"
@@ -784,17 +784,17 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="1.0"' VERSION && grep -q '^CLOVER_CODENAME="Four Leaf"' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="1.1"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Shamrock"' VERSION; then
-    ok "VERSION: 1.0 Four Leaf current and 1.1 Shamrock next"
+if grep -q '^CLOVER_VERSION="27"' VERSION && grep -q '^CLOVER_CODENAME="Alfa"' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="28"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Beta"' VERSION; then
+    ok "VERSION: 27 Alfa current and 28 Beta next"
 else
-    fail "VERSION missing or not in the 1.0 Four Leaf / 1.1 Shamrock plan"
+    fail "VERSION missing or not in the 27 Alfa / 28 Beta plan"
 fi
-grep -q 'Clover GNU Linux 1.0 (Four Leaf)' packaging/clover-base-config/etc/motd \
-    && grep -q '1.0' packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd and Control Center show version 1.0" || fail "1.0 version text missing (motd/Control Center)"
-grep -q 'GRUB_DISTRIBUTOR="Clover GNU Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
-    && ok "GRUB uses the name Clover GNU Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU Linux"
+grep -q 'Clover GNU/Linux 27 (Alfa)' packaging/clover-base-config/etc/motd \
+    && grep -q 'Clover GNU/Linux 27' packaging/clover-magic/usr/local/bin/central-clover \
+    && ok "motd and Control Center show version 27 (Alfa)" || fail "27 (Alfa) version text missing (motd/Control Center)"
+grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
+    && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 [ -s packaging/clover-base-config/boot/grub/themes/clover/theme.txt ] \
     && [ -s packaging/clover-base-config/boot/grub/themes/clover/background.jpg ] \
     && grep -q 'GRUB_THEME="/boot/grub/themes/clover/theme.txt"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \

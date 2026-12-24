@@ -1,6 +1,6 @@
 # Purpose and philosophy
 
-Clover GNU Linux is a **universal, friendly Linux distribution** for every person: easy to try, easy to install and easy to configure, with its own identity and the freedom to choose how the system boots.
+Clover GNU/Linux is a **universal, friendly Linux distribution** for every person: easy to try, easy to install and easy to configure, with its own identity and the freedom to choose how the system boots.
 
 It is built on **Devuan Excalibur 6** (Debian 13 Trixie rebuilt without systemd) and **walks with upstream**: the base stays Debian/Devuan (security updates, kernels, KDE Plasma 6, Firefox ESR, PipeWire), while Clover adds an **own signed APT repository** with identity packages, usability tools and **binary rebuilds of upstream packages with patches** (`+cloverN`).
 

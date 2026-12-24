@@ -1,10 +1,10 @@
-# Clover GNU Linux - release plan
-# Current release: 1.0 "Four Leaf". Next release: 1.1 "Shamrock".
+# Clover GNU/Linux - release plan
+# Current release: 27 "Alfa". Next release: 28 "Beta".
 # Use these values in branding, Control Center, Calamares and docs.
-# (.deb packages use Version: 1.0.0 in this series.)
-CLOVER_VERSION="1.0"
-CLOVER_CODENAME="Four Leaf"
-CLOVER_RELEASE_NAME="1.0 (Four Leaf)"
-CLOVER_NEXT_VERSION="1.1"
-CLOVER_NEXT_CODENAME="Shamrock"
-CLOVER_NEXT_RELEASE_NAME="1.1 (Shamrock)"
+# (.deb packages use Version: 27.0.0 in this series.)
+CLOVER_VERSION="27"
+CLOVER_CODENAME="Alfa"
+CLOVER_RELEASE_NAME="27 (Alfa)"
+CLOVER_NEXT_VERSION="28"
+CLOVER_NEXT_CODENAME="Beta"
+CLOVER_NEXT_RELEASE_NAME="28 (Beta)"

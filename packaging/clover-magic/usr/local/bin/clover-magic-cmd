@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Clover GNU Linux - clover-magic-cmd
+# Clover GNU/Linux - clover-magic-cmd
 # ---------------------------------------------------------------------------
 # Teaching wrapper for Control Center actions.
 #   - Shows the EXACT command in a terminal before/during the run.

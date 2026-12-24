@@ -1,14 +1,14 @@
 Package: clover-calamares
-Version: 1.0.0
+Version: 27.0.0
 Architecture: all
-Maintainer: Clover GNU Linux <clover@localhost>
+Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
 Depends: calamares, squashfs-tools, bash, rsync
 Conflicts: calamares-settings-debian
 Replaces: calamares-settings-debian
 Section: admin
 Priority: optional
-Description: Calamares installer configuration and branding for Clover GNU Linux
+Description: Calamares installer configuration and branding for Clover GNU/Linux
  Calamares configuration tuned for init freedom (SysVinit default, OpenRC and
  runit supported): Clover branding, partitioning, GRUB bootloader (BIOS+UEFI),
  post-install cleanup (remove live leftovers, autologin, live sudoers and

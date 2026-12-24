@@ -1,7 +1,7 @@
 Package: clover-devel
-Version: 1.0.0
+Version: 27.0.0
 Architecture: all
-Maintainer: Clover GNU Linux <clover@localhost>
+Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
 Depends: git, build-essential, cmake, gdb, python3, python3-pip, python3-venv, jq, tree, shellcheck, vim-tiny
 Section: metapackages
