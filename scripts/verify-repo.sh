@@ -400,12 +400,15 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
     && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/branding.desc" \
-    && ! grep -q '^slideshow:' "$BE/branding.desc" \
-    && [ ! -e "$BE/show.qml" ] && [ ! -e "$BE/clover-banner.jpg" ] \
+    && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
+    && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
+    && [ -s "$BE/show.qml" ] && grep -q 'clover-logo.png' "$BE/show.qml" \
+    && ! grep -qE 'ImageSlide|src:' "$BE/show.qml" \
+    && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding with high-contrast stylesheet.qss, sem slideshow/wallpaper"
+    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding with high-contrast stylesheet.qss, slideshow key (show.qml) only with the Clover logo"
 else
-    fail "Calamares without 27 (Alfa) branding or contrast stylesheet.qss"
+    fail "Calamares without 27 (Alfa) branding, contrast stylesheet.qss or slideshow/show.qml"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \

@@ -9,7 +9,7 @@
 
 - `os-release`, `lsb-release`, `issue`, `issue.net` e `motd`: `Clover GNU/Linux 27 (Alfa)`; a próxima já é anunciada como `28 (Beta)`.
 - Pacotes `.deb` com `Version: 27.0.0`.
-- Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`, sem slideshow e sem papel de parede durante a instalação (só a tela final de agradecimento).
+- Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`. A chave `slideshow` (`show.qml`, `slideshowAPI: 2`) é obrigatória no Calamares 3.3 e mostra só o logo do Clover, sem imagens de slideshow e sem papel de parede durante a instalação.
 - Central Clover, Ajuda, Boas-vindas, Serviços e Recuperação em Python + GTK 3, com o tema GTK nativo.
 - KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. A única mudança no KDE é o logo `clover-logo` nos menus Kickoff, Kicker e Dashboard (o Breeze e o Breeze Dark originais são patcheados com `dpkg-divert`).
 - Base diária do KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão.
