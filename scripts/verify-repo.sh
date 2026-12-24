@@ -580,6 +580,9 @@ else
 fi
 BE="packaging/kurani-calamares/etc/calamares/branding/kurani"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
+    && grep -q 'SidebarBackground:         "#eef3f9"' "$BE/branding.desc" \
+    && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
+    && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
     && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/branding.desc" \
     && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Kurani 2.0 (Gato Preto)' "$BE/show.qml" \
     && python3 - "$BE" <<'PYB'
@@ -630,6 +633,57 @@ EOF
         || fail "kurani-look nao aplica todas as paletas/esquemas/icones/terminal"
 else
     fail "kurani-look ausente"
+fi
+# Tema coerente entre painel e aplicativos + troca ao vivo + transparencia
+if [ -s packaging/kurani-base-config/etc/skel/.config/plasmarc ] \
+    && awk '/^\[Theme\]/{f=1;next} /^\[/{f=0} f && /^name=breeze-dark$/{ok=1} END{exit !ok}' packaging/kurani-base-config/etc/skel/.config/plasmarc; then
+    ok "plasmarc: tema do Plasma breeze-dark (painel escuro igual ao Gato Preto)"
+else
+    fail "plasmarc ausente ou sem Theme name=breeze-dark (painel claro em tema escuro)"
+fi
+KWINRC="packaging/kurani-base-config/etc/skel/.config/kwinrc"
+if grep -q '^blurEnabled=true' "$KWINRC" && grep -q '^contrastEnabled=true' "$KWINRC" \
+    && grep -q '^kwin4_effect_translucencyEnabled=true' "$KWINRC" && grep -q '^\[Effect-blur\]' "$KWINRC"; then
+    ok "KWin com blur/transparência ligados (janelas e painel translúcidos)"
+else
+    fail "KWin sem blur/transparência (kwinrc)"
+fi
+if grep -q '^Opacity=0.9' packaging/kurani-base-config/usr/share/konsole/Kurani.profile \
+    && grep -q '^Opacity=0.9' packaging/kurani-base-config/etc/skel/.local/share/konsole/Kurani.profile; then
+    ok "Konsole com transparência leve (Opacity=0.9) no perfil Kurani"
+else
+    fail "perfil do Konsole sem Opacity=0.9"
+fi
+if grep -q '^xdg-user-dirs$' config/packages.list \
+    && grep -q 'xdg-user-dirs-update' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh \
+    && grep -q 'runuser -u "$u"' packaging/kurani-calamares/usr/lib/kurani/calamares-postinstall.sh; then
+    ok "xdg-user-dirs no ISO + pós-instalação cria Documents/Downloads/etc como o usuário"
+else
+    fail "xdg-user-dirs ausente (pacote ou pós-instalação)"
+fi
+LOOK_AQUA="$(bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run aqua 2>/dev/null || true)"
+LOOK_DARK="$(bash packaging/kurani-magic/usr/local/bin/kurani-look --dry-run gato-preto 2>/dev/null || true)"
+if printf '%s\n' "$LOOK_AQUA" | grep -q 'plasma-apply-desktoptheme default' \
+    && printf '%s\n' "$LOOK_DARK" | grep -q 'plasma-apply-desktoptheme breeze-dark' \
+    && printf '%s\n' "$LOOK_AQUA" | grep -q 'notifyChange 0' \
+    && grep -q 'org.kde.KGlobalSettings.notifyChange "$t" 0' packaging/kurani-magic/usr/local/bin/kurani-look \
+    && grep -q 'org.kde.KWin.reconfigure' packaging/kurani-magic/usr/local/bin/kurani-look; then
+    ok "kurani-look: troca ao vivo (plasma-apply-colorscheme/desktoptheme + notifyChange 0/3/4 + KWin reconfigure)"
+else
+    fail "kurani-look não aplica tema/ícones/cores ao vivo"
+fi
+if python3 - <<'PYC'
+import re
+s=open('packaging/kurani-magic/usr/local/bin/central-kurani', encoding='utf-8').read()
+for m in ('gato-preto','aqua','catppuccin-mocha','catppuccin-latte','tokyo-night','tokyo-night-day'):
+    blk=re.search(r'"id": "paleta-%s"(.*?)\n    \},' % re.escape(m), s, re.S)
+    assert blk and '"user": True' in blk.group(1), m
+assert 'action.get("user")' in s
+PYC
+then
+    ok "Central: paletas rodam como usuário, sem sudo/Konsole, e aplicam ao vivo"
+else
+    fail "Central: ações de paleta ainda pedem sudo ou não têm modo ao vivo"
 fi
 # Ajuda: reescrita em Python/Qt6 com fallback de texto
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-help ] \

@@ -265,6 +265,7 @@ ACTIONS = [
         "badge": "Escuro",
         "pkgs": [],
         "cmd": "kurani-look gato-preto",
+        "user": True,
     },
     {
         "id": "paleta-aqua",
@@ -275,6 +276,7 @@ ACTIONS = [
         "badge": "Claro",
         "pkgs": [],
         "cmd": "kurani-look aqua",
+        "user": True,
     },
     {
         "id": "paleta-catppuccin-mocha",
@@ -285,6 +287,7 @@ ACTIONS = [
         "badge": "Escuro",
         "pkgs": [],
         "cmd": "kurani-look catppuccin-mocha",
+        "user": True,
     },
     {
         "id": "paleta-catppuccin-latte",
@@ -295,6 +298,7 @@ ACTIONS = [
         "badge": "Claro",
         "pkgs": [],
         "cmd": "kurani-look catppuccin-latte",
+        "user": True,
     },
     {
         "id": "paleta-tokyo-night",
@@ -305,6 +309,7 @@ ACTIONS = [
         "badge": "Escuro",
         "pkgs": [],
         "cmd": "kurani-look tokyo-night",
+        "user": True,
     },
     {
         "id": "paleta-tokyo-night-day",
@@ -315,6 +320,7 @@ ACTIONS = [
         "badge": "Claro",
         "pkgs": [],
         "cmd": "kurani-look tokyo-night-day",
+        "user": True,
     },
     {
         "id": "aptfix",
@@ -858,6 +864,17 @@ def run_gui():
         cmd = action.get("cmd", "")
         if not cmd:
             return False, "Nenhum comando definido."
+        if action.get("user"):
+            # Acao do usuario comum (ex.: paletas de cores): roda direto, sem
+            # sudo e sem abrir o Konsole; o efeito e ao vivo (sem logoff).
+            import shlex
+            parts = shlex.split(cmd)
+            if not parts:
+                return False, "Comando vazio."
+            ok = QProcess.startDetached(parts[0], parts[1:])
+            if ok:
+                return True, "Aplicado ao vivo, sem precisar sair da sessão."
+            return False, f"Não foi possível executar {parts[0]}."
         title = f"Central Kurani: {action['id']}"
         if tool_exists(MAGIC):
             if QProcess.startDetached(MAGIC, [title, cmd]):

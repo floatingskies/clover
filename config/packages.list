@@ -100,6 +100,8 @@ konsole
 kate
 kdialog
 kde-config-screenlocker
+# Cria Documents, Downloads, Music, Pictures, Videos etc. no login (XDG)
+xdg-user-dirs
 libgl1-mesa-dri
 fonts-dejavu-core
 fonts-noto-core

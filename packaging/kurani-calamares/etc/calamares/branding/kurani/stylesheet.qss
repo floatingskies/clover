@@ -7,8 +7,25 @@ QWidget {
     background-color: transparent;
 }
 
-QMainWindow, QDialog {
+QMainWindow, QDialog, QWidget#mainApp, QWidget#mainApp QWidget,
+QScrollArea, QScrollArea > QWidget > QWidget, QStackedWidget {
     background-color: #f4f7fb;
+    color: #16242f;
+}
+
+/* Barra lateral e logo (o Calamares usa o QSS do mainApp em toda a janela) */
+QWidget#sidebarApp {
+    background-color: #eef3f9;
+    color: #16242f;
+}
+
+QWidget#logoApp {
+    background-color: #eef3f9;
+}
+
+QCheckBox, QRadioButton {
+    color: #16242f;
+    spacing: 6px;
 }
 
 QLabel {
@@ -109,6 +126,38 @@ QGroupBox::title {
     left: 10px;
     padding: 0 4px;
     color: #14324a;
+}
+
+QToolTip {
+    background-color: #16242f;
+    color: #ffffff;
+    border: 1px solid #1f6f9e;
+    padding: 4px;
+}
+
+QComboBox QAbstractItemView, QMenu {
+    background-color: #ffffff;
+    color: #16242f;
+    border: 1px solid #b8c8d8;
+    selection-background-color: #1f6f9e;
+    selection-color: #ffffff;
+}
+
+QHeaderView::section {
+    background-color: #e3ebf3;
+    color: #16242f;
+    border: 1px solid #c9d6e3;
+    padding: 4px 8px;
+}
+
+QListWidget::item:selected, QListView::item:selected,
+QTreeView::item:selected, QTableView::item:selected {
+    background-color: #1f6f9e;
+    color: #ffffff;
+}
+
+QListWidget::item:hover, QListView::item:hover {
+    background-color: #eef5fb;
 }
 
 QToolTip {

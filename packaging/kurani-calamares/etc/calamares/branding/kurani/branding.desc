@@ -32,8 +32,8 @@ images:
 slideshow: "show.qml"
 
 style:
-    SidebarBackground:         "#0b0e12"
-    SidebarText:               "#e8edf2"
+    SidebarBackground:         "#eef3f9"
+    SidebarText:               "#16242f"
     SidebarTextCurrent:        "#ffffff"
     SidebarBackgroundCurrent:  "#1f6f9e"
 

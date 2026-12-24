@@ -43,6 +43,19 @@ rm -f /etc/init.d/live-config /etc/init.d/live-boot 2>/dev/null || true
 # O ifupdown nao e necessario (NetworkManager cuida da rede).
 update-rc.d -f networking remove >/dev/null 2>&1 || true
 
+# --- Pastas padrao XDG (Documentos, Downloads, Music, Pictures, Videos...) ---
+# O xdg-user-dirs-update cria ~/Documents, ~/Downloads etc. como o usuario.
+if command -v xdg-user-dirs-update >/dev/null 2>&1; then
+    for home in /home/*; do
+        [ -d "$home" ] || continue
+        u="$(basename "$home")"
+        id "$u" >/dev/null 2>&1 || continue
+        if command -v runuser >/dev/null 2>&1; then
+            runuser -u "$u" -- env HOME="$home" xdg-user-dirs-update --force >/dev/null 2>&1 || true
+        fi
+    done
+fi
+
 # --- GRUB: nome Kurani + kernels instalados (atual do backports e LTS) ---
 if [ -x /usr/sbin/update-grub ]; then
     /usr/sbin/update-grub >/dev/null 2>&1 || true

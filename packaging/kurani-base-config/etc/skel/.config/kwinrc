@@ -1,5 +1,6 @@
 # Kurani (kurani-next) - KWin otimizado para baixo consumo
-# Sem blur, sem sombras pesadas, sem animações lentas.
+# Transparência (blur) e efeitos leves ligados; animações pesadas desligadas.
+# O kurani-look mantém o tema e as cores do KWin alinhados com a paleta.
 [org.kde.kdecoration2]
 BorderSize=Normal
 ButtonsOnLeft=F
@@ -7,6 +8,10 @@ ButtonsOnRight=IAX
 library=org.kde.breeze
 NoPlugin=false
 theme=Breeze
+
+[Effect-blur]
+blurStrength=6
+noiseStrength=2
 
 [Compositing]
 Enabled=true
@@ -17,8 +22,9 @@ LatencyPolicy=Low
 MaxFPS=60
 
 [Plugins]
-blurEnabled=false
-kwin4_effect_translucencyEnabled=false
+blurEnabled=true
+contrastEnabled=true
+kwin4_effect_translucencyEnabled=true
 kwin4_effect_scaleEnabled=false
 kwin4_effect_fadingpopupsEnabled=false
 kwin4_effect_squashEnabled=false
