@@ -1,0 +1,13 @@
+Package: clover-multimedia
+Version: 27.0.0
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: vlc, mpv, audacity, ffmpeg, handbrake, yt-dlp, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav, gstreamer1.0-alsa
+Section: metapackages
+Priority: optional
+Description: Kit multimidia do Clover: video, audio e downloads (metapacote)
+ VLC e MPV (reproduzir qualquer video e musica), Audacity (gravar e editar
+ audio), FFmpeg e HandBrake (converter video), yt-dlp (baixar videos e
+ musicas) e os plugins do GStreamer (formatos e codecs). Tudo nos
+ repositorios oficiais e do Clover, com atualizacao pelo APT.

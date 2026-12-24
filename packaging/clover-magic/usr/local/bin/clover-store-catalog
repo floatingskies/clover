@@ -1,0 +1,218 @@
+#!/usr/bin/env bash
+# Clover (clover) - clover-store-catalog
+# ---------------------------------------------------------------------------
+# Corrige o catálogo da Loja (KDE Discover) no Devuan: o Devuan não publica os
+# dados AppStream (DEP-11) que o Discover lê, então a tela inicial mostra
+# "Não foi possível carregar os aplicativos". Este script baixa os dados do
+# Debian trixie (a base do Devuan excalibur), troca o componente do sistema
+# operacional pelo do Devuan (org.devuan.devuan) e atualiza o cache.
+# Sem rede, mantém o catálogo atual e avisa.
+#
+# Uso:
+#   clover-store-catalog            baixa e aplica o catálogo
+#   clover-store-catalog --dry-run  mostra o que seria feito, sem baixar nada
+#   clover-store-catalog --help
+# ---------------------------------------------------------------------------
+set -u
+
+MODE="run"
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --dry-run) MODE="dry"; shift ;;
+        --text) shift ;;
+        -h|--help) MODE="help"; shift ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use --dry-run ou --help)" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$MODE" = "help" ]; then
+    cat <<'EOF'
+clover-store-catalog - dados AppStream para a Loja (KDE Discover) no Devuan
+  clover-store-catalog            baixa o catalogo Debian trixie, ajusta o
+                                  componente org.devuan.devuan e atualiza o cache
+  clover-store-catalog --dry-run  mostra o que seria feito, sem baixar nada
+O Devuan nao publica os dados DEP-11 (AppStream); sem eles o Discover mostra
+"Nao foi possivel carregar os aplicativos". O catalogo fica em /var/lib/swcatalog.
+EOF
+    exit 0
+fi
+
+CATALOG="${CLOVER_SW_CATALOG:-/var/lib/swcatalog}"
+BASE_URL="${CLOVER_APPSTREAM_URL:-https://appstream.debian.org/data}"
+YAML_DIR="$CATALOG/yaml"
+ICON_DIR="$CATALOG/icons"
+SUITES="excalibur excalibur-updates excalibur-backports"
+COMPONENTS="main contrib non-free non-free-firmware"
+SIZES="48x48 64x64 128x128"
+PATCH_ID="org.devuan.devuan"
+
+if [ "$MODE" = "dry" ]; then
+    echo "# Clover: catalogo AppStream para o Discover"
+    echo "# destino: $YAML_DIR e $ICON_DIR"
+    for suite in $SUITES; do
+        debsuite="${suite/excalibur/trixie}"
+        for comp in $COMPONENTS; do
+            echo "wget -q -O $YAML_DIR/devuan-$suite-$comp""_amd64.yml.gz $BASE_URL/$debsuite/$comp/Components-amd64.yml.gz"
+            for size in $SIZES; do
+                echo "wget -q $BASE_URL/$debsuite/$comp/icons-$size.tar.gz -> $ICON_DIR/debian-$debsuite-$comp/$size"
+            done
+        done
+    done
+    echo "# patch $YAML_DIR/devuan-excalibur-main_amd64.yml.gz: troca o componente do sistema por $PATCH_ID"
+    echo "appstreamcli refresh-cache --force"
+    exit 0
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ -z "${CLOVER_SW_CATALOG:-}" ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo /usr/local/bin/clover-store-catalog
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec /usr/local/bin/clover-store-catalog
+    else
+        echo "ERRO: execute como root (sudo clover-store-catalog)." >&2
+        exit 1
+    fi
+fi
+
+command -v wget >/dev/null 2>&1 || { echo "ERRO: wget nao encontrado." >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { echo "ERRO: python3 nao encontrado." >&2; exit 1; }
+
+mkdir -p "$YAML_DIR" "$ICON_DIR" || exit 1
+
+TMP="$(mktemp -d /tmp/clover-store-catalog-XXXXXX)" || exit 1
+trap 'rm -rf "$TMP"' EXIT
+
+fetch() {
+    wget -q --timeout=30 --tries=3 --waitretry=2 -O "$2" "$1" 2>/dev/null
+}
+
+ok_yaml=0
+fail_yaml=0
+for suite in $SUITES; do
+    debsuite="${suite/excalibur/trixie}"
+    for comp in $COMPONENTS; do
+        dest="$YAML_DIR/devuan-$suite-$comp""_amd64.yml.gz"
+        url="$BASE_URL/$debsuite/$comp/Components-amd64.yml.gz"
+        if fetch "$url" "$TMP/comp.yml.gz" && [ -s "$TMP/comp.yml.gz" ]; then
+            mv "$TMP/comp.yml.gz" "$dest"
+            ok_yaml=$((ok_yaml + 1))
+        else
+            echo "AVISO: sem dados AppStream para $suite-$comp; mantendo o arquivo atual." >&2
+            rm -f "$TMP/comp.yml.gz"
+            fail_yaml=$((fail_yaml + 1))
+        fi
+    done
+done
+
+if [ "$ok_yaml" -eq 0 ]; then
+    echo "ERRO: nao foi possivel baixar os dados AppStream (sem internet?)." >&2
+    exit 1
+fi
+
+# Troca o componente do sistema operacional (Debian) pelo do Devuan em
+# devuan-excalibur-main, que é o que o Discover procura (org.devuan.devuan).
+MAIN="$YAML_DIR/devuan-excalibur-main_amd64.yml.gz"
+if [ -s "$MAIN" ]; then
+    python3 - "$MAIN" "$PATCH_ID" <<'PY'
+import gzip
+import os
+import sys
+
+path, patch_id = sys.argv[1], sys.argv[2]
+try:
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as fh:
+        lines = fh.read().splitlines()
+except OSError:
+    sys.exit(0)
+
+if any(line == f"ID: {patch_id}" for line in lines):
+    sys.exit(0)
+
+try:
+    idx = lines.index("Type: operating-system")
+except ValueError:
+    sys.exit(0)
+
+start = None
+for i in range(idx - 1, -1, -1):
+    if lines[i].strip() == "---":
+        start = i
+        break
+end = None
+for j in range(idx + 1, len(lines)):
+    if lines[j].strip() == "---":
+        end = j
+        break
+if start is None or end is None:
+    sys.exit(0)
+
+devuan_doc = [
+    "Type: operating-system",
+    f"ID: {patch_id}",
+    "Name:",
+    "  C: Devuan GNU/Linux",
+    "Summary:",
+    "  C: The universal operating system",
+    "Description:",
+    "  C: >-",
+    "    <p>",
+    "      Devuan is a free operating system for your computer. It is based on",
+    "      Debian, but with a focus on init freedom: SysVinit by default, with",
+    "      runit as an option and no dependency on systemd.",
+    "    </p>",
+    "Developer:",
+    "  id: org.devuan",
+    "  name:",
+    "    C: The Devuan Project",
+    "Url:",
+    "  homepage: https://www.devuan.org/",
+    "Icon:",
+    "  cached:",
+    "  - name: devuan-logo.png",
+    "    width: 48",
+    "    height: 48",
+    "  - name: devuan-logo.png",
+    "    width: 64",
+    "    height: 64",
+    "  - name: devuan-logo.png",
+    "    width: 128",
+    "    height: 128",
+    "Releases:",
+    "- version: \"6\"",
+    "  type: stable",
+    "  description:",
+    "    C: >-",
+    "      <p>The current stable version of Devuan, codename excalibur.</p>",
+]
+new_lines = lines[:start + 1] + devuan_doc + lines[end:]
+tmp = path + ".clover-tmp"
+with gzip.open(tmp, "wt", encoding="utf-8") as fh:
+    fh.write("\n".join(new_lines) + "\n")
+os.replace(tmp, path)
+PY
+fi
+
+# Ícones do catálogo (Discover mostra os ícones dos aplicativos).
+for suite in $SUITES; do
+    debsuite="${suite/excalibur/trixie}"
+    for comp in $COMPONENTS; do
+        for size in $SIZES; do
+            for scale in "" "@2"; do
+                d="$ICON_DIR/debian-$debsuite-$comp/$size$scale"
+                url="$BASE_URL/$debsuite/$comp/icons-$size$scale.tar.gz"
+                mkdir -p "$d" || continue
+                if fetch "$url" "$TMP/icons.tar.gz" && [ -s "$TMP/icons.tar.gz" ]; then
+                    tar -xzf "$TMP/icons.tar.gz" -C "$d" 2>/dev/null || true
+                fi
+                rm -f "$TMP/icons.tar.gz"
+            done
+        done
+    done
+done
+
+if command -v appstreamcli >/dev/null 2>&1; then
+    appstreamcli refresh-cache --force >/dev/null 2>&1 || true
+fi
+
+echo "Catalogo da Loja atualizado ($ok_yaml arquivos YAML em $YAML_DIR${fail_yaml:+, $fail_yaml falharam})."
+exit 0

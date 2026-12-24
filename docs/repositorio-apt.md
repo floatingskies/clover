@@ -11,7 +11,8 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
 1. **Pacotes do Clover** (`packaging/`):
    - `clover-base-config`, `clover-magic`, `clover-calamares`, `clover-archive-keyring`, `clover-repo`, `clover-apt-guard`;
-   - metapacotes: `clover-desktop`, `clover-extras`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`;
+   - metapacotes: `clover-desktop`, `clover-extras`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-multimedia`, `clover-rescue`;
+   - editores: `clover-vscode` e `clover-vscodium` (chave + fonte APT assinada da Microsoft e do VSCodium; instalam o `code` e o `codium` pelo APT, sem snap);
    - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha a versão `<versão>+clover1`;
@@ -76,8 +77,11 @@ sudo apt install clover-trabalho  # LibreOffice em português + fontes compatív
 sudo apt install clover-financas  # HomeBank, KeePassXC, PDF Arranger, qpdf, OCRmyPDF, Tesseract pt-BR, Simple Scan
 sudo apt install clover-cidadao   # Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger e corretor
 sudo apt install clover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux)
-sudo apt install clover-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
+sudo apt install clover-devel     # GCC/G++ e Clang/LLD, cmake, ninja, gdb, Rust (rustc/cargo), Python 3, Node.js/npm, git, jq, shellcheck
 sudo apt install clover-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
+sudo apt install clover-multimedia # VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, plugins do GStreamer
+sudo apt install clover-vscode && sudo apt install code     # VS Code (repositório oficial assinado da Microsoft)
+sudo apt install clover-vscodium && sudo apt install codium # VSCodium (editor livre, repositório oficial assinado)
 sudo apt install clover-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift
 ```
 

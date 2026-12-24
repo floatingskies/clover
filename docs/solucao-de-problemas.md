@@ -24,6 +24,8 @@
 | O desktop não abre a Central Clover | `.desktop` sem permissão de execução | `chmod +x ~/Desktop/central-clover.desktop` |
 | O zram não está ativo | Serviço parado ou kernel sem zram | `sudo /etc/init.d/zramswap start` e `clover-doctor --text` |
 | A loja (KDE Discover) não mostra pacotes ou falha ao instalar | Cache do PackageKit ou listas do APT desatualizadas | `sudo pkill packagekitd` e abra a loja de novo; rode `sudo apt update` |
+| A Loja mostra "Não foi possível carregar os aplicativos" na tela inicial | O Devuan não publica os dados AppStream (DEP-11) que o Discover lê | `sudo clover-store-catalog` (ou Central Clover > Software > Atualizar catálogo da Loja); depois abra a Loja de novo |
+| O SDDM mostra sessões Wayland | Sessões de `/usr/share/wayland-sessions` presentes | O `clover-base-config` desvia esses arquivos para `*.clover-disabled`; reinicie o SDDM ou o sistema e use a sessão Plasma X11 (`kwin-x11`) |
 | Dúvida sobre comandos ou serviços | Não se aplica | Abra o `clover-help` ou o `clover-doctor` |
 | Atualizar o sistema sem reinstalar | Instalação antiga do Clover | `sudo clover-migrate` (veja `--check` e `--dry-run`); ele atualiza os pacotes e sincroniza tipografia, pastas XDG, perfil do Konsole e SDDM sem sobrescrever preferências |
 | O fundo da tela de login (SDDM) não é o do Plasma | `theme.conf.user` desatualizado | `sudo clover-wallpaper-sync` (ou a ação "Wallpaper do Plasma no SDDM" na Central) |

@@ -282,7 +282,7 @@ ACTIONS = [
         "icon": "view-refresh",
         "badge": "Store",
         "pkgs": ["appstream"],
-        "cmd": "apt-get update && (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
+        "cmd": "apt-get update && (/usr/local/bin/clover-store-catalog || (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force) || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
     },
     {
         "id": "servicos-brasil",
@@ -387,7 +387,7 @@ ACTIONS = [
     {
         "id": "dev",
         "title": "Development (clover-devel)",
-        "desc": "git, build-essential, cmake, gdb, Python 3 with pip/venv, jq, tree, shellcheck and vim-tiny.",
+        "desc": "Compilers (GCC, G++, Clang/LLD), make, cmake, ninja, pkg-config, gdb, Rust (rustc and cargo), Python 3 with pip/venv and headers, Node.js with npm, git, jq, tree, shellcheck and vim-tiny.",
         "cat": "software",
         "icon": "accessories-text-editor",
         "badge": "Metapackage",
@@ -403,6 +403,36 @@ ACTIONS = [
         "badge": "Metapackage",
         "pkgs": ["clover-design"],
         "cmd": "apt-get update && apt-get install -y clover-design",
+    },
+    {
+        "id": "multimedia",
+        "title": "Multimedia (clover-multimedia)",
+        "desc": "VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp and GStreamer plugins for playing, editing, converting and downloading video and audio.",
+        "cat": "software",
+        "icon": "multimedia-video-player",
+        "badge": "Metapackage",
+        "pkgs": ["clover-multimedia"],
+        "cmd": "apt-get update && apt-get install -y clover-multimedia",
+    },
+    {
+        "id": "vscode",
+        "title": "VS Code (clover-vscode)",
+        "desc": "Adds the signed Microsoft repository (vscode.sources + microsoft.gpg key) and installs Visual Studio Code as the code package. Updates come through APT; no snap.",
+        "cat": "software",
+        "icon": "accessories-text-editor",
+        "badge": "Editor",
+        "pkgs": ["clover-vscode"],
+        "cmd": "apt-get update && apt-get install -y clover-vscode && apt-get update && apt-get install -y code && echo \"VS Code installed (command: code).\"",
+    },
+    {
+        "id": "vscodium",
+        "title": "VSCodium (clover-vscodium)",
+        "desc": "Adds the signed VSCodium repository (vscodium.sources + vscodium.gpg key) and installs VSCodium as the codium package: a free VS Code build without Microsoft telemetry. Updates come through APT.",
+        "cat": "software",
+        "icon": "accessories-text-editor",
+        "badge": "Editor",
+        "pkgs": ["clover-vscodium"],
+        "cmd": "apt-get update && apt-get install -y clover-vscodium && apt-get update && apt-get install -y codium && echo \"VSCodium installed (command: codium).\"",
     },
     # ------------------------------ Appearance ------------------------------
     {
@@ -769,6 +799,28 @@ ACTIONS = [
         "user": True,
     },
     {
+        "id": "fonts",
+        "title": "Fonts",
+        "desc": "Opens Font settings (kcm_fonts): change the general, fixed width, small, toolbar and menu fonts. The Clover defaults are Noto Sans 10 and DejaVu Sans Mono 10 at 96 DPI.",
+        "cat": "settings",
+        "icon": "preferences-desktop-font",
+        "badge": "Settings",
+        "pkgs": [],
+        "cmd": "systemsettings kcm_fonts",
+        "user": True,
+    },
+    {
+        "id": "tipografia",
+        "title": "Aplicar tipografia aos perfis",
+        "desc": "Aplica Noto Sans 10, 96 DPI, hinting leve e RGB subpixel no seu perfil do KDE e do GTK, sem sobrescrever preferências que você já definiu. Use depois de atualizar o sistema ou ao abrir um perfil antigo.",
+        "cat": "settings",
+        "icon": "preferences-desktop-font",
+        "badge": "Synchronize",
+        "pkgs": [],
+        "tool": "/usr/local/bin/clover-typography-sync",
+        "user": True,
+    },
+    {
         "id": "hardwareinfo",
         "title": "Hardware information",
         "desc": "Opens KInfoCenter: CPU, memory, disks, GPU, network and devices.",
@@ -834,7 +886,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["store", "servicos-brasil", "brasil", "cidadao", "update", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
+SHORTCUT_IDS = ["store", "servicos-brasil", "brasil", "cidadao", "update", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
 
 
 # ---------------------------------------------------------------------------

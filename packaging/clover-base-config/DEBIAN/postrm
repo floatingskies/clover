@@ -43,6 +43,12 @@ case "$1" in
                 dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
             fi
         done
+        # Devolve as sessoes Wayland que o Clover tirou do SDDM.
+        dpkg-divert --package clover-base-config --list 2>/dev/null \
+            | sed -n 's|^diversion of \(/usr/share/wayland-sessions/[^ ]*\.desktop\) to .*|\1|p' \
+            | while IFS= read -r f; do
+                dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
+            done
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f clover-bootcheck remove >/dev/null 2>&1 || true
         ;;

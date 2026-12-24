@@ -352,6 +352,17 @@ if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover
 else
     fail "SDDM is not vanilla Breeze with Live autologin"
 fi
+if grep -q '^Session=plasmax11.desktop$' "$SDDM" \
+    && grep -q 'desktopFile: "plasmax11"' packaging/clover-calamares/etc/calamares/modules/displaymanager.conf \
+    && grep -qx 'kwin-x11' config/packages.list \
+    && grep -q 'wayland-sessions' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'clover-disabled' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'wayland-sessions' packaging/clover-base-config/DEBIAN/postrm \
+    && [ ! -e packaging/clover-base-config/usr/share/wayland-sessions ]; then
+    ok "SDDM sessions: Plasma X11 with kwin-x11 only; Wayland session files are diverted to *.clover-disabled by preinst/postrm"
+else
+    fail "SDDM still offers Wayland or misses the X11 session/kwin-x11/diversion"
+fi
 # Default wallpaper: SDDM Breeze theme + Plasma desktop (Breeze global theme).
 DEFWP="clover-eduardo-bresciani-N-S75zDzW2c.jpg"
 SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
@@ -580,7 +591,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam brasil trabalho financas apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power update-settings gamma accessibility default-apps look hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store loja-catalogo servicos-brasil flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam brasil trabalho financas cidadao apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -631,8 +642,11 @@ else
 fi
 
 if HOME="$TMP/home" bash packaging/clover-magic/usr/local/bin/clover-doctor --text >"$TMP/doc" 2>&1; then :; fi
-if grep -q 'Clover Doctor' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/doc"; then
-    ok "clover-doctor --text produces a report"
+if grep -q 'Clover Doctor' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/doc" \
+    && grep -q 'clover-migrate' "$TMP/doc" \
+    && grep -q 'Discover catalog' "$TMP/doc" \
+    && grep -qE 'Kernel: running|Newer kernel installed' "$TMP/doc"; then
+    ok "clover-doctor --text produces a report (tools, Discover catalog, session and kernel reboot check)"
 else
     fail "clover-doctor --text did not produce a valid report: $(head -2 "$TMP/doc" | tr '\n' ' ')"
 fi
@@ -759,6 +773,14 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-welcome ] \
 else
     fail "clover-welcome missing, without text/dry-run or not dynamic (Live x installed)"
 fi
+if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run fonts 2>/dev/null | grep -qx 'systemsettings kcm_fonts' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run tipografia 2>/dev/null | grep -qx '/usr/local/bin/clover-typography-sync' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run migrar 2>/dev/null | grep -qx '/usr/local/bin/clover-migrate' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run sddm-wallpaper 2>/dev/null | grep -qx '/usr/local/bin/clover-wallpaper-sync'; then
+    ok "Control Center: actions for fonts (kcm_fonts), typography sync, migration and SDDM wallpaper"
+else
+    fail "Control Center fonts/typography/migration/SDDM actions missing or wrong command"
+fi
 if [ -x packaging/clover-magic/usr/local/bin/clover-desktop-sync ] \
     && grep -q 'boot=live' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'HIDE_MENU' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
@@ -793,6 +815,55 @@ if grep -q '^Depends: clover-brasil, chromium, default-jre' packaging/clover-cid
     ok "clover-cidadao metapackage (Serviços do Brasil, Chromium, Java, PDF Arranger) in repository and Control Center"
 else
     fail "clover-cidadao missing from control, build-repo.sh or Control Center"
+fi
+if grep -q 'rustc' packaging/clover-devel/DEBIAN/control && grep -q 'cargo' packaging/clover-devel/DEBIAN/control \
+    && grep -q 'clang' packaging/clover-devel/DEBIAN/control && grep -q 'lld' packaging/clover-devel/DEBIAN/control \
+    && grep -q 'ninja-build' packaging/clover-devel/DEBIAN/control && grep -q 'nodejs' packaging/clover-devel/DEBIAN/control \
+    && grep -q 'python3-dev' packaging/clover-devel/DEBIAN/control; then
+    ok "clover-devel includes compilers (GCC/G++, Clang/LLD, ninja), Rust (rustc, cargo), Python dev and Node.js/npm"
+else
+    fail "clover-devel missing compilers/Rust/Node/Python dev packages"
+fi
+if [ -s packaging/clover-multimedia/DEBIAN/control ] \
+    && grep -q 'vlc' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'mpv' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'audacity' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'ffmpeg' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'handbrake' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'yt-dlp' packaging/clover-multimedia/DEBIAN/control \
+    && grep -q 'clover-multimedia' scripts/build-repo.sh \
+    && grep -q '"id": "multimedia"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-multimedia metapackage (VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer) in repository and Control Center"
+else
+    fail "clover-multimedia missing from control, build-repo.sh or Control Center"
+fi
+if [ -s packaging/clover-vscode/DEBIAN/control ] \
+    && grep -q '^/etc/apt/sources.list.d/vscode.sources$' packaging/clover-vscode/DEBIAN/conffiles \
+    && grep -q '^/usr/share/keyrings/microsoft.gpg$' packaging/clover-vscode/DEBIAN/conffiles \
+    && grep -q '^URIs: https://packages.microsoft.com/repos/code$' packaging/clover-vscode/etc/apt/sources.list.d/vscode.sources \
+    && grep -q '^Signed-By: /usr/share/keyrings/microsoft.gpg$' packaging/clover-vscode/etc/apt/sources.list.d/vscode.sources \
+    && [ -s packaging/clover-vscode/usr/share/keyrings/microsoft.gpg ] \
+    && grep -q 'apt-get update' packaging/clover-vscode/DEBIAN/postinst \
+    && grep -q 'clover-vscode' scripts/build-repo.sh \
+    && grep -q '"id": "vscode"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'code' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-vscode: signed Microsoft deb822 source + keyring (conffiles), apt-get update postinst, repository and Control Center action"
+else
+    fail "clover-vscode package/repo/action incomplete"
+fi
+if [ -s packaging/clover-vscodium/DEBIAN/control ] \
+    && grep -q '^/etc/apt/sources.list.d/vscodium.sources$' packaging/clover-vscodium/DEBIAN/conffiles \
+    && grep -q '^/usr/share/keyrings/vscodium.gpg$' packaging/clover-vscodium/DEBIAN/conffiles \
+    && grep -q '^URIs: https://repo.vscodium.dev/deb$' packaging/clover-vscodium/etc/apt/sources.list.d/vscodium.sources \
+    && grep -q '^Signed-By: /usr/share/keyrings/vscodium.gpg$' packaging/clover-vscodium/etc/apt/sources.list.d/vscodium.sources \
+    && [ -s packaging/clover-vscodium/usr/share/keyrings/vscodium.gpg ] \
+    && grep -q 'apt-get update' packaging/clover-vscodium/DEBIAN/postinst \
+    && grep -q 'clover-vscodium' scripts/build-repo.sh \
+    && grep -q '"id": "vscodium"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'codium' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-vscodium: signed VSCodium deb822 source + keyring (conffiles), apt-get update postinst, repository and Control Center action"
+else
+    fail "clover-vscodium package/repo/action incomplete"
 fi
 if mkdir -p "$TMP/typo/.config/gtk-3.0" \
     && printf '[Settings]\ngtk-theme-name=Clover\n' > "$TMP/typo/.config/gtk-3.0/settings.ini" \
@@ -830,8 +901,12 @@ HELP_TEXT="$(python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/
 if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^themes' \
     && printf '%s\n' "$HELP_DRY" | grep -q '^init' \
+    && printf '%s\n' "$HELP_DRY" | grep -q '^migrar' \
+    && printf '%s\n' "$HELP_DRY" | grep -q '^brasil' \
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
+    && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27'; then
-    ok "clover-help: Python/GTK 3 guide with themes and init freedom topics"
+    ok "clover-help: Python/GTK 3 guide with themes, init, migration and Brasil topics"
 else
     fail "clover-help without text/dry-run or new content"
 fi
@@ -869,6 +944,8 @@ if grep -qx 'kscreen' config/packages.list \
 else
     fail "KCMs missing in packages.list or action pointing to a wrong module name"
 fi
+bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze >"$TMP/lookbreeze" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze-dark >"$TMP/lookbreezedark" 2>/dev/null
 if grep -qx 'breeze-gtk-theme' config/packages.list \
     && [ -s packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini ] \
     && grep -q '^gtk-theme-name=Breeze$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
@@ -877,8 +954,8 @@ if grep -qx 'breeze-gtk-theme' config/packages.list \
     && grep -q 'gtk-theme-name = "Breeze"' packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc \
     && grep -q '/etc/skel/.config/gtk-3.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
     && grep -q '/etc/skel/.config/gtk-2.0/gtkrc' packaging/clover-base-config/DEBIAN/conffiles \
-    && bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze 2>/dev/null | grep -q '^gtk settings.ini: gtk-theme-name=Breeze ' \
-    && bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze-dark 2>/dev/null | grep -q '^gtk settings.ini: gtk-theme-name=Breeze-Dark ' \
+    && grep -q '^gtk settings.ini: gtk-theme-name=Breeze ' "$TMP/lookbreeze" \
+    && grep -q '^gtk settings.ini: gtk-theme-name=Breeze-Dark ' "$TMP/lookbreezedark" \
     && grep -q '"id": "theme-breeze"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"id": "theme-breeze-dark"' packaging/clover-magic/usr/local/bin/central-clover; then
     ok "Breeze for GTK 3: breeze-gtk-theme, skel settings.ini/gtkrc, clover-look breeze/breeze-dark and Control Center actions (GTK apps follow KDE Breeze)"
@@ -941,6 +1018,23 @@ if grep -qx 'plasma-discover' config/packages.list \
     ok "store: KDE Discover (APT) in ISO, desktop shortcut, Control Center, Welcome, Help and Doctor; Flatpak backend optional"
 else
     fail "store (KDE Discover) incomplete in packages, shortcuts or tools"
+fi
+bash packaging/clover-magic/usr/local/bin/clover-store-catalog --dry-run >"$TMP/catdry" 2>/dev/null
+bash packaging/clover-magic/usr/local/bin/clover-store-catalog --help >"$TMP/cathelp" 2>/dev/null
+python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run loja-catalogo >"$TMP/catloja" 2>/dev/null
+if [ -x packaging/clover-magic/usr/local/bin/clover-store-catalog ] \
+    && grep -q 'appstream.debian.org/data' "$TMP/catdry" \
+    && grep -q 'org.devuan.devuan' "$TMP/catdry" \
+    && grep -q 'clover-store-catalog' "$TMP/cathelp" \
+    && grep -q 'org.devuan.devuan' packaging/clover-magic/usr/local/bin/clover-store-catalog \
+    && grep -q 'refresh-cache --force' packaging/clover-magic/usr/local/bin/clover-store-catalog \
+    && grep -q 'clover-store-catalog' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -q 'clover-store-catalog' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-store-catalog' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'clover-store-catalog' "$TMP/catloja"; then
+    ok "Discover fix: clover-store-catalog downloads Debian AppStream data (trixie), patches org.devuan.devuan and refreshes the cache (build, migrate, Control Center, doctor)"
+else
+    fail "Discover catalog fix (clover-store-catalog) incomplete"
 fi
 if grep -qx 'kwin-x11' config/packages.list && grep -qx 'kde-plasma-desktop' config/packages.list; then
     ok "window managers in packages.list: kwin-x11 (X11) and plasma-workspace (which depends on kwin-wayland)"
@@ -1249,7 +1343,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

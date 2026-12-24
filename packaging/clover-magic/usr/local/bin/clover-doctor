@@ -125,6 +125,50 @@ else
     ok "Panel in the standard Plasma 6 layout (no custom appletsrc)."
 fi
 
+# --- 0c. Clover tools, Serviços do Brasil and pending reboot ---
+for tool in clover-migrate clover-wallpaper-sync clover-typography-sync clover-desktop-sync central-clover; do
+    if [ -x "/usr/local/bin/$tool" ]; then
+        ok "Tool available: /usr/local/bin/$tool."
+    else
+        warn "Tool missing: /usr/local/bin/$tool (reinstall clover-magic)."
+    fi
+done
+if command -v dpkg-query >/dev/null 2>&1 \
+    && dpkg-query -W -f='${Status}' clover-brasil 2>/dev/null | grep -q "install ok installed"; then
+    if [ -x /usr/local/bin/clover-brasil ]; then
+        ok "Serviços do Brasil app installed (clover-brasil)."
+    else
+        warn "clover-brasil is installed but /usr/local/bin/clover-brasil is missing (reinstall clover-brasil)."
+    fi
+fi
+RUNNING_KERNEL="$(uname -r 2>/dev/null || true)"
+LATEST_KERNEL="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1 | sed 's|.*/vmlinuz-||')"
+if [ -n "$LATEST_KERNEL" ] && [ -n "$RUNNING_KERNEL" ] && [ "$LATEST_KERNEL" != "$RUNNING_KERNEL" ]; then
+    warn "Newer kernel installed ($LATEST_KERNEL); reboot to use it (running $RUNNING_KERNEL)."
+elif [ -n "$RUNNING_KERNEL" ]; then
+    ok "Kernel: running $RUNNING_KERNEL is the newest installed kernel."
+fi
+
+# --- 0d. Graphical session: kwin-x11 and X11 only (no Wayland in SDDM) ---
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' kwin-x11 2>/dev/null | grep -q "install ok installed"; then
+        ok "Window manager: kwin-x11 installed (Plasma X11)."
+    else
+        warn "kwin-x11 is not installed (Plasma X11 has no title bars; install kwin-x11)."
+    fi
+fi
+if [ -f /usr/share/xsessions/plasmax11.desktop ]; then
+    ok "SDDM: Plasma X11 session (plasmax11) available."
+else
+    warn "Plasma X11 session file missing (/usr/share/xsessions/plasmax11.desktop)."
+fi
+WAYLAND_LEFT="$(ls -1 /usr/share/wayland-sessions/*.desktop 2>/dev/null | wc -l)"
+if [ "${WAYLAND_LEFT:-0}" -eq 0 ]; then
+    ok "SDDM: Wayland sessions removed; only X11 (kwin-x11) is offered."
+else
+    warn "SDDM still lists $WAYLAND_LEFT Wayland session(s); reinstall clover-base-config."
+fi
+
 # --- 1. Init ---
 INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo unknown)"
 case "$INIT_NAME" in
@@ -270,6 +314,14 @@ if command -v dpkg-query >/dev/null 2>&1; then
     else
         warn "Store: plasma-discover is not installed (Clover Control Center > Software > App store)."
     fi
+fi
+
+# --- 6c. Discover catalog (AppStream data on Devuan) ---
+CATALOG_MAIN="/var/lib/swcatalog/yaml/devuan-excalibur-main_amd64.yml.gz"
+if [ -s "$CATALOG_MAIN" ] && gzip -cd "$CATALOG_MAIN" 2>/dev/null | grep -q 'org.devuan.devuan'; then
+    ok "Discover catalog: AppStream data present with org.devuan.devuan."
+else
+    warn "Discover catalog missing (run: sudo clover-store-catalog). Apps may not load in Discover."
 fi
 
 # --- 7. Essential services ---

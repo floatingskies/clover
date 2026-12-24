@@ -87,11 +87,12 @@ if [ "$DRY" -eq 1 ]; then
     echo "if [ -x /etc/init.d/dbus ]; then update-rc.d dbus defaults >/dev/null 2>&1 || true; fi"
     echo "apt-get autoremove --purge -y"
     echo "apt-get clean"
-    echo "if command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force >/dev/null 2>&1 || true; fi"
+    echo "if [ -x /usr/local/bin/clover-store-catalog ]; then /usr/local/bin/clover-store-catalog; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force; fi"
     echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-typography-sync; done"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-desktop-sync; done"
     echo "grep '^PRETTY_NAME=' /etc/os-release"
+    echo "if newest /boot/vmlinuz-* differs from uname -r: warn to reboot"
     exit 0
 fi
 
@@ -142,7 +143,10 @@ for s in elogind dbus; do
 done
 run_cmd "apt-get autoremove --purge -y"
 run_cmd "apt-get clean"
-if command -v appstreamcli >/dev/null 2>&1; then
+if [ -x /usr/local/bin/clover-store-catalog ]; then
+    echo "==> Atualizando o catalogo da Loja (AppStream para o Discover)"
+    /usr/local/bin/clover-store-catalog || echo "AVISO: catalogo da Loja nao atualizado (sem internet?)." >&2
+elif command -v appstreamcli >/dev/null 2>&1; then
     appstreamcli refresh-cache --force >/dev/null 2>&1 || true
 fi
 
@@ -184,5 +188,10 @@ fi
 
 echo
 echo "==> Versao do sistema: $(read_version)"
+LATEST_KERNEL="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1 | sed 's|.*/vmlinuz-||')"
+RUNNING_KERNEL="$(uname -r 2>/dev/null || true)"
+if [ -n "$LATEST_KERNEL" ] && [ -n "$RUNNING_KERNEL" ] && [ "$LATEST_KERNEL" != "$RUNNING_KERNEL" ]; then
+    echo "AVISO: kernel novo instalado ($LATEST_KERNEL). Reinicie para usa-lo (em uso: $RUNNING_KERNEL)."
+fi
 echo "Clover atualizado e sincronizado. Nada foi reinstalado; seus arquivos e programas continuam."
 exit 0

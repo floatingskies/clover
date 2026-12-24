@@ -1,0 +1,13 @@
+#!/bin/sh
+# Clover - postrm do clover-vscodium
+set -e
+
+case "$1" in
+    remove|purge)
+        if command -v apt-get >/dev/null 2>&1; then
+            DEBIAN_FRONTEND=noninteractive apt-get update -qq || true
+        fi
+        ;;
+esac
+
+exit 0

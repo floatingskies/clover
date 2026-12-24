@@ -1,0 +1,10 @@
+#!/bin/sh
+# Clover - postinst do clover-vscode
+# Atualiza as listas do APT para o pacote code ficar visivel.
+set -e
+
+if [ "$1" = "configure" ] && command -v apt-get >/dev/null 2>&1; then
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq || true
+fi
+
+exit 0

@@ -126,6 +126,10 @@ for p in clover-archive-keyring clover-repo clover-base-config clover-magic clov
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
+# Catalogo AppStream da Loja (Discover): o Devuan nao publica os dados DEP-11.
+log "Baixando o catalogo AppStream da Loja (Discover)..."
+in_chroot /usr/local/bin/clover-store-catalog >/dev/null 2>&1 \
+    || log "AVISO: catalogo da Loja nao baixado agora (o clover-store-catalog tenta de novo depois)."
 rm -f "$CHROOT_DIR"/tmp/clover-*.deb
 
 # --- Repositorio APT do Clover pre-instalado no ISO e no sistema instalado ---

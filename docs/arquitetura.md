@@ -56,6 +56,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/fonts/conf.d/99-clover-hinting.conf`, `/etc/gtk-3.0/settings.ini` e `/etc/gtk-4.0/settings.ini`: hinting leve e RGB subpixel iguais em KDE, GTK 3/4, Konsole e Firefox.
 - `/usr/share/konsole/Clover.profile` e `CloverLowContrast.colorscheme`: perfil do Konsole com contraste baixo.
 - `/usr/share/plasma/desktoptheme/breeze-{light,dark}/plasmarc`: contraste discreto e transparência adaptativa no papel de parede (instalados com `dpkg-divert`; o `postrm` remove o divert).
+- `/usr/share/wayland-sessions/*.desktop`: o `preinst` desvia todas as sessões Wayland com `dpkg-divert --rename` para `*.clover-disabled`, então o SDDM oferece só o Plasma X11 (`plasmax11.desktop`, com `kwin-x11`). O `postrm` devolve os arquivos.
 - `/usr/lib/firefox-esr/distribution/policies.json`: pasta de favoritos **Brasil** no Firefox ESR (gov.br, Meu INSS, Receita Federal, Carteira de Trabalho Digital, Correios e bancos).
 - `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
 
@@ -72,6 +73,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 - Depende de `calamares`, `bash`, `rsync`. Conflita e substitui `calamares-settings-debian`.
 - `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/`.
+- `/usr/local/bin/clover-store-catalog` (em `clover-magic`): baixa os dados AppStream do Debian trixie para `/var/lib/swcatalog`, troca o componente do sistema por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Chamado no build da ISO (etapa 02), no `clover-migrate` e na ação "Atualizar catálogo da Loja" da Central.
 - `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d`, regenera o GRUB).
 
 ### `clover-wallpapers` (extra da comunidade)
@@ -81,7 +83,8 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`: só declaram `Depends` e ficam publicados no repositório APT. O `clover-brasil` junta o app Serviços do Brasil, `clover-trabalho` (LibreOffice em português e fontes compatíveis com Word) e `clover-financas` (HomeBank, KeePassXC, PDF, OCR em português e scanner), além dos pacotes de português do Firefox e do LibreOffice; o `clover-cidadao` junta `clover-brasil`, Chromium, Java (IRPF), PDF Arranger e corretor; o `clover-extras` também depende do `clover-brasil`.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-multimedia`, `clover-rescue`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`: só declaram `Depends` e ficam publicados no repositório APT.
+- `clover-vscode` e `clover-vscodium`: trazem `/etc/apt/sources.list.d/vscode.sources` (ou `vscodium.sources`) e a chave em `/usr/share/keyrings/` (conffiles), com `postinst`/`postrm` rodando `apt-get update`. Os editores em si (`code` e `codium`) vêm dos repositórios oficiais assinados e são instalados por `apt` (ou pela ação da Central). O `clover-brasil` junta o app Serviços do Brasil, `clover-trabalho` (LibreOffice em português e fontes compatíveis com Word) e `clover-financas` (HomeBank, KeePassXC, PDF, OCR em português e scanner), além dos pacotes de português do Firefox e do LibreOffice; o `clover-cidadao` junta `clover-brasil`, Chromium, Java (IRPF), PDF Arranger e corretor; o `clover-extras` também depende do `clover-brasil`.
 
 ### `clover-archive-keyring`
 

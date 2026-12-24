@@ -185,7 +185,10 @@ sudo apt update</pre>
 <h2>Metapacotes Clover</h2>
 <ul>
 <li><code>clover-desktop</code> — identidade, Central Clover, Calamares, repositório e guarda.</li>
-<li><code>clover-devel</code> — desenvolvimento: git, build-essential, cmake, gdb, Python 3, jq, shellcheck.</li>
+<li><code>clover-devel</code> — desenvolvimento: GCC/G++ e Clang/LLD, make, cmake, ninja, gdb, Rust (rustc e cargo), Python 3, Node.js/npm, git, jq, shellcheck.</li>
+<li><code>clover-multimedia</code> — multimidia: VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer.</li>
+<li><code>clover-vscode</code> — repositorio oficial assinado da Microsoft para instalar o VS Code (<code>code</code>) pelo APT.</li>
+<li><code>clover-vscodium</code> — repositorio oficial assinado do VSCodium para instalar o editor livre (<code>codium</code>) pelo APT.</li>
 <li><code>clover-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
 <li><code>clover-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
 <li><code>clover-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
@@ -215,7 +218,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
+for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

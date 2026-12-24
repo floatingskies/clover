@@ -178,9 +178,21 @@ Clover metapackages:
   clover-extras   LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender,
                   Kdenlive, OBS Studio and developer tools
   clover-gaming   GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine
-  clover-devel    git, compilers, cmake, gdb, Python 3, jq, shellcheck
+  clover-devel    GCC/G++ and Clang/LLD, make, cmake, ninja, gdb, Rust
+                  (rustc and cargo), Python 3, Node.js/npm, git, jq, shellcheck
   clover-design   GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
+  clover-multimedia  VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp,
+                  GStreamer plugins
   clover-rescue   recovery tools
+
+Editors for programmers (Clover repository + official signed repos):
+  sudo apt install clover-vscode && sudo apt install code     # VS Code
+  sudo apt install clover-vscodium && sudo apt install codium  # VSCodium
+The clover-vscode and clover-vscodium packages add the signed APT sources
+and keys (no snap and no installer scripts from the web). Updates arrive with
+apt update && apt upgrade.
+In Clover Control Center > Software use VS Code (clover-vscode) or
+VSCodium (clover-vscodium).
 
 Flatpak (universal apps):
   sudo apt install flatpak
@@ -268,6 +280,30 @@ Newer kernel (Excalibur backports, optional):
 Backports have priority 100: nothing from backports installs unless you ask.
 The LTS 6.12 kernel stays in GRUB. Reboot after a kernel update.
 """),
+    ("migrar", "Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
+
+Para levar uma instalacao existente a versao atual sem apagar arquivos nem
+reinstalar o sistema:
+  sudo clover-migrate            atualiza e sincroniza
+  clover-migrate --check         versao atual e estado do repositorio
+  clover-migrate --dry-run       mostra os comandos, sem executar
+
+O que o clover-migrate faz:
+  1. Garante o repositorio assinado (clover-archive-keyring e clover-repo).
+  2. Roda apt-get update e apt-get full-upgrade.
+  3. Reativa elogind e dbus no boot, se existirem.
+  4. Aplica as versoes novas dos arquivos de identidade (*.dpkg-dist).
+  5. Sincroniza o papel de parede do Plasma com a tela de login (SDDM).
+  6. Aplica tipografia, perfil do Konsole, pastas XDG e icones aos
+     utilizadores existentes, sem sobrescrever preferencias.
+  7. Confere a versao e avisa se houver um kernel novo esperando reinicio.
+
+Ele tambem aparece em Clover Control Center > System >
+Atualizar e sincronizar (sem reinstalar) e no menu Iniciar.
+
+Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
+  clover-wallpaper-sync
+"""),
     ("hardware", "Drivers, firmware, games and zram", """Drivers, firmware, games and zram
 
   - NVIDIA: Control Center > Hardware > NVIDIA drivers (nvidia-driver,
@@ -278,7 +314,7 @@ The LTS 6.12 kernel stays in GRUB. Reboot after a kernel update.
   - Printers, Bluetooth, scanner, webcam, laptop battery: Hardware/Network.
   - Games: Control Center > Software > Gaming setup (clover-gaming) and
     Steam/Lutris (Flatpak). Use: gamemoderun %command% and MANGOHUD=1.
-  - Low RAM: zram is ready (50% of RAM, zstd).
+  - Low RAM: zram is ready (75% of RAM, lz4 with zstd fallback).
 
 In the terminal:
   /etc/init.d/zramswap status

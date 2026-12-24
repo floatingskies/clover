@@ -64,6 +64,12 @@ case "$1" in
             divert_file "/usr/share/plasma/desktoptheme/$t/plasmarc" \
                 "/usr/share/plasma/desktoptheme/$t/plasmarc.upstream"
         done
+        # O Clover usa o Plasma X11 (kwin-x11). Tira as sessoes Wayland do SDDM:
+        # cada /usr/share/wayland-sessions/*.desktop vai para *.clover-disabled.
+        for f in /usr/share/wayland-sessions/*.desktop; do
+            [ -e "$f" ] || continue
+            divert_file "$f" "$f.clover-disabled"
+        done
         ;;
 esac
 
