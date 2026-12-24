@@ -1,5 +1,5 @@
 Package: clover-vscodium
-Version: 27.0.0
+Version: 27.1.0
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -12,4 +12,5 @@ Description: Repositorio oficial do VSCodium para o Clover
  /usr/share/keyrings/vscodium.gpg, e atualiza as listas do APT. Depois,
  instale o editor com: sudo apt install codium (ou pela Central Clover, acao
  VSCodium). O VSCodium e um VS Code livre, sem telemetria da Microsoft, e as
- atualizacoes vem pelo APT.
+ atualizacoes vem pelo APT. O repositorio do Clover nao hospeda o .deb do
+ editor: o APT baixa direto do repositorio oficial do VSCodium.

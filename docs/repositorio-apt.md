@@ -12,7 +12,7 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 1. **Pacotes do Clover** (`packaging/`):
    - `clover-base-config`, `clover-magic`, `clover-calamares`, `clover-archive-keyring`, `clover-repo`, `clover-apt-guard`;
    - metapacotes: `clover-desktop`, `clover-extras`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-multimedia`, `clover-rescue`;
-   - editores: `clover-vscode` e `clover-vscodium` (chave + fonte APT assinada da Microsoft e do VSCodium; instalam o `code` e o `codium` pelo APT, sem snap);
+   - editores: `clover-vscode` e `clover-vscodium` (só chave + fonte APT assinada da Microsoft e do VSCodium; o `code` e o `codium` são baixados pelo APT direto dos repositórios oficiais, sem snap e sem `.deb` grande no `gh-pages`);
    - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha a versão `<versão>+clover1`;
@@ -65,7 +65,7 @@ O script `scripts/build-repo.sh` aceita:
 - `--pool-extra DIR`: inclui `.deb` de rebuilds upstream;
 - `--gpg-key KEYID` (ou `CLOVER_GPG_KEY_ID`): assina `InRelease` e `Release.gpg`.
 
-Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publicação exige assinatura e falha se o secret não existir.
+Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publicação exige assinatura e falha se o secret não existir. O `build-repo.sh` também recusa `.deb` de editor (`code`/`codium`) e qualquer arquivo acima de 90 MB, para não estourar o limite do GitHub Pages.
 
 ## Metapacotes disponíveis
 
@@ -80,6 +80,9 @@ sudo apt install clover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulk
 sudo apt install clover-devel     # GCC/G++ e Clang/LLD, cmake, ninja, gdb, Rust (rustc/cargo), Python 3, Node.js/npm, git, jq, shellcheck
 sudo apt install clover-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
 sudo apt install clover-multimedia # VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, plugins do GStreamer
+# Os editores não ficam no repositório do Clover (os .deb passam de 100 MB,
+# limite do GitHub Pages). O pacote clover-* só adiciona a chave e a fonte
+# assinada; o APT baixa o editor do repositório oficial:
 sudo apt install clover-vscode && sudo apt install code     # VS Code (repositório oficial assinado da Microsoft)
 sudo apt install clover-vscodium && sudo apt install codium # VSCodium (editor livre, repositório oficial assinado)
 sudo apt install clover-rescue    # GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift

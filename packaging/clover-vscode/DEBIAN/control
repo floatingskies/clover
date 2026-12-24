@@ -1,5 +1,5 @@
 Package: clover-vscode
-Version: 27.0.0
+Version: 27.1.0
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -12,4 +12,5 @@ Description: Repositorio oficial do Visual Studio Code para o Clover
  /usr/share/keyrings/microsoft.gpg, e atualiza as listas do APT. Depois,
  instale o editor com: sudo apt install code (ou pela Central Clover, acao
  VS Code). O proprio APT cuida das atualizacoes, sem snap e sem baixar
- instaladores soltos.
+ instaladores soltos. O repositorio do Clover nao hospeda o .deb do editor:
+ o APT baixa direto do repositorio oficial da Microsoft.

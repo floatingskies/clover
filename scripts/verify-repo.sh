@@ -129,7 +129,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 27\.0\.0$' "$ctl" && ok "$pkg: Version 27.0.0" || fail "$pkg: Version is not 27.0.0"
+        grep -q '^Version: 27\.1\.0$' "$ctl" && ok "$pkg: Version 27.1.0" || fail "$pkg: Version is not 27.1.0"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -258,9 +258,9 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27.1' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 27 and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 27.1 and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -453,7 +453,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#eef5ef"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/branding.desc" \
+    && grep -q 'Clover GNU/Linux 27.1 (Alfredo)' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clovertextlogo.png' "$BE/show.qml" \
@@ -472,9 +472,9 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'clover-migrate' "$BE/show.qml" \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding, slideshow show.qml with clovertextlogo.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 27.1 (Alfredo) branding, slideshow show.qml with clovertextlogo.png, Zilla Slab fonts and 6 feature slides"
 else
-    fail "Calamares without 27 (Alfa) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
+    fail "Calamares without 27.1 (Alfredo) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
@@ -951,6 +951,7 @@ if [ -s packaging/clover-vscode/DEBIAN/control ] \
     && [ -s packaging/clover-vscode/usr/share/keyrings/microsoft.gpg ] \
     && grep -q 'apt-get update' packaging/clover-vscode/DEBIAN/postinst \
     && grep -q 'clover-vscode' scripts/build-repo.sh \
+    && grep -qF 'Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium' scripts/build-repo.sh \
     && grep -q '"id": "vscode"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'code' packaging/clover-magic/usr/local/bin/central-clover; then
     ok "clover-vscode: signed Microsoft deb822 source + keyring (conffiles), apt-get update postinst, repository and Control Center action"
@@ -965,6 +966,7 @@ if [ -s packaging/clover-vscodium/DEBIAN/control ] \
     && [ -s packaging/clover-vscodium/usr/share/keyrings/vscodium.gpg ] \
     && grep -q 'apt-get update' packaging/clover-vscodium/DEBIAN/postinst \
     && grep -q 'clover-vscodium' scripts/build-repo.sh \
+    && grep -qF 'Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium' scripts/build-repo.sh \
     && grep -q '"id": "vscodium"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'codium' packaging/clover-magic/usr/local/bin/central-clover; then
     ok "clover-vscodium: signed VSCodium deb822 source + keyring (conffiles), apt-get update postinst, repository and Control Center action"
@@ -1066,7 +1068,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^brasil' \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
     && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27'; then
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27.1'; then
     ok "clover-help: Python/GTK 3 guide with themes, init, migration and Brasil topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -1269,7 +1271,7 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'Clover GNU/Linux 27 (Alfa)' scripts/03-build-iso.sh; then
+    && grep -q 'Clover GNU/Linux 27.1 (Alfredo)' scripts/03-build-iso.sh; then
     ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
 else
     fail "universal defaults incomplete"
@@ -1288,15 +1290,15 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="27"' VERSION && grep -q '^CLOVER_CODENAME="Alfa"' VERSION \
+if grep -q '^CLOVER_VERSION="27.1"' VERSION && grep -q '^CLOVER_CODENAME="Alfredo"' VERSION \
     && grep -q '^CLOVER_NEXT_VERSION="28"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Beta"' VERSION; then
-    ok "VERSION: 27 Alfa current and 28 Beta next"
+    ok "VERSION: 27.1 Alfredo current and 28 Beta next"
 else
-    fail "VERSION missing or not in the 27 Alfa / 28 Beta plan"
+    fail "VERSION missing or not in the 27.1 Alfredo / 28 Beta plan"
 fi
-grep -q 'Clover GNU/Linux 27 (Alfa)' packaging/clover-base-config/etc/motd \
-    && grep -q 'Clover GNU/Linux 27' packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd and Control Center show version 27 (Alfa)" || fail "27 (Alfa) version text missing (motd/Control Center)"
+grep -q 'Clover GNU/Linux 27.1 (Alfredo)' packaging/clover-base-config/etc/motd \
+    && grep -q 'Clover GNU/Linux 27.1' packaging/clover-magic/usr/local/bin/central-clover \
+    && ok "motd and Control Center show version 27.1 (Alfredo)" || fail "27.1 (Alfredo) version text missing (motd/Control Center)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
@@ -1419,9 +1421,11 @@ else
     fail "Control Center without complete NVIDIA action"
 fi
 if grep -q '"id": "broadcom"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'broadcom-sta-dkms' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'firmware-brcm80211' config/packages.list; then
-    ok "Broadcom: action (brcmfmac firmware + broadcom-sta-dkms) and firmware-brcm80211 in ISO"
+    ok "Broadcom: action installs Debian 13 broadcom-sta-dkms 6.30.223.271-33 .deb with SHA256 check + b43 fallback; firmware-brcm80211 in ISO"
 else
     fail "Broadcom support incomplete"
 fi
@@ -1576,6 +1580,17 @@ if [ -n "$REPO_DIR" ]; then
             fail "repository: suspicious Filename path"
         else
             ok "repository: normal .deb paths"
+        fi
+        if grep -qE '^Package: (code|codium)$' "$RPACK"; then
+            fail "repository: hosts code/codium editor .deb (use official Microsoft/VSCodium repos)"
+        else
+            ok "repository: does not host code/codium editor .deb"
+        fi
+        BIGDEB="$(find "$REPO_DIR/debian/pool" -type f -name '*.deb' -size +90M -print -quit 2>/dev/null || true)"
+        if [ -n "$BIGDEB" ]; then
+            fail "repository: .deb larger than 90 MB: $BIGDEB"
+        else
+            ok "repository: no .deb larger than 90 MB"
         fi
     fi
 fi

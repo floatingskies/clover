@@ -12,8 +12,8 @@ strings:
     shortProductName:    Clover
     version:             27
     shortVersion:        27
-    versionedName:       Clover GNU/Linux 27 (Alfa)
-    shortVersionedName:  Clover 27 (Alfa)
+    versionedName:       Clover GNU/Linux 27.1 (Alfredo)
+    shortVersionedName:  Clover 27.1 (Alfredo)
     bootloaderEntryName: Clover GNU/Linux
     productUrl:          https://github.com/floatingskies/clover
     supportUrl:          https://github.com/floatingskies/clover/issues

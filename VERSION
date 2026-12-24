@@ -1,10 +1,10 @@
 # Clover GNU/Linux - release plan
-# Current release: 27 "Alfa". Next release: 28 "Beta".
+# Current release: 27.1 "Alfredo". Next release: 28 "Beta".
 # Use these values in branding, Control Center, Calamares and docs.
-# (.deb packages use Version: 27.0.0 in this series.)
-CLOVER_VERSION="27"
-CLOVER_CODENAME="Alfa"
-CLOVER_RELEASE_NAME="27 (Alfa)"
+# (.deb packages use Version: 27.1.0 in this series.)
+CLOVER_VERSION="27.1"
+CLOVER_CODENAME="Alfredo"
+CLOVER_RELEASE_NAME="27.1 (Alfredo)"
 CLOVER_NEXT_VERSION="28"
 CLOVER_NEXT_CODENAME="Beta"
 CLOVER_NEXT_RELEASE_NAME="28 (Beta)"

@@ -21,8 +21,8 @@ import unicodedata
 import webbrowser
 
 APP_NAME = "Serviços do Brasil"
-APP_VERSION = "27.0.0"
-RELEASE = "27 (Alfa)"
+APP_VERSION = "27.1.0"
+RELEASE = "27.1 (Alfredo)"
 
 SECTIONS = [
     {

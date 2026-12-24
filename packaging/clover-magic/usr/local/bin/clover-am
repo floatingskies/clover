@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr
 
 APP_NAME = "Clover AM"
-APP_VERSION = "27.0.0"
+APP_VERSION = "27.1.0"
 AM = "/usr/local/bin/am"
 AM_CORE = "/opt/am/APP-MANAGER"
 AM_GUI = "/usr/local/bin/am-gui"

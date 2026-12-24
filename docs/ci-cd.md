@@ -29,6 +29,7 @@ Jobs:
    - importa a chave do secret `CLOVER_GPG_PRIVATE_KEY` num chaveiro isolado em `$RUNNER_TEMP/clover-gnupg` (removido no fim do job) e pega o `KEYID`;
    - roda `scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"` (gera `packages.manifest`, `backports.policy`, `99-clover-repo` e `SHA256SUMS`);
    - roda `scripts/verify-repo.sh --no-iso --repo public`;
+   - o `build-repo.sh` recusa `.deb` de editor (`code`/`codium`) e arquivos acima de 90 MB antes de publicar;
    - publica `public/` na branch `gh-pages` com `peaceiris/actions-gh-pages@v4`.
 
 Concorrência: grupo `clover-apt-repo`, sem cancelar builds em andamento.

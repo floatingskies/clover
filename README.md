@@ -21,7 +21,7 @@ O sistema continua perto do Devuan. O `apt`, os repositórios do Devuan e as fer
 - **Tema Breeze para GTK 3.** O `breeze-gtk-theme` vem no ISO e os aplicativos GTK 3 (e as ferramentas do Clover) seguem o KDE Breeze ou o Breeze Dark. Três temas extras claros e escuros (Raspberry, Clover e Pop) ficam disponíveis com `clover-look`. O papel de parede padrão é uma foto da comunidade (Eduardo Bresciani), no Plasma e na tela de login do SDDM. Mais papéis de parede da comunidade são um pacote opcional, `clover-wallpapers`.
 - **Ferramentas do Clover:** `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync` e `clover-brasil` (Serviços do Brasil). Todas também funcionam no terminal com `--text` ou `--dry-run`.
 - **Repositório APT do Clover**, assinado, em `https://floatingskies.github.io/clover/debian` (`excalibur main`), já configurado no sistema instalado.
-- **Versão:** 27 "Alfa". A próxima será a 28 "Beta".
+- **Versão:** 27.1 "Alfredo". A próxima será a 28 "Beta".
 
 ## Baixar
 

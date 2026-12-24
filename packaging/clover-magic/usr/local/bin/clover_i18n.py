@@ -246,7 +246,7 @@ ACTION_PT = {
     "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA dos backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Backports"),
     "graphics": ("Pilha gráfica (Mesa / Vulkan)", "Mesa, drivers Vulkan, aceleração de vídeo VA-API e ferramentas Mesa para GPUs Intel, AMD e NVIDIA.", "Gráficos"),
     "firmware": ("Firmware extra", "Wi-Fi, vídeo e Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek, atheros, mediatek e Broadcom (MacBooks).", "Hardware"),
-    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms (wl, via dkms), com firmware-b43-installer como alternativa.", "Hardware"),
+    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms 6.30.223.271-33 (wl, via dkms) do Debian 13, com SHA256 verificado, e firmware-b43-installer como alternativa.", "Hardware"),
     "lts": ("Kernel LTS (base 6.12)", "Mantém o kernel LTS do arquivo base Excalibur. Escolha-o no GRUB quando precisar.", "LTS"),
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
     "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
@@ -318,7 +318,7 @@ ACTION_PT = {
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
 HELP_PT = {
-    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 27 (Alfa)
+    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 27.1 (Alfredo)
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
 Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
@@ -451,8 +451,9 @@ No terminal:
   ip a
 
 Wi-Fi Broadcom: Central Clover > Hardware > Wi-Fi Broadcom. Instala
-firmware-brcm80211 e broadcom-sta-dkms (wl), com firmware-b43-installer como
-alternativa para placas antigas.
+firmware-brcm80211 e broadcom-sta-dkms 6.30.223.271-33 (wl, .deb do Debian 13
+com SHA256 verificado), com firmware-b43-installer como alternativa para
+placas antigas.
 
 Serviço de rede: /etc/init.d/network-manager (SysVinit).
 """),
@@ -608,7 +609,7 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 
   - NVIDIA: Central Clover > Hardware > Drivers NVIDIA (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
-  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms.
+  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms 6.30.223.271-33.
   - Firmware extra: Central Clover > Hardware > Firmware extra.
   - Pilha gráfica: Mesa e drivers Vulkan para Intel, AMD e NVIDIA.
   - Impressoras, Bluetooth, scanner, webcam, bateria: Hardware/Rede.

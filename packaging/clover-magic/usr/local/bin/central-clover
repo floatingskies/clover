@@ -39,7 +39,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "27.0.0"
+APP_VERSION = "27.1.0"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -225,12 +225,12 @@ ACTIONS = [
     {
         "id": "broadcom",
         "title": "Broadcom Wi-Fi (firmware / wl)",
-        "desc": "Broadcom Wi-Fi support: firmware-brcm80211 (brcmfmac) and broadcom-sta-dkms (wl, via dkms), with firmware-b43-installer as fallback.",
+        "desc": "Broadcom Wi-Fi support: firmware-brcm80211 (brcmfmac) and broadcom-sta-dkms 6.30.223.271-33 (wl, via dkms) from Debian 13, verified by SHA256, with firmware-b43-installer as fallback.",
         "cat": "hardware",
         "icon": "network-wireless",
         "badge": "Hardware",
         "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms"],
-        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 && (apt-get install -y -t excalibur-backports broadcom-sta-dkms || apt-get install -y broadcom-sta-dkms || apt-get install -y firmware-b43-installer) && update-initramfs -u",
+        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 dkms linux-headers-amd64 curl ca-certificates && curl -fL --retry 3 -o /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb && printf '%s  %s\\n' 54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99 /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb > /tmp/broadcom-sta-dkms.sha256 && sha256sum -c /tmp/broadcom-sta-dkms.sha256 && if apt-get install -y /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb; then true; else apt-get install -y firmware-b43-installer; fi && update-initramfs -u",
     },
     {
         "id": "lts",
@@ -1294,7 +1294,7 @@ def run_gui():
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
             header.set_title(tr(APP_NAME))
-            header.set_subtitle(f"Clover GNU/Linux 27 - kernel {kernel_version()} - init {init_state()}")
+            header.set_subtitle(f"Clover GNU/Linux 27.1 - kernel {kernel_version()} - init {init_state()}")
             self.set_titlebar(header)
             self.search = Gtk.SearchEntry()
             self.search.set_placeholder_text(tr("Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init"))

@@ -81,6 +81,20 @@ if [ -n "$EXTRA_POOL" ]; then
     fi
 fi
 
+# --- 2b. Editores (code/codium): somente repositorio oficial da Microsoft/VSCodium ---
+# O repositorio do Clover nao hospeda os .deb grandes do VS Code/VSCodium:
+# clover-vscode e clover-vscodium so adicionam chave + fonte APT assinada da
+# Microsoft/VSCodium, e o APT baixa o editor direto da origem. Assim o gh-pages
+# fica abaixo do limite de 100 MB por arquivo do GitHub.
+for bad in "$POOL"/code_*.deb "$POOL"/codium_*.deb "$POOL"/code-*.deb "$POOL"/codium-*.deb; do
+    [ -e "$bad" ] || continue
+    die "editor .deb nao pode entrar no repositorio do Clover: $(basename "$bad"); use clover-vscode/clover-vscodium + repositorio oficial Microsoft/VSCodium"
+done
+while IFS= read -r big; do
+    [ -n "$big" ] || continue
+    die "arquivo .deb maior que 90 MB nao pode ir para o gh-pages: $(basename "$big")"
+done < <(find "$POOL" -maxdepth 1 -type f -name '*.deb' -size +90M -print)
+
 # --- 3. Índice Packages ---
 log "Gerando Packages ($COMP/binary-$ARCH)..."
 ( cd "$OUT_DIR/debian" && apt-ftparchive packages pool ) > "$DIST/$COMP/binary-$ARCH/Packages"
@@ -182,6 +196,7 @@ echo "deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] $BASE_URL/d
   | sudo tee /etc/apt/sources.list.d/clover.list
 sudo apt update</pre>
 <p>Ou instale <code>clover-archive-keyring</code>, <code>clover-repo</code> e <code>clover-apt-guard</code> (proteção contra systemd/snap e remoção da base; pin de origem 600).</p>
+<p><strong>Editores:</strong> o repositório do Clover não hospeda os .deb do VS Code/VSCodium. Instale <code>clover-vscode</code> ou <code>clover-vscodium</code>: eles adicionam a chave e a fonte APT assinada, e o APT baixa <code>code</code>/<code>codium</code> direto do repositório oficial da Microsoft/VSCodium.</p>
 <h2>Metapacotes Clover</h2>
 <ul>
 <li><code>clover-desktop</code> — identidade, Central Clover, Calamares, repositório e guarda.</li>

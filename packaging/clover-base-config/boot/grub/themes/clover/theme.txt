@@ -24,7 +24,7 @@ terminal-border: "0"
     left = 0
     width = 100%
     align = "center"
-    text = "Clover GNU/Linux 27 (Alfa)"
+    text = "Clover GNU/Linux 27.1 (Alfredo)"
     font = "Zilla Slab Bold 24"
     color = "#eef5ef"
 }

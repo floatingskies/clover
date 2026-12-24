@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr
 
 APP_NAME = "Clover Rescue"
-APP_VERSION = "27.0.0"
+APP_VERSION = "27.1.0"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [
