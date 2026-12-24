@@ -48,7 +48,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 - `DEBIAN/control`, `conffiles`, `preinst`, `postinst`, `postrm`.
 - `/etc/os-release`, `/usr/lib/os-release`, `/etc/issue`, `/etc/issue.net`, `/etc/motd` e `/etc/lsb-release`: **conflito inevitável** com `base-files`. O `preinst` usa `dpkg-divert --package clover-base-config --divert <arquivo>.debian --rename`; o `postrm` remove o divert e restaura os originais. Nada é sobrescrito em silêncio.
-- `/etc/default/grub.d/99-clover-branding.cfg`: `GRUB_DISTRIBUTOR="Clover"`, tema do GRUB e parâmetros `zswap.enabled=0 nowatchdog` (o `postinst` roda `update-grub`).
+- `/etc/default/grub.d/99-clover-branding.cfg`: `GRUB_DISTRIBUTOR="Clover"`, `GRUB_THEME=""` (menu padrão do GRUB, sem tema do Clover nem do Devuan) e parâmetros `zswap.enabled=0 nowatchdog` (o `postinst` roda `update-grub`).
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4/zstd) e marcador de boot; `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBooks (teclado SPI, touchpad, SMC, gmux) e GPUs Intel/AMD/NVIDIA no initramfs; `hid_apple fnmode=2`. O passo 02 regenera os initrds depois dos pacotes locais.

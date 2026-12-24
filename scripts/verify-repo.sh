@@ -858,10 +858,14 @@ grep -q 'Clover GNU/Linux 27 (Alfa)' packaging/clover-base-config/etc/motd \
     && ok "motd and Control Center show version 27 (Alfa)" || fail "27 (Alfa) version text missing (motd/Control Center)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
-[ -s packaging/clover-base-config/boot/grub/themes/clover/theme.txt ] \
-    && [ -s packaging/clover-base-config/boot/grub/themes/clover/background.jpg ] \
-    && grep -q 'GRUB_THEME="/boot/grub/themes/clover/theme.txt"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
-    && ok "GRUB with Clover visual theme" || fail "GRUB theme missing or GRUB_THEME not configured"
+if grep -q '^GRUB_THEME=""$' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
+    && ! grep -qE '^GRUB_THEME="?/|^GRUB_THEME="?/boot' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
+    && [ ! -e packaging/clover-base-config/boot/grub/themes ] \
+    && ! find packaging/clover-base-config -iname 'theme.txt' -o -iname 'background.jpg' | grep -q .; then
+    ok "GRUB uses the default text menu: no Clover theme files and GRUB_THEME empty (overrides Devuan theme)"
+else
+    fail "GRUB still ships or selects a Clover/Devuan theme"
+fi
 for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-clover-branding.cfg; do
     [ -s "packaging/clover-base-config/$f" ] && ok "Clover branding: $f" || fail "branding missing: $f"
 done
