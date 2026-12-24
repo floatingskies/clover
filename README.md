@@ -1,55 +1,50 @@
 # Clover GNU/Linux
 
-**A universal, friendly Linux distribution** built on **Devuan Excalibur** (Debian 13 Trixie without systemd), with **init freedom** (SysVinit, OpenRC or runit), **KDE Plasma 6** and a **signed APT repository** on GitHub Pages. Clover adds drivers, easy settings for everything and its own tools. Your work never stops: every tool shows the exact command before it runs and every window can be closed at any time.
+Clover is a friendly Linux desktop for home users. It is based on Devuan Excalibur (Debian 13 without systemd) and comes with KDE Plasma 6, plain upstream settings and a set of tools with simple names that do common tasks for you.
 
-| | |
+The system stays close to Devuan. You can still use `apt`, the Devuan repositories and all the usual Debian tools.
+
+## What you get
+
+- **KDE Plasma 6**, slim and ready for daily use. Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc and the other usual apps are there. The look is upstream Breeze.
+- **Init of your choice.** Two ISOs: SysVinit (default) and OpenRC. After install, `clover-init set openrc` or `clover-init set runit` switches the init and adds a GRUB entry for it. The normal GRUB entry always boots SysVinit, so you cannot lock yourself out.
+- **Clover Control Center** (`central-clover`). One window for hardware, software and system tasks: NVIDIA driver, graphics stack, firmware, Broadcom Wi-Fi, kernel choice, zram, TRIM, laptop battery, LibreOffice, codecs, Flatpak, Steam, system update and more. Every action shows the command before it runs and writes a log to `/var/log/clover/`.
+- **Lighter on old computers.** Tuned for PCs and laptops from around 10 to 15 years ago: zram with lz4, lower RAM pressure settings, watchdog off, Baloo indexing off, and a live boot option with `nomodeset` for old graphics cards. The LTS kernel is in GRUB.
+- **Wide hardware support.** Firmware for Intel, Realtek, Atheros, MediaTek and Broadcom Wi-Fi, plus graphics drivers for old and new GPUs. On MacBooks, the internal keyboard, trackpad, backlight and video work from early boot; the F1 to F12 keys work without holding `fn`.
+- **Easy first boot.** US keyboard, UTC time and `en_US.UTF-8` are the defaults. You can change the language and keyboard in the installer or later in Settings. The installer does not impose any password rules.
+- **Three extra themes** in light and dark (Raspberry, Clover and Pop) set with `clover-look`. Wallpapers are an optional package, `clover-wallpapers`.
+- **Clover tools:** `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update` and `clover-desktop-sync`. All of them also work in the terminal with `--text` or `--dry-run`.
+- **Signed Clover APT repository** at `https://floatingskies.github.io/clover/debian` (`excalibur main`), already set up on the installed system.
+- **Version:** 27 "Alfa". The next release will be 28 "Beta".
+
+## Download
+
+| File | What it is |
 |---|---|
-| **Live/Install ISOs** | `clover-sysvinit-amd64.iso` (default) and `clover-openrc-amd64.iso` — separate hybrid BIOS+UEFI ISOs, limit 2050 MB each |
-| **APT repository** | `https://floatingskies.github.io/clover/debian` (`excalibur main`, signed) |
-| **Init** | SysVinit by default; OpenRC and runit selectable with `clover-init` (init freedom) |
-| **Desktop** | KDE Plasma 6 (no PIM suite, no snap, no telemetry) |
-| **Documentation** | [`docs/`](docs/README.md) |
+| `clover-sysvinit-amd64.iso` | Live and install ISO, SysVinit (default) |
+| `clover-openrc-amd64.iso` | Live and install ISO, OpenRC |
 
-## Highlights
+Both ISOs boot on BIOS and UEFI from the same file (hybrid). Write one to a USB stick with `dd`, for example:
 
-- **Init freedom:** two separate ISOs: **SysVinit** (`clover-sysvinit-amd64.iso`, default, PID 1 = `/sbin/init`) and **OpenRC** (`clover-openrc-amd64.iso`, PID 1 = `openrc-init`, with a SysVinit fallback menu entry). On an installed system, `clover-init set openrc` or `clover-init set runit` installs the init and writes a GRUB kernel parameter for the next boot. The GRUB entry without the parameter always boots SysVinit, so a bad choice never locks you out. systemd is never installed or required, and `clover-apt-guard` keeps it out.
-- **Universal and easy:** English-neutral defaults (US keyboard, UTC, `en_US.UTF-8`), locale and keyboard selectable in the installer and in Settings. Tools are written in **Python + GTK 3** and use the **native GTK theme** (no custom CSS), with a text/CLI mode for every tool (`--text`, `--dry-run`).
-- **Clover Control Center (`central-clover`):**
-  - categories: Home, Hardware, Software, Appearance, System, Network, Settings, Tools;
-  - instant search (`Ctrl+F`, `Esc` clears) and installed/not-installed state;
-  - **Settings** opens every desktop page with one click: language/region, keyboard, mouse/touchpad, display, sound, network, Bluetooth, printers/scanners, users, date/time, power/battery, accessibility, default apps, desktop style and hardware information;
-  - hardware actions: NVIDIA driver (backports), graphics stack (Mesa/Vulkan/VA-API), extra firmware, Broadcom Wi-Fi, current kernel (backports) and LTS kernel, zram, TRIM, laptop battery (TLP), webcam/microphone;
-  - software actions: LibreOffice Fresh, codecs, Flatpak/Flathub, Steam/Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`;
-  - system actions: update, repair APT, clean, regenerate GRUB, Timeshift, signed Clover repository;
-  - every action shows the exact command first, can copy it, and logs to `/var/log/clover/`.
-- **KDE vanilla (slim, daily-ready):** upstream Plasma 6 Breeze theme and Breeze SDDM. The only KDE change is the Clover menu logo (`clover-tux` in Kickoff, Kicker and Dashboard) through the small Clover icon theme; all other KDE settings stay upstream. The daily base includes Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, SDDM settings, thumbnailers, printing and discovery.
-- **Six GTK 3 themes (light and dark):**
-  - **Raspberry** / **Raspberry Dark** — based on Raspberry Pi OS Pixel (red accent);
-  - **Clover** / **Clover Dark** — based on Mint-Y (green accent);
-  - **Pop** / **Pop Dark** — Pop!_OS style (orange accent).
-  `clover-look <theme>` (or Control Center > Appearance) sets the GTK 3 theme, the Clover icon theme and the upstream Breeze / Breeze Dark colour scheme live, with no logout.
-- **Clover logo and symbolic logo:** `clover-logo.png` and `clover-tux.png` are used everywhere: desktop, Start menu (Clover/CloverDark icon themes), SDDM, Calamares, fastfetch (`clover-logo.txt` ASCII art) and the tools. `clover-logo.svg`, `distributor-logo.svg` and `clover-tux.svg` embed those PNGs as base64 `<image>` instead of a pre-generated path; the `-symbolic.svg` icons stay dynamic (`currentColor` + `ColorScheme-Text`), so they follow light and dark themes.
-- **Community wallpapers (extra):** `clover-main.jpg` and 20 Unsplash photos, normalized to 1920x1080 and exposed in the KDE wallpaper selector (`/usr/share/wallpapers/Clover-*`). They are an optional community package (`clover-wallpapers`, also in `clover-extras`), not installed by default: the default wallpaper is upstream KDE Breeze.
-- **Tools:** `central-clover`, `clover-welcome`, `clover-help`, `clover-services` (service manager for SysVinit/OpenRC/runit), `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-magic-cmd`, `clover-desktop-sync`.
-- **Upstream-first:** package changes live in local `.deb` packages (`clover-base-config`, `clover-magic`, `clover-calamares`, `clover-repo`, `clover-archive-keyring`, `clover-apt-guard`) plus metapackages (`clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`) and patches to upstream packages (`+cloverN`, e.g. `nano`, `fastfetch`). `/etc/os-release` and friends use `dpkg-divert` over `base-files`.
-- **Base:** Devuan Excalibur with `sysvinit-core`, `eudev`, `elogind`, `polkitd`; backports (`excalibur-backports`) pinned at 100 (opt-in); current kernel from backports plus LTS 6.12; signed Clover repository pre-installed; `apt-listchanges` and CPU microcode (`intel-microcode`/`amd64-microcode`) for a better Debian/Devuan base.
-- **Optimized for 10-15 year old PCs and modest laptops:** zram with **lz4 at 75% of RAM** (fast on old CPUs, with algorithm fallback), low-RAM sysctl tuning (swappiness 180, small page cluster, lower dirty ratios), zswap disabled and kernel watchdog off (`zswap.enabled=0 nowatchdog`), Baloo indexing off, and a live **compatibility mode (`nomodeset`)** for old GPUs. The LTS kernel stays available in GRUB.
-- **Broad hardware support (old, current and Apple):** Intel/AMD/NVIDIA KMS modules in the initramfs; old AMD `radeon`, VESA and fbdev Xorg drivers; `libinput`; Wi-Fi firmware for Intel, Realtek, Atheros, MediaTek and Broadcom; `lm-sensors` for temperatures and fans. **MacBooks:** an initramfs hook adds `applespi`, `spi-pxa2xx-platform`, `spi-pxa2xx-pci`, `applesmc`, `hid-apple`, `bcm5974` and `apple-gmux`, so the internal keyboard, trackpad, backlight and video work early; `hid_apple fnmode=2` makes F1-F12 media keys work without `fn`. Older Broadcom Wi-Fi can use the existing Broadcom action in the Control Center.
-- **Version:** 27 "Alfa" (packages `Version: 27.0.0`); next 28 "Beta".
+```bash
+sudo dd if=clover-sysvinit-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+```
 
 ## Build the ISO
+
+You need Debian or Devuan with the build tools. On Debian or Devuan itself:
 
 ```bash
 sudo apt-get install -y ca-certificates curl wget xz-utils gpgv dpkg-dev \
     xorriso squashfs-tools zstd mtools dosfstools grub-pc-bin grub-efi-amd64-bin fdisk parted
-sudo make build          # validates the repo and builds dist/clover-sysvinit-amd64.iso
-sudo make build-openrc   # builds the separate OpenRC ISO (dist/clover-openrc-amd64.iso)
-sudo make build-all      # builds both ISOs
-make verify              # lint, .deb, policies, themes, tool dry-runs and ISO smoke test
-make smoke-iso           # boot in QEMU up to the init marker (CLOVER_BOOT_OK)
+sudo make build          # dist/clover-sysvinit-amd64.iso
+sudo make build-openrc   # dist/clover-openrc-amd64.iso
+sudo make build-all      # both ISOs
+make verify              # checks packages, policies, tools and the ISO
+make smoke-iso           # boots the ISO in QEMU up to the init marker
 ```
 
-## Use the APT repository
+## Set up the APT repository on an existing system
 
 ```bash
 sudo wget -O /usr/share/keyrings/clover-archive-keyring.gpg \
@@ -60,33 +55,30 @@ sudo apt update
 sudo apt install clover-repo clover-apt-guard
 ```
 
-## Structure (summary)
+## Project layout
 
 ```text
-config/      package list, Devuan/backports sources, pinning and Devuan keyring
-packaging/   local .deb packages (base-config, magic/GTK 3, calamares, repo,
-             keyring, apt-guard) + metapackages (desktop, extras, gaming, devel, design, rescue)
+config/      package list, Devuan and backports sources, pinning
+packaging/   Clover .deb packages and metapackages (desktop, extras, gaming, devel, design, rescue)
 repo/        public key and clover.list for the APT repository
-upstream/    rebuild.conf + patches/ (e.g. nano and fastfetch +clover1)
-clover-logo.txt  official ASCII art (used in fastfetch and the Control Center)
-scripts/     01/02/03 ISO build, build.sh, make-local-pkgs.sh, build-repo.sh,
-             rebuild-upstream.sh, verify-repo.sh, smoke-iso.sh
-docs/        full documentation (purpose, features, versions, build, APT, architecture, CI)
-.github/     workflows build-iso.yml and build-repo.yml
-Makefile     build, verify, check-size, smoke-iso, repo, upstream-rebuild, clean
+upstream/    rebuild rules and patches for upstream packages (nano, fastfetch)
+scripts/     ISO build, package build, repo build, verification and smoke test
+docs/        documentation
+.github/     GitHub Actions workflows
+Makefile     build, verify, check-size, smoke-iso, repo, clean
 ```
 
 ## Documentation
 
 - [Purpose and philosophy](docs/proposito.md)
 - [Features](docs/features.md)
-- [Versions (27 Alfa → 28 Beta)](docs/versoes.md)
+- [Versions](docs/versoes.md)
 - [Architecture and packages](docs/arquitetura.md)
 - [ISO build and tests](docs/build.md)
 - [APT repository and upstream rebuilds](docs/repositorio-apt.md)
-- [CI/CD (GitHub Actions)](docs/ci-cd.md)
+- [CI/CD](docs/ci-cd.md)
 - [Troubleshooting](docs/solucao-de-problemas.md)
 
 ## License and credits
 
-Community project inspired by Kurumin (Carlos E. Morimoto) and the work of the Devuan, Debian, Linux Mint and Pop!_OS communities. Base: Devuan GNU+Linux (Excalibur, derived from Debian Trixie) - respect the licenses of distributed packages. Clover logos and wallpapers are provided by the project author; extra wallpapers from Unsplash under the Unsplash License (credit in each file name).
+A community project inspired by Kurumin (Carlos E. Morimoto) and by the Devuan, Debian, Linux Mint and Pop!_OS communities. Base: Devuan GNU+Linux (Excalibur, derived from Debian Trixie). The licenses of the distributed packages apply. Clover logos and wallpapers are from the project author. Extra wallpapers come from Unsplash under the Unsplash License.
