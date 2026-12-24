@@ -143,6 +143,8 @@ alsa-utils
 
 # --- Instalador (Calamares + configuração própria clover-calamares) ---
 calamares
+# unpackfs do Calamares precisa de unsquashfs para descompactar o SquashFS do live
+squashfs-tools
 
 # --- Recuperação e manutenção ---
 gparted

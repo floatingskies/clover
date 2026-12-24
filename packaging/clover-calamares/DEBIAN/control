@@ -3,7 +3,7 @@ Version: 1.0.0
 Architecture: all
 Maintainer: Clover GNU Linux <clover@localhost>
 Installed-Size: 1
-Depends: calamares, bash, rsync
+Depends: calamares, squashfs-tools, bash, rsync
 Conflicts: calamares-settings-debian
 Replaces: calamares-settings-debian
 Section: admin
