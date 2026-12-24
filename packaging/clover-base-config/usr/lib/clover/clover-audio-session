@@ -1,0 +1,32 @@
+#!/bin/sh
+# Clover GNU/Linux - inicia o som (PipeWire + WirePlumber + pipewire-pulse)
+# na sessão do usuário. No SysVinit (sem systemd user units) os pacotes
+# pipewire, wireplumber e pipewire-pulse não iniciam sozinhos; este script
+# é chamado pelo autostart da sessão gráfica (KDE Plasma e outras).
+set -u
+
+uid="$(id -u)"
+runtime="${XDG_RUNTIME_DIR:-/run/user/$uid}"
+
+is_running() {
+    pgrep -u "$uid" -x "$1" >/dev/null 2>&1
+}
+
+start_daemon() {
+    exe="$1"
+    name="$(basename "$exe")"
+    [ -x "$exe" ] || return 0
+    is_running "$name" && return 0
+    "$exe" >/dev/null 2>&1 &
+}
+
+start_daemon /usr/bin/pipewire
+# Espera breve pelo socket do PipeWire antes de subir o WirePlumber/pulse.
+i=0
+while [ "$i" -lt 30 ] && [ ! -S "$runtime/pipewire-0" ]; do
+    sleep 0.1
+    i=$((i + 1))
+done
+start_daemon /usr/bin/wireplumber
+start_daemon /usr/bin/pipewire-pulse
+exit 0

@@ -9,7 +9,8 @@
 
 - `os-release`, `lsb-release`, `issue`, `issue.net` e `motd`: `Clover GNU/Linux 27 (Alfa)`; a próxima já é anunciada como `28 (Beta)`.
 - Pacotes `.deb` com `Version: 27.0.0`.
-- Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`. A chave `slideshow` (`show.qml`, `slideshowAPI: 2`) é obrigatória no Calamares 3.3 e mostra só o logo do Clover, sem imagens de slideshow e sem papel de parede durante a instalação.
+- Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`. A chave `slideshow` (`show.qml`, `slideshowAPI: 2`) traz 6 slides com o `clovertextlogo.png` e a fonte Zilla Slab (Google Fonts, OFL 1.1) apresentando a distro: init freedom (SysVinit/runit), KDE Plasma 6 e loja Discover, Central Clover, PCs antigos e notebooks atuais, e repositório assinado com `+clover1`.
+- Som no SysVinit: `clover-base-config` instala `/etc/xdg/autostart/clover-audio.desktop` e `/usr/lib/clover/clover-audio-session`, que iniciam `pipewire`, `wireplumber` e `pipewire-pulse` na sessão do usuário (os pacotes só trazem unidades `systemd --user`). O applet de volume do Plasma (`plasma-pa`) e o `kcm_pulseaudio` passam a funcionar no boot.
 - Central Clover, Ajuda, Boas-vindas, Serviços e Recuperação em Python + GTK 3, com o tema GTK nativo.
 - KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. As mudanças no KDE são o logo `clover-logo.png` nos menus Kickoff, Kicker e Dashboard (os SVGs `start-here*` e os ícones dos applets do Breeze saem do caminho) e o papel de parede padrão (foto da comunidade Eduardo Bresciani) no desktop e na tela de login do SDDM (Breeze e Breeze Dark originais patcheados com `dpkg-divert`).
 - Base diária do KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão.

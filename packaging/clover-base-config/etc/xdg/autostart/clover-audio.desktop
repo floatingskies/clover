@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Audio (PipeWire)
+Comment=Starts PipeWire, WirePlumber and PulseAudio compatibility in SysVinit sessions.
+Exec=/usr/lib/clover/clover-audio-session
+TryExec=/usr/bin/pipewire
+Icon=audio-volume-high
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

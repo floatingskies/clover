@@ -72,7 +72,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 ### `clover-calamares`
 
 - Depende de `calamares`, `bash`, `rsync`. Conflita e substitui `calamares-settings-debian`.
-- `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/`.
+- `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/` (logo, `show.qml` com 6 slides de apresentação usando `clovertextlogo.png` e a fonte Zilla Slab com licença OFL em `fonts/`).
 - `/usr/local/bin/clover-store-catalog` (em `clover-magic`): baixa os dados AppStream do Debian trixie para `/var/lib/swcatalog`, troca o componente do sistema por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Chamado no build da ISO (etapa 02), no `clover-migrate` e na ação "Atualizar catálogo da Loja" da Central.
 - `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d`, regenera o GRUB).
 

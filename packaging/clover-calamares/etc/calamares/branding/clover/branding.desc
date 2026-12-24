@@ -35,8 +35,8 @@ style:
     SidebarTextCurrent:        "#ffffff"
     SidebarBackgroundCurrent:  "#2f7d3a"
 
-# O Calamares 3.3 exige a chave slideshow. O show.qml mostra só o logo do
-# Clover, sem imagens de slideshow e sem papel de parede.
+# O Calamares 3.3 exige a chave slideshow. O show.qml apresenta a distro,
+# suas melhorias e recursos com o clovertextlogo.png e a fonte Zilla Slab.
 slideshow:               "show.qml"
 slideshowAPI:            2
 

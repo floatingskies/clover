@@ -456,13 +456,25 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
-    && [ -s "$BE/show.qml" ] && grep -q 'clover-logo.png' "$BE/show.qml" \
-    && ! grep -qE 'ImageSlide|src:' "$BE/show.qml" \
+    && [ -s "$BE/show.qml" ] && grep -q 'clovertextlogo.png' "$BE/show.qml" \
+    && grep -q 'FontLoader' "$BE/show.qml" \
+    && grep -q 'fonts/ZillaSlab-Regular.ttf' "$BE/show.qml" \
+    && grep -q 'fonts/ZillaSlab-Bold.ttf' "$BE/show.qml" \
+    && [ -s "$BE/clovertextlogo.png" ] \
+    && [ -s "$BE/fonts/ZillaSlab-Regular.ttf" ] && [ -s "$BE/fonts/ZillaSlab-Bold.ttf" ] \
+    && [ -s "$BE/fonts/ZillaSlab-SemiBold.ttf" ] && [ -s "$BE/fonts/ZillaSlab-Italic.ttf" ] \
+    && [ -s "$BE/fonts/OFL.txt" ] \
+    && [ "$(grep -c '^    Slide {' "$BE/show.qml")" -ge 4 ] \
+    && grep -q 'activatedInCalamares' "$BE/show.qml" \
+    && grep -q 'function onActivate' "$BE/show.qml" \
+    && grep -q 'function onLeave' "$BE/show.qml" \
+    && grep -q 'SysVinit' "$BE/show.qml" \
+    && grep -q 'clover-migrate' "$BE/show.qml" \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding with high-contrast stylesheet.qss, slideshow key (show.qml) only with the Clover logo"
+    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding, slideshow show.qml with clovertextlogo.png, Zilla Slab fonts and 6 feature slides"
 else
-    fail "Calamares without 27 (Alfa) branding, contrast stylesheet.qss or slideshow/show.qml"
+    fail "Calamares without 27 (Alfa) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
@@ -472,6 +484,20 @@ if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hic
 else
     fail "Calamares branding images are not the Clover artwork"
 fi
+AUDIO_OK=1
+for ap in plasma-pa pipewire pipewire-pulse wireplumber alsa-utils; do
+    printf '%s\n' "${PKGS[@]}" | grep -qx "$ap" || AUDIO_OK=0
+done
+AUD="$REPO_ROOT/packaging/clover-base-config/usr/lib/clover/clover-audio-session"
+[ -x "$AUD" ] || AUDIO_OK=0
+sh -n "$AUD" 2>/dev/null || AUDIO_OK=0
+grep -q '/usr/bin/pipewire' "$AUD" || AUDIO_OK=0
+grep -q '/usr/bin/wireplumber' "$AUD" || AUDIO_OK=0
+grep -q '/usr/bin/pipewire-pulse' "$AUD" || AUDIO_OK=0
+grep -q '^Exec=/usr/lib/clover/clover-audio-session$' packaging/clover-base-config/etc/xdg/autostart/clover-audio.desktop || AUDIO_OK=0
+grep -q '^TryExec=/usr/bin/pipewire$' packaging/clover-base-config/etc/xdg/autostart/clover-audio.desktop || AUDIO_OK=0
+[ "$AUDIO_OK" -eq 1 ] && ok "audio: plasma-pa and PipeWire/WirePlumber/pipewire-pulse in ISO; autostart clover-audio-session starts the sound stack under SysVinit" \
+    || fail "audio stack or SysVinit autostart incomplete"
 BL="packaging/clover-calamares/etc/calamares/modules/bootloader.conf"
 if [ -s "$BL" ] && grep -q '^grubInstall:' "$BL" && grep -q '^grubMkconfig:' "$BL" \
     && grep -q '^efiBootMgr:' "$BL" && ! grep -q '/vmlinuz-linux' "$BL" \
