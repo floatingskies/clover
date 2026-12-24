@@ -598,11 +598,14 @@ python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/sv
     && grep -q 'update-rc.d SERVICE defaults' "$TMP/svcdry" \
     && ok "clover-services --dry-run lists service commands" || fail "clover-services --dry-run failed"
 
+INIT_OPENRC="$(bash packaging/clover-magic/usr/local/bin/clover-init set openrc --dry-run 2>/dev/null || true)"
+INIT_RUNIT="$(bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run 2>/dev/null || true)"
+INIT_SYSV="$(bash packaging/clover-magic/usr/local/bin/clover-init set sysvinit --dry-run 2>/dev/null || true)"
 if bash packaging/clover-magic/usr/local/bin/clover-init status >"$TMP/initst" 2>&1 \
     && grep -q 'Init freedom' "$TMP/initst" \
-    && bash packaging/clover-magic/usr/local/bin/clover-init set openrc --dry-run 2>/dev/null | grep -q 'openrc' \
-    && bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run 2>/dev/null | grep -q 'runit-init' \
-    && bash packaging/clover-magic/usr/local/bin/clover-init set sysvinit --dry-run 2>/dev/null | grep -q 'sysvinit-core'; then
+    && printf '%s\n' "$INIT_OPENRC" | grep -q 'openrc' \
+    && printf '%s\n' "$INIT_RUNIT" | grep -q 'runit-init' \
+    && printf '%s\n' "$INIT_SYSV" | grep -q 'sysvinit-core'; then
     ok "clover-init: status and init freedom (sysvinit, openrc, runit) dry-run"
 else
     fail "clover-init missing or without init freedom support"
