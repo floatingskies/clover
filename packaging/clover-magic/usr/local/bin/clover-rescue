@@ -23,6 +23,9 @@ import tarfile
 import tempfile
 from datetime import datetime
 from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clover_i18n import tr
 
 APP_NAME = "Clover Rescue"
 APP_VERSION = "27.0.0"
@@ -51,6 +54,7 @@ TOOLS = [
      "konsole --title \"Clover Rescue: terminal\"",
      "Open a recovery terminal", "utilities-terminal"),
 ]
+TOOLS = [(t[0], tr(t[1]), t[2], tr(t[3]), t[4]) for t in TOOLS]
 TOOLS_BY_ID = {t[0]: t for t in TOOLS}
 
 
@@ -174,14 +178,14 @@ def run_gui():
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)
-    header.set_subtitle("Recovery and maintenance - GParted, TestDisk, smartctl, Timeshift")
+    header.set_subtitle(tr("Recovery and maintenance - GParted, TestDisk, smartctl, Timeshift"))
     win.set_titlebar(header)
 
     root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
     root.set_border_width(14)
     win.add(root)
 
-    intro = Gtk.Label(label="Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo.")
+    intro = Gtk.Label(label=tr("Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo."))
     intro.set_xalign(0)
     intro.set_line_wrap(True)
     intro.get_style_context().add_class("dim-label")
@@ -202,7 +206,7 @@ def run_gui():
             dlg = Gtk.MessageDialog(transient_for=win, modal=True,
                                     message_type=Gtk.MessageType.INFO,
                                     buttons=Gtk.ButtonsType.CLOSE,
-                                    text="Diagnosis pack created")
+                                    text=tr("Diagnosis pack created"))
             dlg.format_secondary_text(f"File: {out}\n\nAttach this file to a bug report or support request.")
             dlg.run()
             dlg.destroy()

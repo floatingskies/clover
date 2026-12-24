@@ -17,6 +17,9 @@ Usage:
 import os
 import signal
 import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
 APP_VERSION = "27.0.0"
@@ -358,15 +361,20 @@ The ISO boots on BIOS and on UEFI.
 TOPICS_BY_ID = {tid: (title, text) for tid, title, text in TOPICS}
 
 
+def localized_topics():
+    return [(tid, tr_help(tid, title, text)[0], tr_help(tid, title, text)[1]) for tid, title, text in TOPICS]
+
+
 def print_text(topic_id=None):
     if topic_id:
         if topic_id not in TOPICS_BY_ID:
             print(f"Unknown topic: {topic_id}", file=sys.stderr)
             return 2
-        print(TOPICS_BY_ID[topic_id][1])
+        title, text = TOPICS_BY_ID[topic_id]
+        print(tr_help(topic_id, title, text)[1])
         return 0
     print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
-    for tid, title, text in TOPICS:
+    for tid, title, text in localized_topics():
         print(f"\n=== {title} ({tid}) ===")
         print(text)
     return 0
@@ -391,7 +399,7 @@ def run_gui():
 
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
-    header.set_title("Clover Help")
+    header.set_title(tr("Clover Help"))
     header.set_subtitle(f"Clover GNU/Linux {RELEASE}")
     win.set_titlebar(header)
 
@@ -404,7 +412,7 @@ def run_gui():
     root.pack_start(side, False, False, 0)
 
     search = Gtk.SearchEntry()
-    search.set_placeholder_text("Search topics...")
+    search.set_placeholder_text(tr("Search topics..."))
     side.pack_start(search, False, False, 0)
 
     nav = Gtk.ListBox()
@@ -447,6 +455,7 @@ def run_gui():
 
     def show_topic(tid):
         title, text = TOPICS_BY_ID.get(tid, TOPICS[0])
+        title, text = tr_help(tid, title, text)
         topic_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
         buf.set_text(text)
         buf.place_cursor(buf.get_start_iter())
@@ -463,7 +472,7 @@ def run_gui():
         row_by_id.clear()
         flt = flt.strip().lower()
         first = None
-        for tid, title, text in TOPICS:
+        for tid, title, text in localized_topics():
             hay = (title + " " + text).lower()
             if flt and flt not in hay:
                 continue
@@ -485,8 +494,8 @@ def run_gui():
             nav.select_row(first)
             show_topic(first.topic_id)
         else:
-            topic_title.set_markup("<b>No topic found</b>")
-            buf.set_text("Try another word.")
+            topic_title.set_markup(f"<b>{tr('No topic found')}</b>")
+            buf.set_text(tr("Try another word."))
 
     def on_search(entry):
         populate(entry.get_text())
@@ -509,7 +518,7 @@ def main():
         print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
         return 0
     if "--dry-run" in args:
-        for tid, title, _ in TOPICS:
+        for tid, title, _ in localized_topics():
             print(f"{tid:<10} {title}")
         return 0
     if "--text" in args or "--topic" in args:

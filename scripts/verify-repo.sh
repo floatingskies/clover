@@ -45,6 +45,8 @@ sec()  { printf '\n== %s ==\n' "$*"; }
 
 TMP="$(mktemp -d /tmp/clover-verify-XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
+# Testes deterministicos: idioma neutro por padrao (o usuario pode ter pt-BR).
+export CLOVER_LANG=en
 
 # ===========================================================================
 sec "1. Static lint"
@@ -944,6 +946,24 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-backup ] \
 else
     fail "clover-backup or security/backup actions missing"
 fi
+PT_OK=1
+for f in \
+    packaging/clover-magic/usr/local/bin/central-clover \
+    packaging/clover-magic/usr/local/bin/clover-help \
+    packaging/clover-magic/usr/local/bin/clover-services \
+    packaging/clover-magic/usr/local/bin/clover-rescue \
+    packaging/clover-magic/usr/local/bin/clover-welcome; do
+    grep -q 'clover_i18n' "$f" || { PT_OK=0; fail "$f: missing clover_i18n translation import"; }
+done
+printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/central-clover --text 2>/dev/null)" | grep -q 'Atualizar o sistema' && \
+    printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=en python3 packaging/clover-magic/usr/local/bin/central-clover --text 2>/dev/null)" | grep -q 'Update the system' || { PT_OK=0; fail "central-clover: pt-BR/en switching failed"; }
+printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-help --text migrar 2>/dev/null)" | grep -q 'Atualizar e sincronizar sem reinstalar' || { PT_OK=0; fail "clover-help: pt-BR help text missing"; }
+printf '%s\n' "$(XDG_CONFIG_HOME="$TMP/i18n-cfg" CLOVER_LANG=pt-BR python3 packaging/clover-magic/usr/local/bin/clover-welcome --text 2>/dev/null)" | grep -q 'Sistema live\|sistema instalado' || { PT_OK=0; fail "clover-welcome: pt-BR text missing"; }
+[ -x packaging/clover-magic/usr/local/bin/clover-language ] \
+    && XDG_CONFIG_HOME="$TMP/i18n-cfg" bash packaging/clover-magic/usr/local/bin/clover-language pt-BR >/dev/null \
+    && [ "$(env -u CLOVER_LANG XDG_CONFIG_HOME="$TMP/i18n-cfg" bash packaging/clover-magic/usr/local/bin/clover-language --text)" = "pt-BR" ] \
+    || { PT_OK=0; fail "clover-language: could not save/read pt-BR"; }
+[ "$PT_OK" -eq 1 ] && ok "i18n: pt-BR translation (Central, Help, Services, Rescue, Welcome), neutral English default, clover-language and first-run chooser in clover-welcome"
 SIG_OK=1
 for f in \
     packaging/clover-magic/usr/local/bin/central-clover \

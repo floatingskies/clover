@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Clover GNU/Linux - traducao das ferramentas (en neutro padrao, pt-BR opcional)."""
+import os
+from pathlib import Path
+
+SUPPORTED = ("en", "pt-BR")
+
+
+def _config_file():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+    return Path(base) / "clover" / "language"
+
+
+def normalize(lang):
+    lang = (lang or "").strip().lower()
+    if lang in ("pt-br", "pt_br", "pt", "ptbr", "portugues", "português"):
+        return "pt-BR"
+    return "en"
+
+
+def get_language():
+    env = os.environ.get("CLOVER_LANG")
+    if env:
+        return normalize(env)
+    try:
+        return normalize(_config_file().read_text(encoding="utf-8"))
+    except OSError:
+        return "en"
+
+
+def set_language(lang):
+    lang = normalize(lang)
+    path = _config_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(lang + "\n", encoding="utf-8")
+    return lang
+
+
+def has_language_choice():
+    return bool(os.environ.get("CLOVER_LANG")) or _config_file().exists()
+
+
+def tr(text):
+    if get_language() == "pt-BR":
+        return UI_PT.get(text, text)
+    return text
+
+
+def tr_action(action):
+    lang = get_language()
+    if lang != "pt-BR":
+        return action
+    data = ACTION_PT.get(action.get("id"))
+    if data:
+        action.setdefault("title", data[0])
+        action["title"] = data[0]
+        action["desc"] = data[1]
+        if len(data) > 2 and data[2]:
+            action["badge"] = data[2]
+    return action
+
+
+def tr_help(tid, title, body):
+    if get_language() == "pt-BR" and tid in HELP_PT:
+        return HELP_PT[tid]
+    return title, body
+
+
+CAT_PT = {
+    "home": "Início",
+    "hardware": "Hardware",
+    "software": "Software",
+    "appearance": "Aparência",
+    "system": "Sistema",
+    "network": "Rede",
+    "settings": "Configurações",
+    "tools": "Ferramentas",
+}
+
+UI_PT = {
+    "Clover Control Center": "Central Clover",
+    "Search actions...": "Buscar ações...",
+    "Search": "Buscar",
+    "Run": "Executar",
+    "Copy command": "Copiar comando",
+    "Copy": "Copiar",
+    "Close": "Fechar",
+    "Cancel": "Cancelar",
+    "Install": "Instalar",
+    "Refresh": "Atualizar",
+    "Back": "Voltar",
+    "Command": "Comando",
+    "Commands": "Comandos",
+    "Actions": "Ações",
+    "Welcome to Clover": "Bem-vindo ao Clover",
+    "Close": "Fechar",
+    "Clover Help": "Ajuda do Clover",
+    "Search topics...": "Buscar tópicos...",
+    "No topic found": "Nenhum tópico encontrado",
+    "Try another word.": "Tente outra palavra.",
+    "Unknown topic": "Tópico desconhecido",
+    "Start, stop and enable services - works with SysVinit (runit optional)": "Iniciar, parar e habilitar serviços - funciona no SysVinit (runit opcional)",
+    "Status": "Status",
+    "Start": "Iniciar",
+    "Stop": "Parar",
+    "Restart": "Reiniciar",
+    "Enable at boot": "Habilitar no boot",
+    "Disable at boot": "Desabilitar no boot",
+    "enabled at boot": "habilitado no boot",
+    "disabled at boot": "desabilitado no boot",
+    "Select all": "Selecionar tudo",
+    "SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan).": "Serviços SysVinit: scripts em /etc/init.d (o runit também usa /etc/init.d no Devuan).",
+    "Recovery and maintenance - GParted, TestDisk, smartctl, Timeshift": "Recuperação e manutenção - GParted, TestDisk, smartctl, Timeshift",
+    "Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo.": "Ferramentas para consertar, diagnosticar e fazer backup do sistema. GParted e Timeshift abrem com aprovação de administrador; TestDisk e smartctl abrem num terminal com sudo.",
+    "Diagnosis pack created": "Pacote de diagnóstico criado",
+    "Edit partitions and disks (GParted)": "Editar partições e discos (GParted)",
+    "Recover partitions and files (TestDisk / PhotoRec)": "Recuperar partições e arquivos (TestDisk / PhotoRec)",
+    "Check disk health (smartctl)": "Verificar a saúde do disco (smartctl)",
+    "Clone a disk or partition (ddrescue / fsarchiver)": "Clonar um disco ou partição (ddrescue / fsarchiver)",
+    "Clone a disk or partition": "Clonar um disco ou partição",
+    "Backup or restore the system (Timeshift)": "Fazer backup ou restaurar o sistema (Timeshift)",
+    "Create a diagnosis pack in /tmp": "Criar um pacote de diagnóstico em /tmp",
+    "Open a recovery terminal": "Abrir um terminal de recuperação",
+    "No program given.": "Nenhum programa informado.",
+    "Tool not found:": "Ferramenta não encontrada:",
+    "Tool opened.": "Ferramenta aberta.",
+    "No command defined.": "Nenhum comando definido.",
+    "Empty command.": "Comando vazio.",
+    "Opened.": "Aberto.",
+    "Command sent to the terminal.": "Comando enviado ao terminal.",
+    "clover-magic-cmd was not found.": "clover-magic-cmd não foi encontrado.",
+    "Could not run": "Não foi possível executar",
+    "Could not open": "Não foi possível abrir",
+    "Could not start clover-magic-cmd:": "Não foi possível iniciar o clover-magic-cmd:",
+    "of": "de",
+    "used": "usados",
+    "Version": "Versão",
+    "Kernel": "Kernel",
+    "Init": "Init",
+    "Memory": "Memória",
+    "Disk": "Disco",
+    "Hostname": "Nome do computador",
+    "Copy info": "Copiar informações",
+}
+
+CAT_DESC_PT = {
+    "home": "Ações recomendadas e ferramentas rápidas",
+    "hardware": "Drivers, firmware, kernels, memória e dispositivos",
+    "software": "Escritório, jogos, desenvolvimento, design e codecs",
+    "appearance": "Temas Raspberry, Clover e Pop (claro e escuro)",
+    "system": "Atualizações, boot, conserto, limpeza e backups",
+    "network": "Wi-Fi, Bluetooth, impressoras e Flatpak",
+    "settings": "Configure tudo: tela, som, teclado, usuários, idioma e mais",
+    "tools": "Diagnóstico, serviços, init, recuperação, ajuda e instalador",
+}
+
+UI_PT.update({
+    "Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init": "Buscar ações... (Ctrl+F)  ex.: kernel, impressora, tema, init",
+    "Not installed": "Não instalado",
+    "Installed": "Instalado",
+    "Partly installed": "Parcialmente instalado",
+    "The exact command is shown below. When you run it, a terminal opens with sudo and the result is written to /var/log/clover/central-clover.log.": "O comando exato aparece abaixo. Ao executar, um terminal abre com sudo e o resultado vai para /var/log/clover/central-clover.log.",
+    "This tool opens in its own window.": "Esta ferramenta abre na própria janela.",
+    "Copied!": "Copiado!",
+    "_Cancel": "_Cancelar",
+    "_Copy command": "_Copiar comando",
+    "_Run in terminal": "_Executar no terminal",
+    "_Open": "_Abrir",
+    "_Close": "_Fechar",
+    "Clover Control Center: {}": "Central Clover: {}",
+    "About Clover": "Sobre o Clover",
+    "About Clover Control Center": "Sobre a Central Clover",
+    "Settings opened.": "Configurações abertas.",
+    "Hello! What do you want to do?": "Olá! O que você quer fazer?",
+    "Ready. Click an action to see the exact command first.": "Pronto. Clique numa ação para ver o comando exato antes.",
+    "No action found for this search.": "Nenhuma ação encontrada nesta busca.",
+    "Search": "Buscar",
+    "No log yet. Run an action first.": "Ainda sem log. Execute uma ação primeiro.",
+    "Control Center logs": "Logs da Central Clover",
+    "show system information": "mostrar informações do sistema",
+    "show Clover Control Center log": "mostrar o log da Central Clover",
+    "GNU/Linux": "GNU/Linux",
+    "Status of {s}": "Status de {s}",
+    "Start {s}": "Iniciar {s}",
+    "Stop {s}": "Parar {s}",
+    "Restart {s}": "Reiniciar {s}",
+    "Enable {s} at boot": "Habilitar {s} no boot",
+    "Disable {s} at boot": "Desabilitar {s} no boot",
+    "boot: yes": "boot: sim",
+    "boot: no": "boot: não",
+    "Welcome to Clover {release}": "Bem-vindo ao Clover {release}",
+    "Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone.": "Sistema live: teste tudo pelo pendrive e instale no disco quando quiser. SysVinit com runit opcional, fácil para todos.",
+    "Installed and ready to use. SysVinit with optional runit, easy for everyone.": "Instalado e pronto para usar. SysVinit com runit opcional, fácil para todos.",
+    "Clover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit": "Clover GNU/Linux {release} - KDE Plasma 6 - tema GTK 3 nativo - SysVinit",
+    "Clover Store": "Clover Store (Loja)",
+    "Clover Control Center": "Central Clover",
+    "Clover Help": "Ajuda do Clover",
+    "Recovery and diagnosis": "Recuperação e diagnóstico",
+    "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.": "GParted, TestDisk, smartctl, Timeshift, memtest e diagnóstico do sistema.",
+    "Quick diagnosis": "Diagnóstico rápido",
+    "Checks the boot system (init), APT, backports, GPU, memory and services.": "Verifica o sistema de boot (init), APT, backports, GPU, memória e serviços.",
+    "Install Clover on the disk": "Instalar o Clover no disco",
+    "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.": "Abre o instalador (Calamares): escolha o disco e pronto. Funciona em BIOS e UEFI.",
+    "Mode: Live (ISO) - the installer is available.": "Modo: Live (ISO) - o instalador está disponível.",
+    "Mode: installed system - the install option is hidden.": "Modo: sistema instalado - a opção de instalar fica oculta.",
+    "Open Clover Control Center": "Abrir a Central Clover",
+    "Drivers, firmware, apps, themes (Raspberry, Clover, Pop), settings and maintenance in one place.": "Drivers, firmware, apps, temas (Raspberry, Clover, Pop), configurações e manutenção em um só lugar.",
+    "App store (KDE Discover)": "Loja de aplicativos (KDE Discover)",
+    "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.": "Instale, remova e atualize apps dos repositórios do Clover, Devuan e Debian. Apps do Flatpak aparecem quando o Flatpak está ativo.",
+    "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.": "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e recuperação.",
+    "available actions:": "ações disponíveis:",
+})
+
+CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
+
+# --- Central Clover: id -> (titulo, descricao, selo) em pt-BR ---
+ACTION_PT = {
+    "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
+    "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
+    "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, backports, GPU, memória, serviços e firmware.", "Só leitura"),
+    "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3 e português.", "Escritório"),
+    "kernel": ("Kernel atual (backports)", "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS continua no GRUB.", "Backports"),
+    "zram": ("zram (mais swap)", "Usa zram com lz4, 75% da RAM e prioridade 100 pelo serviço SysVinit do Clover. Rápido em CPUs antigas e notebooks com pouca RAM.", "Pouca RAM"),
+    "rescue": ("Ferramentas de recuperação", "Abre o clover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.", "Resgate"),
+    "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA dos backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Backports"),
+    "graphics": ("Pilha gráfica (Mesa / Vulkan)", "Mesa, drivers Vulkan, aceleração de vídeo VA-API e ferramentas Mesa para GPUs Intel, AMD e NVIDIA.", "Gráficos"),
+    "firmware": ("Firmware extra", "Wi-Fi, vídeo e Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek, atheros, mediatek e Broadcom (MacBooks).", "Hardware"),
+    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms (wl, via dkms), com firmware-b43-installer como alternativa.", "Hardware"),
+    "lts": ("Kernel LTS (base 6.12)", "Mantém o kernel LTS do arquivo base Excalibur. Escolha-o no GRUB quando precisar.", "LTS"),
+    "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
+    "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
+    "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
+    "store": ("Loja de aplicativos (Discover)", "Abre o KDE Discover: buscar, instalar, remover e atualizar programas dos repositórios do Clover, Devuan e Debian (APT). Apps do Flatpak também aparecem quando o Flatpak está ativo.", "Loja"),
+    "loja-catalogo": ("Atualizar catálogo da Loja", "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.", "Loja"),
+    "servicos-brasil": ("Serviços do Brasil (app)", "Abre o app Serviços do Brasil: atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.", "Brasil"),
+    "brasil": ("Kit Brasil (clover-brasil)", "Kit do dia a dia no Brasil: português (pt-BR) para Firefox e LibreOffice, corretor, trabalho (clover-trabalho) e contas/documentos (clover-financas).", "Brasil"),
+    "trabalho": ("Trabalho (clover-trabalho)", "LibreOffice em português do Brasil (Writer, Calc, Impress, Draw, ajuda) e fontes compatíveis com Word (Carlito, Caladea, Liberation) para documentos, notas e orçamentos.", "Brasil"),
+    "financas": ("Contas e documentos (clover-financas)", "HomeBank para contas e orçamento do mês, KeePassXC para senhas dos bancos, PDF Arranger/qpdf para boletos, OCR em português (OCRmyPDF) e Simple Scan.", "Brasil"),
+    "cidadao": ("Cidadania (clover-cidadao)", "Serviços do Brasil, Chromium para sites do governo e dos bancos, Java para o IRPF, PDF Arranger e corretor ortográfico em português.", "Brasil"),
+    "apps-extras": ("OnlyOffice e Zoom (Flatpak)", "Apps que o Debian não traz: ONLYOFFICE Desktop Editors (arquivos Word, Excel e PowerPoint) e reuniões Zoom, do Flathub, mais o backend Flatpak do Discover.", "Flatpak"),
+    "codecs": ("Codecs de multimídia", "Vídeo, áudio e streaming: ffmpeg, VLC e plugins do GStreamer (bad/ugly/libav/alsa).", "Multimídia"),
+    "jogos": ("Steam e Lutris (Flatpak)", "Instala Flatpak/Flathub, o backend Flatpak do Discover e o KCM do Flatpak, mais os apps Steam e Lutris. Use com o clover-gaming para melhor desempenho.", "Jogos"),
+    "extras": ("Clover Extras (clover-extras)", "Metapacote para o que fica fora da ISO padrão (~1 GB): LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e ferramentas de desenvolvimento.", "Metapacote"),
+    "gaming": ("Kit de jogos (clover-gaming)", "GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e vm.max_map_count alto para Steam/Proton/Lutris.", "Jogos"),
+    "dev": ("Desenvolvimento (clover-devel)", "Compiladores (GCC, G++, Clang/LLD), make, cmake, ninja, pkg-config, gdb, Rust (rustc e cargo), Python 3 com pip/venv e headers, Node.js com npm, git, jq, tree, shellcheck e vim-tiny.", "Metapacote"),
+    "design": ("Design (clover-design)", "GIMP, Inkscape, Krita, Blender, Kdenlive e OBS Studio para imagem, vetor, 3D e vídeo.", "Metapacote"),
+    "multimedia": ("Multimídia (clover-multimedia)", "VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer para tocar, editar, converter e baixar vídeo e áudio.", "Metapacote"),
+    "vscode": ("VS Code (clover-vscode)", "Adiciona o repositório assinado da Microsoft (vscode.sources + chave microsoft.gpg) e instala o Visual Studio Code como pacote code. As atualizações vêm pelo APT; sem snap.", "Editor"),
+    "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
+    "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual padrão do Clover: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
+    "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
+    "theme-clover": ("Clover Light (Breeze + GTK Clover)", "Cores claras originais do KDE Breeze, logo do Clover nos ícones Breeze (menus Iniciar) e tema GTK Clover claro.", "Claro"),
+    "theme-clover-dark": ("Clover Dark (Breeze Dark + GTK Clover)", "Cores escuras originais do KDE Breeze Dark, logo do Clover nos ícones Breeze Dark (menus Iniciar) e tema GTK Clover escuro.", "Escuro"),
+    "theme-raspberry": ("Raspberry Light (Breeze + GTK Raspberry)", "Cores claras originais do KDE Breeze com o tema GTK Raspberry (estilo Pixel) e ícones Breeze com o logo do Clover.", "Claro"),
+    "theme-raspberry-dark": ("Raspberry Dark (Breeze Dark + GTK Raspberry)", "Cores escuras originais do KDE Breeze Dark com o tema GTK Raspberry escuro (estilo Pixel) e ícones Breeze Dark com o logo do Clover.", "Escuro"),
+    "theme-pop": ("Pop Light (Breeze + GTK Pop)", "Cores claras originais do KDE Breeze com o tema GTK Pop (estilo Pop!_OS) e ícones Breeze com o logo do Clover.", "Claro"),
+    "theme-pop-dark": ("Pop Dark (Breeze Dark + GTK Pop)", "Cores escuras originais do KDE Breeze Dark com o tema GTK Pop escuro (estilo Pop!_OS) e ícones Breeze Dark com o logo do Clover.", "Escuro"),
+    "sddm-wallpaper": ("Papel de parede do Plasma no SDDM", "Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM, tema Breeze), mantendo o logo do Clover. O novo fundo aparece na próxima tela de login.", "Sincronizar"),
+    "migrar": ("Atualizar e sincronizar (sem reinstalar)", "Salva /etc, garante o repositório assinado, roda apt full-upgrade, sincroniza o papel de parede do Plasma com o SDDM, aplica tipografia e perfil do Konsole aos usuários existentes e confere a versão. Seus arquivos e programas continuam.", "Sem reinstalar"),
+    "aptfix": ("Consertar pacotes (APT/dpkg)", "dpkg --configure -a, apt -f install, autoremove e clean: conserta instalações interrompidas.", "Conserto"),
+    "repo": ("Repositório do Clover (APT assinado)", "Garante o repositório oficial do Clover (chave assinada + /etc/apt/sources.list.d/clover.list) e atualiza as listas de pacotes.", "Repositório"),
+    "clean": ("Limpar caches e órfãos", "Remove pacotes órfãos, cache do APT, listas antigas e arquivos temporários. Libera espaço com segurança.", "Limpeza"),
+    "grub": ("Regenerar o GRUB", "Roda update-grub para atualizar o menu de boot (kernels, memtest86+, nome Clover, outros sistemas).", "Boot"),
+    "timeshift": ("Backups com Timeshift", "Instala o Timeshift se precisar e o abre para criar ou restaurar snapshots do sistema.", "Backup"),
+    "backup": ("Backup da pasta pessoal (tar.gz)", "Cria um backup simples da sua pasta pessoal em ~/Clover-Backups, sem caches nem lixeira, e mostra como restaurar.", "Backup"),
+    "seguranca": ("Kit de segurança e backup", "Instala e ativa o firewall UFW (nega entrada, permite saída), instala o Timeshift e o rsync para backups e mostra o estado do firewall.", "Segurança"),
+    "language": ("Idioma e região", "Abre as configurações de Idioma e Região para mudar idioma, formatos, fuso horário e teclado.", "Configurações"),
+    "keyboard": ("Teclado", "Abre as configurações de Teclado: layouts, repetição e atalhos.", "Configurações"),
+    "mouse": ("Mouse e touchpad", "Abre as configurações de Mouse e Touchpad: velocidade, rolagem, toque para clicar e gestos.", "Configurações"),
+    "display": ("Tela e monitores", "Abre as configurações de Tela: resolução, escala, rotação, taxa de atualização e vários monitores.", "Configurações"),
+    "sound": ("Som e microfone", "Abre as configurações de Som: dispositivos, volume, balanço e saída padrão.", "Configurações"),
+    "network-settings": ("Configurações de rede", "Abre as configurações de Rede: Wi-Fi, cabo, VPN e proxy.", "Configurações"),
+    "bluetooth": ("Bluetooth", "Instala BlueZ e Blueman, inicia o serviço Bluetooth (compatível com SysVinit) e habilita Configurações do Sistema > Bluetooth (bluedevil).", "Sem fio"),
+    "printers": ("Impressoras e scanners", "Instala CUPS, drivers de impressora, scanners SANE e o app de Impressoras, e habilita o CUPS.", "Impressoras"),
+    "firewall": ("Firewall simples (UFW)", "Instala o UFW com padrão seguro (nega entrada, permite saída), adiciona o KCM de Firewall e mostra o status.", "Segurança"),
+    "firewall-status": ("Ver o firewall (UFW)", "Mostra o estado do firewall UFW, sem alterar regras.", "Status"),
+    "flatpak": ("Flatpak + Flathub", "Instala o Flatpak, habilita o repositório Flathub, adiciona o backend Flatpak do Discover e o KCM de permissões do Flatpak (Configurações do Sistema > Flatpak). O Clover não inclui Flatpak por padrão.", "Opcional"),
+    "flatpak-update": ("Atualizar Flatpaks", "Roda flatpak update -y para atualizar todos os apps Flatpak instalados.", "Opcional"),
+    "users": ("Usuários e contas", "Abre as configurações de Usuários para adicionar contas, trocar senhas e imagens.", "Configurações"),
+    "clock": ("Data e hora", "Abre as configurações de Data e Hora: relógio, fuso horário e hora automática.", "Configurações"),
+    "power": ("Energia e bateria", "Abre as configurações de Energia (powerdevil): suspensão, brilho da tela, comportamento da bateria e perfis de energia.", "Configurações"),
+    "update-settings": ("Configurações de atualização", "Abre as configurações de Atualização de Software (kde-config-updates): baixar e instalar atualizações automaticamente ou perguntar antes.", "Configurações"),
+    "gamma": ("Cor do monitor (gamma)", "Abre as configurações de Cor do Monitor (kgamma): ajusta gamma e brilho de cada monitor.", "Configurações"),
+    "accessibility": ("Acessibilidade", "Abre as configurações de Acessibilidade: zoom, leitor de tela, teclas de aderência e alto contraste.", "Configurações"),
+    "default-apps": ("Aplicativos padrão", "Abre as configurações de Aplicativos Padrão: navegador, e-mail, gerenciador de arquivos e mais.", "Configurações"),
+    "look": ("Estilo do desktop (fontes, ícones, cursores, efeitos)", "Abre as configurações de Estilo do Plasma para ícones, cursores, fontes, decoração de janelas e efeitos. Use Aparência aqui para temas em um clique.", "Configurações"),
+    "fonts": ("Fontes", "Abre as configurações de Fontes (kcm_fonts): muda fontes geral, largura fixa, pequena, barra de ferramentas e menu. O padrão do Clover é Noto Sans 10 e DejaVu Sans Mono 10 em 96 DPI.", "Configurações"),
+    "tipografia": ("Aplicar tipografia aos perfis", "Aplica Noto Sans 10, 96 DPI, hinting leve e RGB subpixel no seu perfil do KDE e do GTK, sem sobrescrever preferências que você já definiu. Use depois de atualizar o sistema ou ao abrir um perfil antigo.", "Sincronizar"),
+    "hardwareinfo": ("Informações de hardware", "Abre o KInfoCenter: CPU, memória, discos, GPU, rede e dispositivos.", "Info"),
+    "services": ("Serviços (init)", "Gerenciador gráfico de serviços: status, iniciar, parar, reiniciar, habilitar ou desabilitar no boot.", "Serviços"),
+    "help": ("Ajuda do Clover", "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e instalação.", "Ajuda"),
+    "install": ("Instalar o Clover no disco", "Abre o instalador Calamares (ou o instalador simples) para copiar o sistema live para o disco.", "Instalador"),
+    "logs": ("Logs da Central Clover", "Mostra as últimas linhas de /var/log/clover/central-clover.log, o histórico de comandos executados.", "Histórico"),
+    "about": ("Sobre o Clover", "Informações do sistema (versão, kernel, init, memória, disco e nome do computador), com opção de copiar.", "Sistema"),
+}
+
+# --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
+HELP_PT = {
+    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 27 (Alfa)
+
+O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
+Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
+permite escolher o runit como alternativa no boot.
+
+Onde clicar:
+  - Central Clover (ícone na área de trabalho): drivers, firmware, apps,
+    temas, configurações do desktop, atualizações, conserto, backup e
+    ferramentas.
+  - Instalar o Clover (só na ISO live): instala no disco com GRUB BIOS/UEFI.
+  - Ajuda do Clover: este guia, sempre disponível offline.
+  - Recuperação do Clover: GParted, TestDisk, smartctl, Timeshift e
+    diagnóstico.
+
+Tudo pode ser repetido com segurança e a Central sempre mostra o comando
+exato antes de rodar. Você pode fechar qualquer janela e continuar.
+"""),
+    "themes": ("Temas: Raspberry, Clover e Pop", """KDE Breeze original + temas GTK (claro e escuro)
+
+O KDE mantém o Breeze original. A única mudança do Clover no KDE é o logo
+do Clover nos ícones Breeze. Para as outras opções do KDE (cores, ícones,
+efeitos, atalhos), use as Configurações do Sistema.
+
+Os apps GTK 3 seguem o visual Breeze do KDE: o tema GTK padrão é o Breeze
+(pacote breeze-gtk-theme), com ícones Breeze e Noto Sans. Trocar o esquema
+de cores com o clover-look também muda o GTK para Breeze ou Breeze Dark.
+
+A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
+Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI
+em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
+/etc/gtk-4.0/settings.ini e kdeglobals.
+O clover-typography-sync adiciona só as chaves que faltam no perfil.
+
+Temas GTK 3 para apps GTK e ferramentas do Clover:
+  Breeze / Breeze Dark        tema GTK Breeze do KDE (padrão)
+  Clover / Clover Dark        base Mint-Y (destaque verde)
+  Raspberry / Raspberry Dark  base Pixel do Raspberry Pi OS (destaque vermelho)
+  Pop / Pop Dark              inspirado no Pop!_OS (destaque laranja)
+
+Abra Central Clover > Aparência e clique num tema, ou rode:
+  clover-look breeze
+  clover-look breeze-dark
+  clover-look clover
+  clover-look clover-dark
+  clover-look raspberry
+  clover-look raspberry-dark
+  clover-look pop
+  clover-look pop-dark
+  clover-look light     (igual a clover)
+  clover-look dark      (igual a clover-dark)
+
+O tema usa o esquema de cores Breeze (claro) ou Breeze Dark original e muda
+o tema GTK 3 e os ícones Breeze/Breeze Dark (com o logo do Clover nos menus
+Iniciar). A mudança é na hora: sem logout e sem reiniciar.
+
+Papéis de parede: o padrão é uma foto da comunidade Clover (Eduardo
+Bresciani), no desktop do Plasma e na tela de login do SDDM (tema Breeze).
+Mais papéis de parede da comunidade são um pacote extra:
+  sudo apt install clover-wallpapers
+Depois clique com o botão direito no desktop > Configurar Desktop > Papel de
+parede e escolha as imagens do Clover.
+
+Usar o papel de parede atual do Plasma na tela de login:
+  clover-wallpaper-sync
+Ele copia o papel de parede para o tema Breeze do SDDM e mantém o logo do
+Clover (o novo fundo aparece na próxima tela de login).
+"""),
+    "settings": ("Configurar tudo", """Um lugar para cada configuração
+
+Abra Central Clover > Configurações. Cada item abre a página certa:
+  - Idioma e região
+  - Teclado
+  - Mouse e touchpad
+  - Tela e monitores (kscreen)
+  - Cor do monitor e gamma (kgamma)
+  - Energia e bateria (powerdevil)
+  - Configurações de atualização (kde-config-updates)
+  - Bluetooth (bluedevil; ative o Bluetooth antes na Central)
+  - Permissões do Flatpak e Firewall (depois de ativar Flatpak/UFW)
+  - Som e microfone
+  - Configurações de rede (Wi-Fi, cabo, VPN)
+  - Usuários e contas
+  - Data e hora
+  - Acessibilidade (zoom, leitor de tela, teclas de aderência)
+  - Aplicativos padrão
+  - Estilo do desktop (ícones, cursores, fontes, efeitos)
+  - Informações de hardware (KInfoCenter)
+
+Ações de hardware e rede:
+  - Impressoras e scanners (CUPS, SANE)
+  - Bluetooth (BlueZ + Blueman)
+  - Bateria do notebook (TLP)
+  - Teste de webcam (Cheese)
+  - Firewall simples (UFW)
+"""),
+    "init": ("Init: SysVinit (runit opcional)", """O Clover usa SysVinit por padrão
+
+Padrão: SysVinit (PID 1 = /sbin/init). Você pode escolher o runit para o
+próximo boot, ou voltar ao SysVinit a qualquer momento:
+
+  clover-init status
+  clover-init list
+  clover-init set sysvinit
+  clover-init set runit
+
+O clover-init instala o pacote, grava /etc/clover-init.conf e adiciona o
+parâmetro de kernel init=/sbin/runit-init ao GRUB por meio de
+/etc/default/grub.d/99-clover-init.cfg.
+
+Se o runit não iniciar, escolha a entrada do GRUB sem esse parâmetro: ela
+sempre inicia o SysVinit. O systemd nunca é instalado nem exigido.
+
+Serviços sem systemd:
+  /etc/init.d/SERVICO status
+  sudo /etc/init.d/SERVICO start|stop|restart
+  sudo update-rc.d SERVICO defaults     (habilitar no boot)
+  sudo update-rc.d SERVICO remove       (desabilitar no boot)
+Ou use Central Clover > Ferramentas > Serviços.
+"""),
+    "internet": ("Internet e Wi-Fi", """Internet e Wi-Fi
+
+1. Clique no ícone de rede na bandeja do sistema (canto inferior direito).
+2. Escolha uma rede Wi-Fi e digite a senha.
+3. Rede com cabo: conecte o cabo; o NetworkManager pega um endereço sozinho.
+
+No terminal:
+  nmcli device wifi list
+  nmcli device wifi connect "NOME" password "SENHA"
+  nmcli connection show
+  ip a
+
+Wi-Fi Broadcom: Central Clover > Hardware > Wi-Fi Broadcom. Instala
+firmware-brcm80211 e broadcom-sta-dkms (wl), com firmware-b43-installer como
+alternativa para placas antigas.
+
+Serviço de rede: /etc/init.d/network-manager (SysVinit).
+"""),
+    "apps": ("Programas e repositórios", """Instalar programas
+
+Loja de aplicativos: o KDE Discover já vem instalado. Abra o menu de
+aplicativos > Discover, o ícone Clover Store na área de trabalho ou Central
+Clover > Software > Loja de aplicativos (Discover). Busque, instale, remova
+e atualize programas. O Discover usa o APT (repositórios do Clover, Devuan e
+Debian) e pede a senha de administrador quando precisa. Apps do Flatpak
+também aparecem depois de ativar Flatpak + Flathub (Central Clover > Rede >
+Flatpak + Flathub).
+
+Mais fácil para drivers, firmware e conjuntos de apps: a Central Clover.
+No terminal (repositórios do sistema):
+  sudo apt update
+  sudo apt install NOME_DO_PACOTE
+  apt search palavra
+
+Metapacotes do Clover:
+  clover-extras   LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender,
+                  Kdenlive, OBS Studio e ferramentas de desenvolvimento
+  clover-gaming   GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine
+  clover-devel    GCC/G++ e Clang/LLD, make, cmake, ninja, gdb, Rust
+                  (rustc e cargo), Python 3, Node.js/npm, git, jq, shellcheck
+  clover-design   GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
+  clover-multimedia  VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e
+                  plugins do GStreamer
+  clover-rescue   ferramentas de recuperação
+
+Editores para programar (repositório do Clover + repositórios oficiais):
+  sudo apt install clover-vscode && sudo apt install code     # VS Code
+  sudo apt install clover-vscodium && sudo apt install codium  # VSCodium
+Os pacotes clover-vscode e clover-vscodium adicionam as fontes APT assinadas
+e as chaves (sem snap e sem scripts de instalação da internet). As
+atualizações chegam com apt update && apt upgrade.
+Na Central Clover > Software use VS Code (clover-vscode) ou VSCodium
+(clover-vscodium).
+
+Flatpak (apps universais):
+  sudo apt install flatpak
+  flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+  flatpak install flathub NOME_DO_APP
+
+Kits Brasil (repositório do Clover):
+  clover-brasil     app Serviços do Brasil + trabalho + contas + português
+  clover-trabalho   LibreOffice em português + fontes compatíveis com Word
+  clover-financas   HomeBank, KeePassXC, PDFs, OCR em português, scanner
+  clover-cidadao    Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger
+Apps fora do Debian (OnlyOffice e Zoom, do Flathub):
+  Central Clover > Software > OnlyOffice e Zoom (Flatpak)
+
+Incluídos: Firefox, Dolphin (arquivos), Konsole (terminal), Kate (texto),
+Okular (PDF), Ark (zip), calculadora, visualizador de imagens e utilitários
+do KDE.
+"""),
+    "brasil": ("Brasil: contas, trabalho e documentos", """Dia a dia no Brasil
+
+Tudo funciona offline, sem nuvem e com os arquivos no seu computador.
+
+Kit completo (repositório do Clover):
+  sudo apt install clover-brasil
+  ou pela Central Clover > Software > Kit Brasil (clover-brasil).
+
+Aplicativo Serviços do Brasil (já incluído no clover-brasil):
+  clover-brasil
+Atalho único para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família,
+Gov.br, Receita Federal (IRPF), Carteira de Trabalho Digital, CNH, TSE,
+Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br, WhatsApp Web,
+e-mail e reuniões. Tudo abre no navegador padrão, com busca, sem guardar
+dados e sem nuvem. Atalho na Área de Trabalho e no menu de aplicativos.
+
+Pagar contas e cuidar de documentos (clover-financas):
+  - HomeBank: contas pessoais, boletos e orçamento do mês.
+  - KeePassXC: cofre de senhas e chaves dos bancos (uma senha forte só).
+  - PDF Arranger e qpdf: juntar, dividir ou girar boletos e PDFs.
+  - OCRmyPDF com Tesseract em português: deixar PDFs digitalizados
+    pesquisáveis.
+  - Simple Scan: digitalizar documentos pelo scanner ou pela câmera.
+
+Trabalhar e estudar (clover-trabalho):
+  - LibreOffice em português do Brasil (Writer, Calc, Impress, Draw).
+  - Fontes compatíveis com Word (Carlito, Caladea, Liberation).
+  - ONLYOFFICE Desktop Editors (via Flatpak) para arquivos novos do Office.
+
+Internet segura para bancos e gov.br:
+  - Use sempre o site oficial digitado por você ou os favoritos "Brasil"
+    do Firefox: gov.br, Meu INSS, Receita Federal, Carteira de Trabalho
+    Digital, Correios e os principais bancos.
+  - Nunca instale extensões ou programas pedidos por ligação, SMS ou
+    mensagem de WhatsApp. Banco não pede senha por telefone.
+  - O cadeado na barra do Firefox mostra que o site é seguro.
+  - Confira o comprovante e guarde o PDF do boleto ou da transferência.
+
+Reuniões e trabalho remoto:
+  - Zoom e ONLYOFFICE: Central Clover > Software > OnlyOffice e Zoom
+    (Flatpak).
+  - Imprimir e digitalizar: Central Clover > Rede > Impressoras.
+
+Atualizações: mantenha o sistema em dia em Central Clover > Sistema >
+Atualizar o sistema ou no KDE Discover (Atualizações).
+"""),
+    "update": ("Atualizar o sistema e o kernel", """Atualizar o sistema e o kernel
+
+Segurança e correções:
+  sudo apt update
+  sudo apt upgrade
+  sudo apt autoremove --purge
+
+Ou Central Clover > Sistema > Atualizar o sistema, ou KDE Discover
+(Atualizações), ou:
+  clover-update
+
+O repositório assinado do Clover já vem configurado:
+  /etc/apt/sources.list.d/clover.list
+  /usr/share/keyrings/clover-archive-keyring.gpg
+
+Kernel mais novo (backports do Excalibur, opcional):
+  sudo apt update
+  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
+  sudo update-grub
+
+Os backports têm prioridade 100: nada dos backports instala sem você pedir.
+O kernel LTS 6.12 continua no GRUB. Reinicie depois de atualizar o kernel.
+"""),
+    "migrar": ("Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
+
+Para levar uma instalação existente à versão atual sem apagar arquivos nem
+reinstalar o sistema:
+  sudo clover-migrate            atualiza e sincroniza
+  clover-migrate --check         versão atual e estado do repositório
+  clover-migrate --dry-run       mostra os comandos, sem executar
+  sudo clover-migrate --rollback restaura /etc do último backup
+
+O que o clover-migrate faz:
+  1. Salva /etc em /var/backups/clover (últimos 3 backups).
+  2. Garante o repositório assinado (clover-archive-keyring e clover-repo).
+  3. Roda apt-get update e apt-get full-upgrade.
+  4. Reativa elogind e dbus no boot, se existirem.
+  5. Aplica as versões novas dos arquivos de identidade (*.dpkg-dist).
+  6. Sincroniza o papel de parede do Plasma com a tela de login (SDDM).
+  7. Aplica tipografia, perfil do Konsole, pastas XDG e ícones aos usuários
+     existentes, sem sobrescrever preferências.
+  8. Confere a versão e avisa se houver um kernel novo esperando reinício.
+
+Ele também aparece em Central Clover > Sistema > Atualizar e sincronizar
+(sem reinstalar) e no menu Iniciar.
+
+Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
+  clover-wallpaper-sync
+"""),
+    "hardware": ("Drivers, firmware, jogos e zram", """Drivers, firmware, jogos e zram
+
+  - NVIDIA: Central Clover > Hardware > Drivers NVIDIA (nvidia-driver,
+    nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
+  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms.
+  - Firmware extra: Central Clover > Hardware > Firmware extra.
+  - Pilha gráfica: Mesa e drivers Vulkan para Intel, AMD e NVIDIA.
+  - Impressoras, Bluetooth, scanner, webcam, bateria: Hardware/Rede.
+  - Jogos: Central Clover > Software > Kit de jogos (clover-gaming) e
+    Steam/Lutris (Flatpak). Use: gamemoderun %command% e MANGOHUD=1.
+  - Pouca RAM: o zram já vem pronto (75% da RAM, lz4 com fallback zstd).
+
+No terminal:
+  /etc/init.d/zramswap status
+  free -h
+  lspci -k
+  lsusb
+"""),
+    "install": ("Instalar no disco e criar o pendrive", """Instalar o Clover no disco
+
+1. Clique em Instalar o Clover na área de trabalho (abre o Calamares).
+2. Escolha o disco (AVISO: o disco inteiro é apagado).
+3. O instalador cria uma partição EFI (512 MB, FAT32) e uma partição raiz
+   (ext4), copia o sistema, grava o fstab, instala o GRUB para UEFI e/ou
+   BIOS, remove sobras do modo live e pede usuário e senha.
+4. Digite a senha que quiser: sem tamanho mínimo, sem tamanho máximo e sem
+   teste de dicionário ou força.
+
+Gravar a ISO num pendrive:
+  lsblk                      # confira o nome do pendrive (ex.: sdb)
+  sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+
+A ISO inicia em BIOS e em UEFI.
+"""),
+    "shortcuts": ("Atalhos e dicas do dia a dia", """Atalhos e dicas do dia a dia
+
+  - Meta (tecla Windows) abre o menu de aplicativos.
+  - Painel inferior: menu à esquerda, apps fixados, gerenciador de tarefas,
+    bandeja do sistema (rede, som, notificações, área de transferência,
+    dispositivos) e relógio.
+  - Botão direito no desktop > Configurar Desktop: trocar o papel de parede.
+  - Na Central, abra uma ação para ver o comando exato antes de rodar.
+    "Copiar comando" copia para você.
+  - Ajuda com um comando:
+      man COMANDO       ou       COMANDO --help
+      df -h                      # espaço livre em disco
+      free -h                    # memória e swap
+      clover-doctor --text       # diagnóstico do sistema
+      clover-init status         # sistema de boot
+"""),
+}

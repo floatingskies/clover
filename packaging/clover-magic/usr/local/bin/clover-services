@@ -20,6 +20,9 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clover_i18n import tr
 
 APP_NAME = "Clover Services"
 APP_VERSION = "27.0.0"
@@ -57,11 +60,15 @@ ACTIONS = {
 }
 
 
+ACTIONS = {k: (tr(v[0]), v[1]) for k, v in ACTIONS.items()}
+
+
 def print_text():
     print(f"{APP_NAME} {APP_VERSION} - /etc/init.d services")
-    print("SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan).")
+    print(tr("SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan)."))
     for name, enabled in list_services():
-        print(f"  {name:<28} boot: {'yes' if enabled else 'no'}")
+        state = tr("boot: yes") if enabled else tr("boot: no")
+        print(f"  {name:<28} {state}")
     return 0
 
 
@@ -121,7 +128,7 @@ def run_gui():
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)
-    header.set_subtitle("Start, stop and enable services - works with SysVinit (runit optional)")
+    header.set_subtitle(tr("Start, stop and enable services - works with SysVinit (runit optional)"))
     win.set_titlebar(header)
 
     root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -144,12 +151,12 @@ def run_gui():
 
     buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
     buttons.set_border_width(10)
-    btn_status = Gtk.Button(label="Status")
-    btn_start = Gtk.Button(label="Start")
-    btn_stop = Gtk.Button(label="Stop")
-    btn_restart = Gtk.Button(label="Restart")
-    btn_enable = Gtk.Button(label="Enable at boot")
-    btn_disable = Gtk.Button(label="Disable at boot")
+    btn_status = Gtk.Button(label=tr("Status"))
+    btn_start = Gtk.Button(label=tr("Start"))
+    btn_stop = Gtk.Button(label=tr("Stop"))
+    btn_restart = Gtk.Button(label=tr("Restart"))
+    btn_enable = Gtk.Button(label=tr("Enable at boot"))
+    btn_disable = Gtk.Button(label=tr("Disable at boot"))
     for b in (btn_status, btn_start, btn_stop, btn_restart, btn_enable, btn_disable):
         buttons.pack_start(b, False, False, 0)
     root.pack_start(buttons, False, False, 0)
@@ -171,7 +178,7 @@ def run_gui():
             box.set_border_width(8)
             lbl = Gtk.Label(label=name)
             lbl.set_xalign(0)
-            state = Gtk.Label(label="enabled at boot" if enabled else "disabled at boot")
+            state = Gtk.Label(label=tr("enabled at boot") if enabled else tr("disabled at boot"))
             state.get_style_context().add_class("dim-label")
             box.pack_start(lbl, True, True, 0)
             box.pack_end(state, False, False, 0)
@@ -216,7 +223,7 @@ def run_gui():
     btn_restart.connect("clicked", lambda *_: do_action("restart"))
     btn_enable.connect("clicked", lambda *_: do_action("enable"))
     btn_disable.connect("clicked", lambda *_: do_action("disable"))
-    select_all = Gtk.Button(label="Select all")
+    select_all = Gtk.Button(label=tr("Select all"))
     buttons.pack_end(select_all, False, False, 0)
     select_all.hide()
 

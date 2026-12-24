@@ -20,6 +20,9 @@ import signal
 import subprocess
 import sys
 from pathlib import Path
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clover_i18n import has_language_choice, set_language, tr
 
 APP_NAME = "Welcome to Clover GNU/Linux"
 APP_VERSION = "27.0.0"
@@ -109,10 +112,10 @@ def base_actions():
 
 def spawn(args):
     if not args:
-        return False, "No program given."
+        return False, tr("No program given.")
     exe = args[0]
     if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
-        return False, f"Program not found: {exe}"
+        return False, f"{tr('Tool not found:')} {exe}"
     try:
         subprocess.Popen(
             args,
@@ -132,19 +135,19 @@ def spawn(args):
 def text_mode():
     print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
     if is_live():
-        print("Mode: Live (ISO) - the installer is available.")
+        print(tr("Mode: Live (ISO) - the installer is available."))
     else:
-        print("Mode: installed system - the install option is hidden.")
+        print(tr("Mode: installed system - the install option is hidden."))
     print()
     for a in base_actions():
-        print(f"  {a['id']:<8} {a['title']}: {a['desc']}")
+        print(f"  {a['id']:<8} {tr(a['title'])}: {tr(a['desc'])}")
     return 0
 
 
 def dry_run():
     print(f"release={RELEASE} mode={'live' if is_live() else 'installed'}")
     for a in base_actions():
-        print(f"{a['id']} | {a['title']} | {' '.join(a['exec'])}")
+        print(f"{a['id']} | {tr(a['title'])} | {' '.join(a['exec'])}")
     return 0
 
 
@@ -156,8 +159,39 @@ def run_gui():
     except Exception:
         return None
 
+    # Primeira execucao: escolha de idioma das ferramentas (padrao neutro).
+    if not has_language_choice():
+        try:
+            chooser = Gtk.Dialog(title="Clover - Language / Idioma", modal=True)
+            cbox = chooser.get_content_area()
+            cbox.set_border_width(18)
+            cbox.set_spacing(10)
+            q = Gtk.Label()
+            q.set_markup("<b>Choose the language of the Clover tools / Escolha o idioma das ferramentas do Clover</b>")
+            q.set_line_wrap(True)
+            cbox.pack_start(q, False, False, 0)
+            rb_en = Gtk.RadioButton.new_with_label_from_widget(None, "English (neutral) / Inglês (neutro)")
+            rb_pt = Gtk.RadioButton.new_with_label_from_widget(rb_en, "Português (Brasil)")
+            rb_en.set_active(True)
+            cbox.pack_start(rb_en, False, False, 0)
+            cbox.pack_start(rb_pt, False, False, 0)
+            note = Gtk.Label(label="You can change it later with: clover-language en|pt-BR / Você pode mudar depois com: clover-language en|pt-BR")
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            cbox.pack_start(note, False, False, 0)
+            chooser.add_button("Save / Salvar", Gtk.ResponseType.OK)
+            chooser.show_all()
+            resp = chooser.run()
+            if resp == Gtk.ResponseType.OK and rb_pt.get_active():
+                set_language("pt-BR")
+            else:
+                set_language("en")
+            chooser.destroy()
+        except Exception:
+            pass
+
     image_icon = "clover-tux"
-    win = Gtk.Window(title=APP_NAME)
+    win = Gtk.Window(title=tr(APP_NAME))
     win.set_default_size(760, 520)
     win.set_border_width(18)
     for p in ("/usr/share/pixmaps/clover-logo.png",
@@ -187,13 +221,12 @@ def run_gui():
     kicker.set_xalign(0)
     kicker.get_style_context().add_class("dim-label")
     title = Gtk.Label()
-    title.set_markup(f"<big><b>Welcome to Clover {RELEASE}</b></big>")
+    title.set_markup(f"<big><b>{tr('Welcome to Clover {release}').format(release=RELEASE)}</b></big>")
     title.set_xalign(0)
     if is_live():
-        sub_txt = ("Live system: test everything from the USB stick and install to the disk when you "
-                   "want. SysVinit with optional runit, easy for everyone.")
+        sub_txt = tr("Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone.")
     else:
-        sub_txt = ("Installed and ready to use. SysVinit with optional runit, easy for everyone.")
+        sub_txt = tr("Installed and ready to use. SysVinit with optional runit, easy for everyone.")
     sub = Gtk.Label(label=sub_txt)
     sub.set_xalign(0)
     sub.set_line_wrap(True)
@@ -211,7 +244,7 @@ def run_gui():
         box = Gtk.MessageDialog(transient_for=win, modal=True,
                                 message_type=Gtk.MessageType.WARNING,
                                 buttons=Gtk.ButtonsType.CLOSE,
-                                text="Welcome to Clover")
+                                text=tr("Welcome to Clover"))
         box.format_secondary_text(msg)
         box.run()
         box.destroy()
@@ -219,7 +252,7 @@ def run_gui():
     def on_click(action):
         ok, err = spawn(action["exec"])
         if not ok:
-            show_error(f"Could not open {action['title']}: {err}")
+            show_error(f"{tr('Could not open')} {tr(action['title'])}: {err}")
             return
         win.close()
 
@@ -233,9 +266,9 @@ def run_gui():
         box.pack_start(ic, False, False, 0)
         c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         t = Gtk.Label()
-        t.set_markup(f"<b>{a['title']}</b>")
+        t.set_markup(f"<b>{tr(a['title'])}</b>")
         t.set_xalign(0)
-        d = Gtk.Label(label=a["desc"])
+        d = Gtk.Label(label=tr(a["desc"]))
         d.set_xalign(0)
         d.set_line_wrap(True)
         d.set_max_width_chars(64)
@@ -259,12 +292,12 @@ def run_gui():
     root.pack_start(sc, True, True, 0)
 
     foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-    f = Gtk.Label(label=f"Clover GNU/Linux {RELEASE} - KDE Plasma 6 - native GTK 3 theme - SysVinit")
+    f = Gtk.Label(label=tr("Clover GNU/Linux {release} - KDE Plasma 6 - native GTK 3 theme - SysVinit").format(release=RELEASE))
     f.set_xalign(0)
     f.set_line_wrap(True)
     f.get_style_context().add_class("dim-label")
     foot.pack_start(f, True, True, 0)
-    close_btn = Gtk.Button(label="Close")
+    close_btn = Gtk.Button(label=tr("Close"))
     close_btn.connect("clicked", lambda *_: win.close())
     foot.pack_end(close_btn, False, False, 0)
     root.pack_start(foot, False, False, 0)

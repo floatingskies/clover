@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Clover (clover) - clover-language
+# ---------------------------------------------------------------------------
+# Escolhe o idioma das ferramentas do Clover (Central, Ajuda, Servicos, etc.).
+# Padrao neutro: en (ingles). Opcao: pt-BR.
+# Uso:
+#   clover-language                 mostra o idioma atual
+#   clover-language en|pt-BR        grava a escolha em ~/.config/clover/language
+#   clover-language --text          idem (sem perguntas)
+# ---------------------------------------------------------------------------
+set -u
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/clover/language"
+case "${1:-}" in
+    "") cat "$CFG" 2>/dev/null || echo "en" ;;
+    en|en-US|en_US|english) mkdir -p "$(dirname "$CFG")"; printf 'en\n' > "$CFG"; echo "Idioma das ferramentas: en (neutro)" ;;
+    pt|pt-BR|pt_BR|pt-br|portugues|português) mkdir -p "$(dirname "$CFG")"; printf 'pt-BR\n' > "$CFG"; echo "Idioma das ferramentas: pt-BR" ;;
+    --text) cat "$CFG" 2>/dev/null || echo "en" ;;
+    -h|--help) sed -n '2,10p' "$0" ;;
+    *) echo "Uso: clover-language [en|pt-BR|--text]" >&2; exit 2 ;;
+esac
