@@ -456,25 +456,44 @@ ITD="packaging/clover-base-config/usr/share/icons/breeze-dark"
 BREEZE_OK=1
 for t in "$IT" "$ITD"; do
     for s in 16 22 24 32 64 96; do
-        [ "$(readlink "$t/places/$s/start-here-kde.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo.svg" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde.svg wrong or missing ($t places/$s)"; }
-    done
-    for s in 16 22 24 64 96; do
-        [ "$(readlink "$t/places/$s/start-here-kde-plasma.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo.svg" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde-plasma.svg wrong or missing ($t places/$s)"; }
+        [ "$(readlink "$t/places/$s/start-here-kde.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde.png wrong or missing ($t places/$s)"; }
+        [ "$(readlink "$t/places/$s/start-here-kde-plasma.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde-plasma.png wrong or missing ($t places/$s)"; }
     done
     for s in 16 22 24; do
-        [ "$(readlink "$t/places/$s/start-here-kde-symbolic.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde-symbolic.svg wrong or missing ($t places/$s)"; }
+        [ "$(readlink "$t/places/$s/start-here-kde-symbolic.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde-symbolic.png wrong or missing ($t places/$s)"; }
+        [ "$(readlink "$t/places/$s/start-here-kde-plasma-symbolic.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-kde-plasma-symbolic.png wrong or missing ($t places/$s)"; }
     done
-    [ "$(readlink "$t/places/16/start-here-symbolic.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg" ] \
-        || { BREEZE_OK=0; fail "Breeze: start-here-symbolic.svg wrong or missing ($t places/16)"; }
+    [ "$(readlink "$t/places/16/start-here-symbolic.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+        || { BREEZE_OK=0; fail "Breeze: start-here-symbolic.png wrong or missing ($t places/16)"; }
+    for n in kickoff kicker kickofflegacy kickerdash; do
+        [ "$(readlink "$t/applets/256/org.kde.plasma.$n.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+            || { BREEZE_OK=0; fail "Breeze: org.kde.plasma.$n.png wrong or missing ($t applets/256)"; }
+    done
     for n in clover-logo clover-logo-symbolic clover-tux distributor-logo distributor-logo-symbolic; do
         [ "$(readlink "$t/apps/48/$n.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/$n.svg" ] \
             || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t apps/48)"; }
     done
 done
-[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: start-here*/start-here-kde* point to clover-logo.svg, symbolic icons to clover-logo-symbolic.svg, plus the clover icons in apps/48"
+[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: the 3 Start menus (Kickoff, Kicker, Dashboard) use clover-logo.png for start-here*/start-here-kde* (including symbolic names and applet icons); clover icons in apps/48"
+if find "$IT" "$ITD" -name 'start-here*.svg' | grep -q .; then
+    fail "Breeze still ships start-here*.svg; the Start menus must use clover-logo.png only"
+else
+    ok "Breeze Start menu icons: no start-here*.svg left, only PNG pointing to clover-logo.png"
+fi
+MISSING_DIV=0
+for f in packaging/clover-base-config/DEBIAN/preinst packaging/clover-base-config/DEBIAN/postrm; do
+    for pat in 'for t in breeze breeze-dark' 'places/16/start-here-symbolic.svg' \
+        'start-here-kde.svg' 'start-here-kde-plasma.svg' \
+        'start-here-kde-symbolic.svg' 'start-here-kde-plasma-symbolic.svg' \
+        'org.kde.plasma.$n.svg' 'for n in kickoff kicker kickofflegacy kickerdash'; do
+        grep -qF "$pat" "$f" || { MISSING_DIV=1; fail "$f: missing Breeze diversion pattern: $pat"; }
+    done
+done
+[ "$MISSING_DIV" -eq 0 ] && ok "preinst/postrm divert every Start menu SVG in Breeze and Breeze Dark (all start-here* sizes, symbolic names and the 4 applet icons)"
 if [ ! -e packaging/clover-base-config/usr/share/icons/Clover ] && [ ! -e packaging/clover-base-config/usr/share/icons/CloverDark ]; then
     ok "no custom Clover/CloverDark icon themes: Breeze itself has the Clover icons"
 else
@@ -755,10 +774,12 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-desktop-sync ] \
 else
     fail "dynamic desktop icon sync incomplete"
 fi
+HELP_DRY="$(python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null || true)"
+HELP_TEXT="$(python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null || true)"
 if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
-    && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^themes' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^init' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null | grep -q 'Clover GNU/Linux 27'; then
+    && printf '%s\n' "$HELP_DRY" | grep -q '^themes' \
+    && printf '%s\n' "$HELP_DRY" | grep -q '^init' \
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27'; then
     ok "clover-help: Python/GTK 3 guide with themes and init freedom topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -779,6 +800,11 @@ if grep -qx 'kde-plasma-desktop' config/packages.list \
     ok "vanilla KDE daily base (Spectacle, SDDM settings, KWallet, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
 else
     fail "KDE daily base or Debian/Devuan base improvements missing in packages.list"
+fi
+if grep -qx 'kwin-x11' config/packages.list && grep -qx 'kde-plasma-desktop' config/packages.list; then
+    ok "window managers in packages.list: kwin-x11 (X11) and plasma-workspace (which depends on kwin-wayland)"
+else
+    fail "packages.list missing kwin-x11 or plasma-workspace (X11/Wayland sessions)"
 fi
 if [ "$(sed -n 's/^Package:[[:space:]]*//p' packaging/clover-wallpapers/DEBIAN/control)" = "clover-wallpapers" ] \
     && grep -q 'clover-wallpapers' packaging/clover-extras/DEBIAN/control \

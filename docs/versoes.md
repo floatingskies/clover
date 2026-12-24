@@ -11,7 +11,7 @@
 - Pacotes `.deb` com `Version: 27.0.0`.
 - Identidade do Calamares: `Clover GNU/Linux 27 (Alfa)`. A chave `slideshow` (`show.qml`, `slideshowAPI: 2`) é obrigatória no Calamares 3.3 e mostra só o logo do Clover, sem imagens de slideshow e sem papel de parede durante a instalação.
 - Central Clover, Ajuda, Boas-vindas, Serviços e Recuperação em Python + GTK 3, com o tema GTK nativo.
-- KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. As mudanças no KDE são o logo `clover-logo` nos menus Kickoff, Kicker e Dashboard e o papel de parede padrão (foto da comunidade Eduardo Bresciani) no desktop e na tela de login do SDDM (Breeze e Breeze Dark originais patcheados com `dpkg-divert`).
+- KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. As mudanças no KDE são o logo `clover-logo.png` nos menus Kickoff, Kicker e Dashboard (os SVGs `start-here*` e os ícones dos applets do Breeze saem do caminho) e o papel de parede padrão (foto da comunidade Eduardo Bresciani) no desktop e na tela de login do SDDM (Breeze e Breeze Dark originais patcheados com `dpkg-divert`).
 - Base diária do KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão.
 - Base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`.
 - Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE (cores, Plasma e ícones).

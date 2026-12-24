@@ -4,6 +4,13 @@
 # base-files quando o pacote é removido/purgado.
 set -e
 
+undivert_breeze() {
+    f="$1"
+    if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
+        dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
+    fi
+}
+
 case "$1" in
     remove|purge)
         for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd /etc/lsb-release; do
@@ -14,29 +21,17 @@ case "$1" in
         done
         for t in breeze breeze-dark; do
             for s in 16 22 24 32 64 96; do
-                for n in start-here-kde.svg; do
-                    f="/usr/share/icons/$t/places/$s/$n"
-                    if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
-                        dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
-                    fi
-                done
-            done
-            for s in 16 22 24 64 96; do
-                f="/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
-                if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
-                    dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
-                fi
+                undivert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"
+                undivert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
             done
             for s in 16 22 24; do
-                f="/usr/share/icons/$t/places/$s/start-here-kde-symbolic.svg"
-                if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
-                    dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
-                fi
+                undivert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-symbolic.svg"
+                undivert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma-symbolic.svg"
             done
-            f="/usr/share/icons/$t/places/16/start-here-symbolic.svg"
-            if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then
-                dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
-            fi
+            undivert_breeze "/usr/share/icons/$t/places/16/start-here-symbolic.svg"
+            for n in kickoff kicker kickofflegacy kickerdash; do
+                undivert_breeze "/usr/share/icons/$t/applets/256/org.kde.plasma.$n.svg"
+            done
         done
         f=/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults
         if dpkg-divert --package clover-base-config --listpackage "$f" >/dev/null 2>&1; then

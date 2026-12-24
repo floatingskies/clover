@@ -6,10 +6,11 @@
 # descompactar os nossos arquivos, preservando os originais como *.debian.
 set -e
 
-# Breeze e Breeze Dark trazem os ícones start-here* dos menus Iniciar. O Clover
-# substitui esses arquivos pelo logo do Clover (clover-logo.svg). dpkg-divert
-# guarda o original como *.breeze para o kf6-breeze-icon-theme continuar
-# atualizando sem conflito e para o postrm devolver o original.
+# Breeze e Breeze Dark trazem os ícones start-here* dos menus Iniciar (Kickoff,
+# Kicker e Dashboard) e os ícones dos applets. O Clover tira esses SVGs do
+# caminho (dpkg-divert para *.breeze) e instala PNGs do clover-logo.png nos
+# mesmos nomes, com extensão .png. Assim os menus usam sempre o PNG, nunca o
+# SVG nem o ícone simbólico do KDE. O postrm devolve os originais.
 divert_breeze() {
     f="$1"
     if [ -e "$f" ] || [ -L "$f" ]; then
@@ -46,14 +47,16 @@ case "$1" in
         for t in breeze breeze-dark; do
             for s in 16 22 24 32 64 96; do
                 divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"
-            done
-            for s in 16 22 24 64 96; do
                 divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
             done
             for s in 16 22 24; do
                 divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-symbolic.svg"
+                divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma-symbolic.svg"
             done
             divert_breeze "/usr/share/icons/$t/places/16/start-here-symbolic.svg"
+            for n in kickoff kicker kickofflegacy kickerdash; do
+                divert_breeze "/usr/share/icons/$t/applets/256/org.kde.plasma.$n.svg"
+            done
         done
         divert_file /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
             /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults.upstream
