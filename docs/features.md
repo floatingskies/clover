@@ -38,7 +38,9 @@ Each family provides a GTK 3 theme (`/usr/share/themes`), a KDE colour scheme (`
 
 ## Logo, symbolic logo and wallpapers
 
-- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes, pixmaps, Clover/CloverDark icon themes (`start-here`, `start-here-kde`, `start-here-kde-symbolic`), Kickoff, SDDM, Calamares and the tools.
+- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes and pixmaps, SDDM and Calamares.
+- **Start menus (Kickoff, Kicker, Dashboard):** `start-here`, `start-here-kde`, `start-here-kde-symbolic` and Kickoff use `clover-tux` (Tux + Clover).
+- **Tool icons:** each tool has its own Clover icon (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) on the desktop, applications menu and window title.
 - **Logo SVGs:** `clover-logo.svg` and `distributor-logo.svg` embed `clover-logo.png`; `clover-tux.svg` embeds `clover-tux.png`. The PNG is included as base64 inside an `<image>` element, so the SVG always matches the artwork (no hand-drawn or pre-generated path).
 - **Symbolic logo:** `clover-logo-symbolic.svg` and `distributor-logo-symbolic.svg` use `currentColor` + `ColorScheme-Text` (Breeze convention), so the desktop recolours them for light and dark themes.
 - **Wallpapers:** `clover-main.jpg` (default) plus 20 Unsplash photos from the project root, all normalized to 1920x1080, in `/usr/share/backgrounds/clover/` and each in `/usr/share/wallpapers/Clover-*` for the KDE wallpaper selector.

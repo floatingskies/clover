@@ -249,7 +249,7 @@ def run_gui():
     except Exception:
         return None
 
-    image_icon = "/usr/share/pixmaps/clover-logo.png"
+    image_icon = "/usr/share/pixmaps/clover-help.png"
     win = Gtk.Window(title=f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
     win.set_default_size(960, 660)
     if os.path.isfile(image_icon):

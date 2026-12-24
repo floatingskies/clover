@@ -485,20 +485,21 @@ else
 fi
 for s in 22 32 48 64 128 256; do
     for n in start-here-kde.png start-here-kde-symbolic.png start-here.png; do
-        [ -s "$IT/${s}x${s}/apps/$n" ] || fail "Start menu icon missing: ${s}x${s}/apps/$n"
+        cmp -s "$IT/${s}x${s}/apps/$n" "packaging/clover-base-config/usr/share/icons/hicolor/${s}x${s}/apps/clover-tux.png" \
+            || fail "Start menu icon is not clover-tux: ${s}x${s}/apps/$n"
     done
 done
-ok "start-here-kde/start-here-kde-symbolic/start-here use the Clover logo (6 sizes)"
+ok "start-here-kde/start-here-kde-symbolic/start-here use clover-tux (6 sizes)"
 ITD="packaging/clover-base-config/usr/share/icons/CloverDark"
 if [ -s "$ITD/index.theme" ] && grep -q '^Inherits=breeze-dark,hicolor' "$ITD/index.theme" && [ -s "$ITD/48x48/apps/start-here-kde.png" ]; then
     ok "CloverDark icon theme (inherits breeze-dark) present"
 else
     fail "CloverDark icon theme missing"
 fi
-if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=clover-logo-symbolic$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
-    ok "Kickoff configured with icon=clover-logo-symbolic (follows light/dark panel)"
+if awk '/^\[Containments\]\[1\]\[Applets\]\[2\]\[Configuration\]\[General\]/{f=1;next} /^\[/{f=0} f && /^icon=clover-tux$/{ok=1} END{exit !ok}' "$APPLETSRC"; then
+    ok "Kickoff configured with icon=clover-tux (Kickoff, Kicker and Dashboard menus)"
 else
-    fail "Kickoff (appletsrc) without icon=clover-logo-symbolic"
+    fail "Kickoff (appletsrc) without icon=clover-tux"
 fi
 if python3 - <<'PYS'
 import re, os, base64
@@ -539,21 +540,27 @@ for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
 for theme, mode in (('Clover','light'),('CloverDark','dark')):
     sd=root/'usr/share/icons'/theme/'scalable/apps'
     for n, tgt in (('clover-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
-                   ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
-                   ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
+                   ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
+                   ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
                    ('clover-logo.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo.svg'),
                    ('distributor-logo.svg','/usr/share/icons/hicolor/scalable/apps/distributor-logo.svg'),
                    ('clover-tux.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
-                   ('start-here-kde.svg','clover-logo.svg'), ('start-here.svg','clover-logo.svg')):
+                   ('start-here-kde.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
+                   ('start-here.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg')):
         p=sd/n
         assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
     it=(root/f'usr/share/icons/{theme}/index.theme').read_text()
     assert 'scalable/apps' in it and '[scalable/apps]' in it and 'Type=Scalable' in it, theme
 dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
-assert 'Icon=clover-logo-symbolic' in dk
+assert 'Icon=clover-center' in dk
+for icon in ('clover-center','clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
+    for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
+        check_embedded(f'{base}/{icon}.svg', f'usr/share/icons/hicolor/512x512/apps/{icon}.png')
+    for s in (22,32,48,64,128,256,512):
+        assert (root/f'usr/share/icons/hicolor/{s}x{s}/apps/{icon}.png').is_file(), (icon, s)
 PYS
 then
-    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; symbolic SVGs stay dynamic (currentColor)"
+    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; symbolic SVGs stay dynamic (currentColor); 6 distinct tool icons"
 else
     fail "SVG logos missing or wrong (embedded PNG or dynamic symbolic)"
 fi
@@ -744,15 +751,26 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-update ] \
 else
     fail "clover-update missing or without --dry-run"
 fi
-for dsk in packaging/clover-magic/usr/share/applications/clover-doctor.desktop packaging/clover-magic/usr/share/applications/clover-services.desktop packaging/clover-magic/usr/share/applications/clover-help.desktop packaging/clover-magic/usr/share/applications/clover-rescue.desktop packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop; do
-    grep -q '^Icon=clover-logo$' "$dsk" || fail "tool desktop entry without Clover logo icon: $dsk"
+for pair in \
+    "packaging/clover-magic/usr/share/applications/clover-doctor.desktop:clover-doctor" \
+    "packaging/clover-magic/usr/share/applications/clover-services.desktop:clover-services" \
+    "packaging/clover-magic/usr/share/applications/clover-help.desktop:clover-help" \
+    "packaging/clover-magic/usr/share/applications/clover-rescue.desktop:clover-rescue" \
+    "packaging/clover-magic/usr/share/applications/clover-install.desktop:clover-install" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop:clover-help" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop:clover-rescue" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop:clover-install"; do
+    dsk="${pair%%:*}"; ic="${pair##*:}"
+    grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry without its own icon ($ic): $dsk"
 done
-if grep -q 'clover-logo.png' packaging/clover-magic/usr/local/bin/clover-services \
-    && grep -q 'clover-logo.png' packaging/clover-magic/usr/local/bin/clover-rescue \
+if grep -q 'clover-services.png' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'clover-rescue.png' packaging/clover-magic/usr/local/bin/clover-rescue \
+    && grep -q 'clover-help.png' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'clover-center.png' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'productWelcome:.*clover-welcome.png' packaging/clover-calamares/etc/calamares/branding/clover/branding.desc; then
-    ok "Clover logo icons on the tools (desktop entries and windows)"
+    ok "Distinct Clover icons on the tools (desktop entries and window icons)"
 else
-    fail "Clover logo icons missing in tools"
+    fail "Tool icons missing or still repeated"
 fi
 if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'clover-archive-keyring clover-repo' packaging/clover-magic/usr/local/bin/central-clover \

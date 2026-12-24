@@ -22,7 +22,6 @@ DESKTOP_DIR="$TARGET_HOME/Desktop"
 
 INSTALL_ICON="$DESKTOP_DIR/clover-install.desktop"
 SRC_ICON="/etc/skel/Desktop/clover-install.desktop"
-CENTRAL_ICON="$DESKTOP_DIR/central-clover.desktop"
 
 if [ "$LIVE" -eq 1 ]; then
     if [ ! -e "$INSTALL_ICON" ] && [ -f "$SRC_ICON" ]; then
@@ -36,14 +35,18 @@ else
     rm -f "$INSTALL_ICON" 2>/dev/null || true
 fi
 
-# Garante a Central Clover na Area de Trabalho (live e instalado)
-if [ ! -e "$CENTRAL_ICON" ] && [ -f "/etc/skel/Desktop/central-clover.desktop" ]; then
-    cp "/etc/skel/Desktop/central-clover.desktop" "$CENTRAL_ICON" 2>/dev/null || true
-    chmod 0755 "$CENTRAL_ICON" 2>/dev/null || true
-    if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-        chown "$TARGET_USER:" "$CENTRAL_ICON" 2>/dev/null || true
+# Garante os icones do Clover na Area de Trabalho (live e instalado):
+# Central de Controle, Ajuda e Recuperacao (cada um com icone proprio).
+for name in central-clover.desktop clover-help.desktop clover-rescue.desktop; do
+    dst="$DESKTOP_DIR/$name"
+    if [ ! -e "$dst" ] && [ -f "/etc/skel/Desktop/$name" ]; then
+        cp "/etc/skel/Desktop/$name" "$dst" 2>/dev/null || true
+        chmod 0755 "$dst" 2>/dev/null || true
+        if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+            chown "$TARGET_USER:" "$dst" 2>/dev/null || true
+        fi
     fi
-fi
+done
 
 # Recarrega a Area de Trabalho do Plasma, se houver sessao
 if command -v qdbus6 >/dev/null 2>&1; then

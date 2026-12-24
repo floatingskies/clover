@@ -44,9 +44,10 @@ INIT = "/usr/local/bin/clover-init"
 LOG_DIR = "/var/log/clover"
 LOG_FILE = os.path.join(LOG_DIR, "central-clover.log")
 LOGO_CANDIDATES = [
+    "/usr/share/pixmaps/clover-center.png",
+    "/usr/share/icons/hicolor/256x256/apps/clover-center.png",
+    "/usr/share/icons/hicolor/512x512/apps/clover-center.png",
     "/usr/share/pixmaps/clover-logo.png",
-    "/usr/share/icons/hicolor/256x256/apps/clover-logo.png",
-    "/usr/share/icons/hicolor/512x512/apps/clover-logo.png",
 ]
 INSTALLED_MARKER = "/etc/clover/installed"
 

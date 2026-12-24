@@ -107,8 +107,9 @@ def run_gui():
         dlg.destroy()
 
     win = Gtk.Window(title=APP_NAME)
-    for icon_path in ("/usr/share/pixmaps/clover-logo.png",
-                      "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
+    for icon_path in ("/usr/share/pixmaps/clover-services.png",
+                      "/usr/share/icons/hicolor/256x256/apps/clover-services.png",
+                      "/usr/share/pixmaps/clover-logo.png"):
         if os.path.isfile(icon_path):
             try:
                 win.set_icon_from_file(icon_path)
