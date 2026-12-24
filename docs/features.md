@@ -53,7 +53,7 @@ Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito 
 - **SVGs do logo:** `clover-logo.svg` e `distributor-logo.svg` contêm o `clover-logo.png`; `clover-tux.svg` contém o `clover-tux.png`. O PNG entra em base64 dentro de um `<image>`, então o SVG sempre mostra a arte certa.
 - **SVGs simbólicos:** `clover-logo-symbolic.svg` e `distributor-logo-symbolic.svg` usam `currentColor` e `ColorScheme-Text` (padrão do Breeze), para a cor mudar sozinha no tema claro e no escuro.
 - **Papéis de parede da comunidade (extra):** pacote `clover-wallpapers` com `clover-main.jpg` e 20 fotos do Unsplash, no tamanho 1920x1080, em `/usr/share/backgrounds/clover/` e também em `/usr/share/wallpapers/Clover-*` para o seletor do KDE. Não vem instalado por padrão (o `clover-extras` também puxa esse pacote). O papel de parede padrão é o Breeze do KDE.
-- **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` usa `/usr/share/clover/clover-logo.txt` (a arte ASCII do `clover-logo.txt` da raiz) em verde Clover. O patch `+clover1` inclui a mesma arte e reconhece `ID=clover`.
+- **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` usa `/usr/share/clover/clover-logo.txt` (a arte ASCII do `clover-logo.txt` da raiz) em verde Clover e mostra as informações do sistema ao lado do logo (sistema, kernel, uptime, pacotes, shell, desktop, CPU, GPU, memória, disco, rede, bateria e cores). O patch `+clover1` inclui a mesma arte e reconhece `ID=clover`.
 
 ## Ações de hardware, software e configurações
 
