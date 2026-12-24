@@ -3,13 +3,17 @@
 # ---------------------------------------------------------------------------
 # Local, read-only health check (changes nothing).
 # Checks:
+#   - version
+#   - typography/hinting/DPI (system and active user), Konsole profile
+#   - init system: SysVinit (runit optional), no systemd
 #   - free disk space
-#   - APT signatures and health (no trusted=yes, keyrings present, apt-get check)
-#   - init system: SysVinit/OpenRC/runit (init freedom), no systemd
+#   - APT signatures and health (no trusted=yes, Clover repo key/list/pin)
 #   - zram / swap
 #   - GPU / DRM
 #   - telemetry, snap and bloat
-#   - backports pin (100) and essential services
+#   - backports pin (100), essential services
+#   - wallpapers and SDDM background
+#   - elogind, D-Bus, PipeWire, screen locker and power management
 #
 # Usage:
 #   clover-doctor            show in a zenity (GTK 3) window, or text without GUI
@@ -25,28 +29,119 @@ FAILS=0
 WARNS=0
 
 add() { OUT="${OUT}$1"$'\n'; }
+# Support reports must not expose machine/user identifying data:
+# mask MAC, IPv4, /home paths and e-mails before showing or copying.
+sanitize() {
+    printf '%s' "$1" | sed -E \
+        -e 's/([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}/XX:XX:XX:XX:XX:XX/g' \
+        -e 's/([0-9]{1,3}\.){3}[0-9]{1,3}/0.0.0.0/g' \
+        -e 's#/home/[^/[:space:]]+#/home/usuario#g' \
+        -e 's#[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}#usuario@exemplo.invalid#g'
+}
 ok()   { add "[ OK ]    $*"; }
 warn() { add "[ WARN ]  $*"; WARNS=$((WARNS + 1)); }
 fail() { add "[ FAIL ]  $*"; FAILS=$((FAILS + 1)); }
 
-# --- 1. Init freedom ---
+# --- 0. Version ---
+CLOVER_VER=""
+if [ -r /etc/os-release ]; then
+    CLOVER_VER="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_ID:-}")"
+fi
+if [ "$CLOVER_VER" = "27" ]; then
+    ok "Clover version: 27."
+elif [ -n "$CLOVER_VER" ]; then
+    warn "Clover version: $CLOVER_VER (expected 27; run clover-update or clover-migrate)."
+else
+    warn "Could not detect the Clover version (/etc/os-release)."
+fi
+
+# --- 0b. Desktop/UX: typography, Konsole, repo URL ---
+if [ -s /etc/fonts/conf.d/99-clover-hinting.conf ] \
+    && grep -q 'hintslight' /etc/fonts/conf.d/99-clover-hinting.conf \
+    && [ -s /etc/gtk-3.0/settings.ini ] && grep -q '^gtk-xft-dpi=98304$' /etc/gtk-3.0/settings.ini \
+    && [ -s /etc/gtk-4.0/settings.ini ] && grep -q '^gtk-xft-dpi=98304$' /etc/gtk-4.0/settings.ini \
+    && grep -q '^forceFontDPI=96$' /etc/skel/.config/kdeglobals 2>/dev/null; then
+    ok "System typography and new-user defaults: fontconfig hintslight/rgb, GTK 96 DPI and Qt forceFontDPI=96."
+else
+    warn "Typography/hinting/DPI differs between Qt, GTK or fontconfig (see /etc/fonts/conf.d/99-clover-hinting.conf)."
+fi
+# Active user profile: checks the typography keys in their kdeglobals.
+ACTIVE_USER="$(id -un)"
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    ACTIVE_USER="$SUDO_USER"
+elif [ -n "${DOAS_USER:-}" ] && [ "$DOAS_USER" != "root" ]; then
+    ACTIVE_USER="$DOAS_USER"
+elif [ -n "${PKEXEC_UID:-}" ]; then
+    _pk_user="$(getent passwd "$PKEXEC_UID" 2>/dev/null | cut -d: -f1)"
+    [ -n "$_pk_user" ] && ACTIVE_USER="$_pk_user"
+fi
+ACTIVE_HOME="$(getent passwd "$ACTIVE_USER" 2>/dev/null | cut -d: -f6)"
+[ -n "$ACTIVE_HOME" ] || ACTIVE_HOME="${HOME:-/root}"
+ACTIVE_KDE="$ACTIVE_HOME/.config/kdeglobals"
+kde_ini_value() {
+    awk -v section="[$2]" -v key="$3" '
+        /^\[/ { in_section = ($0 == section); next }
+        in_section && index($0, key "=") == 1 { print substr($0, length(key) + 2); exit }
+    ' "$1" 2>/dev/null
+}
+if [ ! -f "$ACTIVE_KDE" ]; then
+    warn "Active user profile has no ~/.config/kdeglobals (run clover-desktop-sync or sudo clover-migrate)."
+else
+    ACTIVE_MISSING=""
+    for key in font fixed XftAntialias XftHintStyle XftSubPixel forceFontDPI; do
+        [ -n "$(kde_ini_value "$ACTIVE_KDE" General "$key")" ] || ACTIVE_MISSING="$ACTIVE_MISSING $key"
+    done
+    if [ -n "$ACTIVE_MISSING" ]; then
+        warn "Active user profile missing typography keys:$ACTIVE_MISSING (run clover-desktop-sync or sudo clover-migrate)."
+    else
+        ACTIVE_AA="$(kde_ini_value "$ACTIVE_KDE" General XftAntialias)"
+        ACTIVE_HINT="$(kde_ini_value "$ACTIVE_KDE" General XftHintStyle)"
+        ACTIVE_SUB="$(kde_ini_value "$ACTIVE_KDE" General XftSubPixel)"
+        ACTIVE_DPI="$(kde_ini_value "$ACTIVE_KDE" General forceFontDPI)"
+        if [ "$ACTIVE_AA" = "true" ] && [ "$ACTIVE_HINT" = "hintslight" ] \
+            && [ "$ACTIVE_SUB" = "rgb" ] && [ "$ACTIVE_DPI" = "96" ]; then
+            ok "Active user profile aligned: Qt forceFontDPI=96, hintslight and RGB (font preferences preserved)."
+        else
+            warn "Active user profile has custom typography (DPI=${ACTIVE_DPI:-?}, hinting=${ACTIVE_HINT:-?}, subpixel=${ACTIVE_SUB:-?}); preferences preserved."
+        fi
+    fi
+fi
+if [ -s /usr/share/konsole/Clover.profile ] && [ -s /usr/share/konsole/CloverLowContrast.colorscheme ] \
+    && grep -q '^TerminalMargin=7$' /usr/share/konsole/Clover.profile \
+    && grep -q '^ColorScheme=CloverLowContrast$' /usr/share/konsole/Clover.profile; then
+    ok "Konsole: Clover profile with 7px internal margin and low-contrast scheme."
+else
+    warn "Konsole profile/scheme missing in /usr/share/konsole."
+fi
+APPLETS="$ACTIVE_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if [ -f "$APPLETS" ]; then
+    KICKOFFS="$(grep -c '^plugin=org.kde.plasma.kickoff$' "$APPLETS" 2>/dev/null || true)"
+    if [ "${KICKOFFS:-0}" -gt 1 ]; then
+        warn "Panel has $KICKOFFS Kickoff launchers: remove the duplicates in Plasma."
+    else
+        ok "Plasma panel without duplicate launchers (single Kickoff)."
+    fi
+else
+    ok "Panel in the standard Plasma 6 layout (no custom appletsrc)."
+fi
+
+# --- 1. Init ---
 INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo unknown)"
 case "$INIT_NAME" in
     init|sysvinit)      ok "Init: SysVinit (PID 1 = $INIT_NAME)" ;;
-    openrc-init|openrc) ok "Init: OpenRC (PID 1 = $INIT_NAME)" ;;
     runit|runit-init)   ok "Init: runit (PID 1 = $INIT_NAME)" ;;
-    systemd)            fail "PID 1 is systemd! Clover keeps init freedom and never requires systemd." ;;
+    systemd)            fail "PID 1 is systemd! Clover uses SysVinit (runit optional) and never requires systemd." ;;
     *)                  warn "Unexpected PID 1: $INIT_NAME" ;;
 esac
 if command -v dpkg-query >/dev/null 2>&1; then
     FREE_INIT=0
-    for pkg in sysvinit-core openrc runit-init; do
+    for pkg in sysvinit-core runit-init; do
         if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then
             FREE_INIT=1
             ok "Free init package installed: $pkg"
         fi
     done
-    [ "$FREE_INIT" -eq 1 ] || fail "No free init package installed (sysvinit-core, openrc or runit-init)."
+    [ "$FREE_INIT" -eq 1 ] || fail "No free init package installed (sysvinit-core or runit-init)."
     dpkg-query -W -f='${Status}' systemd 2>/dev/null | grep -q "install ok installed" \
         && fail "Package systemd installed (must not exist on Clover)." \
         || ok "Package systemd absent (correct)."
@@ -77,6 +172,12 @@ if [ -f /etc/apt/sources.list ] || ls /etc/apt/sources.list.d/*.list >/dev/null 
 else
     fail "No APT source list found."
 fi
+if [ -s /etc/apt/sources.list.d/clover.list ] \
+    && grep -q 'floatingskies\.github\.io/clover/debian' /etc/apt/sources.list.d/clover.list 2>/dev/null; then
+    ok "Clover repository uses the official address (floatingskies.github.io/clover/debian)."
+else
+    fail "Clover repository list missing or wrong (/etc/apt/sources.list.d/clover.list). Use the 'Clover repository' action or clover-update."
+fi
 if ls /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg >/dev/null 2>&1; then
     ok "APT: signature keyrings present."
 else
@@ -93,6 +194,11 @@ if [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space
     ok "Backports pinned at 100 (opt-in)."
 else
     warn "Backports pin (priority 100) not found."
+fi
+if [ -f /etc/apt/preferences.d/99-clover-repo ] && grep -qE 'Pin-Priority:[[:space:]]*600' /etc/apt/preferences.d/99-clover-repo; then
+    ok "Clover repository pinned at 600."
+else
+    warn "Clover repository pin (priority 600) not found."
 fi
 
 # --- 4. zram / swap ---
@@ -145,12 +251,13 @@ if command -v dpkg-query >/dev/null 2>&1; then
         ok "No known PIM suite/telemetry installed."
     fi
 fi
-if [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/baloofilerc; then
+if { [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/baloofilerc; } \
+    || { [ -f "$ACTIVE_HOME/.config/baloofilerc" ] && grep -qiE 'Indexing-Enabled=false' "$ACTIVE_HOME/.config/baloofilerc"; }; then
     ok "Baloo (file indexing) off."
 else
     warn "Baloo may be indexing files (use ~/.config/baloofilerc or the Clover default)."
 fi
-if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ]; then
+if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css ]; then
     ok "GTK 3 theme Breeze installed (GTK apps follow KDE Breeze)."
 else
     warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
@@ -167,24 +274,85 @@ fi
 
 # --- 7. Essential services ---
 for svc in network-manager sddm zramswap; do
-    if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1 || [ -f "/etc/init.d/$svc" ]; then
-        if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
-            ok "Service $svc enabled at boot."
-        else
-            warn "Service $svc is not enabled at boot (update-rc.d $svc defaults)."
-        fi
+    if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
+        ok "Service $svc enabled at boot."
+    elif [ -f "/etc/init.d/$svc" ]; then
+        warn "Service $svc is not enabled at boot (update-rc.d $svc defaults)."
     else
         warn "Service $svc not found in /etc/init.d."
     fi
 done
 
+# --- 7b. Wallpaper and SDDM background ---
+SDDM_CONF="/usr/share/sddm/themes/breeze/theme.conf.user"
+if [ -f "$SDDM_CONF" ]; then
+    SDDM_BG="$(sed -n 's/^background=//p' "$SDDM_CONF" 2>/dev/null | head -1)"
+    if [ -n "$SDDM_BG" ] && [ -r "$SDDM_BG" ]; then
+        ok "SDDM (Breeze) with readable background: $SDDM_BG."
+    else
+        warn "SDDM background missing or unreadable ($SDDM_BG). Run: sudo clover-wallpaper-sync"
+    fi
+else
+    warn "SDDM Breeze theme has no configuration in $SDDM_CONF."
+fi
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' clover-wallpapers 2>/dev/null | grep -q "install ok installed"; then
+        ok "Package clover-wallpapers installed (extra wallpapers in the Plasma selector)."
+    else
+        ok "Extra wallpapers not installed (optional: sudo apt install clover-wallpapers)."
+    fi
+fi
+
+# --- 8. elogind, audio (PipeWire), session and screen lock ---
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' elogind 2>/dev/null | grep -q "install ok installed"; then
+        ok "Package elogind installed (session, lock and power without systemd)."
+    else
+        fail "elogind is not installed (session/lock/suspend depend on it)."
+    fi
+fi
+if pgrep -x elogind >/dev/null 2>&1; then
+    ok "elogind running (loginctl available to suspend/hibernate)."
+else
+    warn "elogind is not running (suspend/hibernate and lock may fail)."
+fi
+if pgrep -x pipewire >/dev/null 2>&1 && pgrep -x wireplumber >/dev/null 2>&1; then
+    ok "Audio active: PipeWire and WirePlumber running."
+else
+    warn "PipeWire/WirePlumber are not running."
+fi
+if command -v loginctl >/dev/null 2>&1; then
+    ok "loginctl available (elogind) for session, lock and power."
+else
+    warn "loginctl not found (check the elogind package)."
+fi
+if pgrep -x dbus-daemon >/dev/null 2>&1 || pgrep -x dbus >/dev/null 2>&1; then
+    ok "D-Bus active in the session (notifications, OSD and power)."
+else
+    warn "D-Bus does not seem to be running (notifications/OSD may fail)."
+fi
+if grep -Rqs 'pam_elogind' /etc/pam.d 2>/dev/null; then
+    ok "PAM with pam_elogind (session and lock without systemd)."
+else
+    warn "pam_elogind not found in /etc/pam.d (install libpam-elogind)."
+fi
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' kde-config-screenlocker 2>/dev/null | grep -q "install ok installed" \
+        && dpkg-query -W -f='${Status}' powerdevil 2>/dev/null | grep -q "install ok installed"; then
+        ok "Screen lock and power installed (kde-config-screenlocker and powerdevil via elogind)."
+    else
+        warn "kde-config-screenlocker or powerdevil missing (lock/power/OSD)."
+    fi
+fi
+
 # --- Output ---
-RESUMO="Clover Doctor - FAILURES: $FAILS | WARNINGS: $WARNS"
+OUT="$(sanitize "$OUT")"
+RESUMO="Clover Doctor - FAILURES: $FAILS | WARNINGS: $WARNS (sanitized report)"
 FULL="$RESUMO
 ──────────────────────────────────────────────────────────────
 $OUT
 Tip: Control Center logs are in /var/log/clover/central-clover.log
-Init freedom: clover-init status | list | set sysvinit|openrc|runit"
+Init: clover-init status | list | set sysvinit|runit"
 
 if [ "$TEXT" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v zenity >/dev/null 2>&1; then
     printf '%s\n' "$FULL"

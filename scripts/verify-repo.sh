@@ -257,7 +257,7 @@ fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 27' "$OSR" \
-    && grep -q '^INIT_FREEDOM="sysvinit openrc runit"' "$OSR"; then
+    && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
     ok "branding: os-release with ID=clover, Clover GNU/Linux 27 and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
@@ -326,26 +326,24 @@ for d in pkgs:
 PYW
 then ok "community wallpapers extra: $WP_COUNT KDE selector packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in clover-wallpapers"; fi
 
-# KDE/SDDM vanilla: the only KDE change is the Clover menu-logo icon theme.
+# KDE/SDDM vanilla: only the Clover menu-logo icons, typography and the
+# Konsole Clover profile. No custom appletsrc/kwinrc/plasma layout/colour schemes.
 for f in \
     etc/skel/.config/plasma-org.kde.plasma.desktop-appletsrc \
     etc/skel/.config/kwinrc \
     etc/skel/.config/plasmarc \
     etc/skel/.config/ksplashrc \
     etc/skel/.config/kscreenlockerrc \
-    etc/skel/.config/konsolerc \
-    etc/skel/.local/share/konsole \
-    usr/share/konsole \
     usr/share/color-schemes; do
     [ ! -e "packaging/clover-base-config/$f" ] || fail "KDE/SDDM customization must be removed (vanilla): $f"
 done
-ok "KDE and SDDM vanilla: no custom appletsrc/kwinrc/plasmarc/ksplash/kscreenlocker/Konsole/colour schemes/SDDM theme in the base"
+ok "KDE and SDDM vanilla: no custom appletsrc/kwinrc/plasmarc/ksplash/kscreenlocker/colour schemes/SDDM theme in the base"
 if [ -s packaging/clover-base-config/etc/skel/.config/kdeglobals ] \
     && awk '/^\[Icons\]/{f=1;next} /^\[/{f=0} f && /^Theme=breeze$/{ok=1} END{exit !ok}' packaging/clover-base-config/etc/skel/.config/kdeglobals \
-    && ! grep -qE '^(ColorScheme|AccentColor|Font|MenuFont)=' packaging/clover-base-config/etc/skel/.config/kdeglobals; then
-    ok "kdeglobals only sets [Icons] Theme=breeze (upstream Breeze, all other KDE settings vanilla)"
+    && ! grep -qE '^(ColorScheme|AccentColor|Font|MenuFont|ToolbarFont)=' packaging/clover-base-config/etc/skel/.config/kdeglobals; then
+    ok "kdeglobals keeps [Icons] Theme=breeze and only adds typography keys in [General] (no colours/KWin/Plasma overrides)"
 else
-    fail "kdeglobals must only set [Icons] Theme=breeze (KDE vanilla)"
+    fail "kdeglobals must set [Icons] Theme=breeze and only typography in [General]"
 fi
 SDDM="packaging/clover-base-config/etc/sddm.conf.d/10-clover.conf"
 if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover$' "$SDDM" \
@@ -393,11 +391,26 @@ done
 if [ ! -e packaging/clover-base-config/etc/skel/.config/kwinrc ] \
     && [ ! -e packaging/clover-base-config/etc/skel/.config/plasmarc ] \
     && [ ! -e packaging/clover-base-config/etc/skel/.config/kscreenlockerrc ] \
-    && [ ! -e packaging/clover-base-config/usr/share/konsole ] \
     && [ ! -e packaging/clover-base-config/usr/share/color-schemes ]; then
-    ok "KDE vanilla: no custom KWin/Plasma/Konsole/colour schemes (upstream Breeze)"
+    ok "KDE vanilla: no custom KWin/Plasma/KScreenLocker/colour schemes (upstream Breeze)"
 else
     fail "KDE customizations still present (should be vanilla Breeze)"
+fi
+if [ -s packaging/clover-base-config/etc/fonts/conf.d/99-clover-hinting.conf ] \
+    && [ -s packaging/clover-base-config/etc/gtk-3.0/settings.ini ] \
+    && [ -s packaging/clover-base-config/etc/gtk-4.0/settings.ini ] \
+    && [ -s packaging/clover-base-config/usr/share/konsole/Clover.profile ] \
+    && grep -q '^DefaultProfile=Clover.profile$' packaging/clover-base-config/etc/skel/.config/konsolerc \
+    && grep -q '^XftHintStyle=hintslight$' packaging/clover-base-config/etc/skel/.config/kdeglobals \
+    && grep -q '^gtk-xft-hintstyle=hintslight$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q 'breeze-light breeze-dark' packaging/clover-base-config/DEBIAN/preinst \
+    && grep -q 'breeze-light breeze-dark' packaging/clover-base-config/DEBIAN/postrm \
+    && grep -q '^/etc/fonts/conf.d/99-clover-hinting.conf$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '^/etc/gtk-3.0/settings.ini$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '^/etc/gtk-4.0/settings.ini$' packaging/clover-base-config/DEBIAN/conffiles; then
+    ok "typography: fontconfig hinting, global GTK 3/4, KDE/GTK skel keys, Konsole Clover profile and Breeze plasma theme contrast (diverted)"
+else
+    fail "typography/Konsole/plasma theme setup incomplete"
 fi
 
 # Calamares: password rules + branding + contrast
@@ -637,77 +650,59 @@ python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/sv
     && grep -q 'update-rc.d SERVICE defaults' "$TMP/svcdry" \
     && ok "clover-services --dry-run lists service commands" || fail "clover-services --dry-run failed"
 
-INIT_OPENRC="$(bash packaging/clover-magic/usr/local/bin/clover-init set openrc --dry-run 2>/dev/null || true)"
 INIT_RUNIT="$(bash packaging/clover-magic/usr/local/bin/clover-init set runit --dry-run 2>/dev/null || true)"
 INIT_SYSV="$(bash packaging/clover-magic/usr/local/bin/clover-init set sysvinit --dry-run 2>/dev/null || true)"
 if bash packaging/clover-magic/usr/local/bin/clover-init status >"$TMP/initst" 2>&1 \
     && grep -q 'Init freedom' "$TMP/initst" \
-    && printf '%s\n' "$INIT_OPENRC" | grep -q 'openrc' \
     && printf '%s\n' "$INIT_RUNIT" | grep -q 'runit-init' \
     && printf '%s\n' "$INIT_SYSV" | grep -q 'sysvinit-core'; then
-    ok "clover-init: status and init freedom (sysvinit, openrc, runit) dry-run"
+    ok "clover-init: status and init choice (sysvinit default, runit optional) dry-run"
 else
-    fail "clover-init missing or without init freedom support"
+    fail "clover-init missing or without init choice support"
 fi
 
-# --- OpenRC as an alternative init with separate ISOs (SysVinit + OpenRC) ---
-if printf '%s\n' "$INIT_OPENRC" | grep -q 'rc-update add agetty.tty1..6 default' \
-    && grep -q 'rc-update add' packaging/clover-magic/usr/local/bin/clover-init; then
-    ok "clover-init: OpenRC setup adds gettys/services via rc-update and selects openrc-init"
+# --- Single SysVinit ISO (clover-amd64.iso); runit stays a clover-init choice ---
+if grep -q 'INIT=sysvinit' scripts/02-chroot-setup.sh \
+    && ! grep -rqi 'openrc' scripts/build.sh scripts/02-chroot-setup.sh scripts/03-build-iso.sh scripts/smoke-iso.sh Makefile .github/workflows/build-iso.yml; then
+    ok "build: single SysVinit ISO (clover-amd64.iso), no OpenRC variant in scripts, Makefile or CI"
 else
-    fail "clover-init OpenRC setup incomplete (rc-update/agetty/openrc-init)"
+    fail "build scripts still mix OpenRC or miss INIT=sysvinit"
 fi
-if grep -q 'CLOVER_INIT' scripts/build.sh \
-    && grep -q 'CLOVER_INIT' scripts/02-chroot-setup.sh \
-    && grep -q 'CLOVER_INIT' scripts/03-build-iso.sh; then
-    ok "build: CLOVER_INIT (sysvinit|openrc) accepted by build.sh, 02-chroot-setup.sh and 03-build-iso.sh"
+if grep -q 'clover-amd64.iso' scripts/03-build-iso.sh \
+    && grep -q 'MANIFEST_NAME="packages.manifest"' scripts/03-build-iso.sh \
+    && grep -q 'POLICY_NAME="backports.policy"' scripts/03-build-iso.sh; then
+    ok "03-build-iso.sh: ISO clover-amd64.iso with packages.manifest and backports.policy"
 else
-    fail "CLOVER_INIT missing in build scripts"
+    fail "03-build-iso.sh without single-ISO names/artifacts"
 fi
-if grep -q 'init=/sbin/openrc-init rw' scripts/03-build-iso.sh \
-    && grep -q 'SysVinit fallback' scripts/03-build-iso.sh \
-    && grep -q 'clover-${CLOVER_INIT}-amd64.iso' scripts/03-build-iso.sh; then
-    ok "03-build-iso.sh: OpenRC grub entry, SysVinit fallback entry and separate ISO names"
+if grep -q 'clover-amd64.iso' scripts/smoke-iso.sh && ! grep -qi 'openrc' scripts/smoke-iso.sh; then
+    ok "smoke-iso.sh: boots clover-amd64.iso and expects PID1=init (SysVinit)"
 else
-    fail "03-build-iso.sh OpenRC/separate-ISO support incomplete"
+    fail "smoke-iso.sh not aligned with the single SysVinit ISO"
 fi
-if grep -q 'apt-get install -y --no-install-recommends openrc' scripts/02-chroot-setup.sh \
-    && grep -q 'rc-update add' scripts/02-chroot-setup.sh \
-    && grep -q 'agetty.tty' scripts/02-chroot-setup.sh; then
-    ok "02-chroot-setup.sh: installs openrc, configures gettys and OpenRC runlevels for the OpenRC ISO"
+if grep -q '^build:' Makefile && grep -q 'clover-amd64.iso' Makefile \
+    && ! grep -qE 'build-openrc|build-sysvinit|build-all|CLOVER_INIT' Makefile; then
+    ok "Makefile: single build target (clover-amd64.iso)"
 else
-    fail "02-chroot-setup.sh OpenRC variant setup incomplete"
+    fail "Makefile still has OpenRC targets or misses the single ISO build"
 fi
-if grep -q 'openrc-init' scripts/smoke-iso.sh \
-    && grep -q 'init=/sbin/openrc-init rw' scripts/smoke-iso.sh \
-    && grep -q 'clover-sysvinit-amd64.iso' scripts/smoke-iso.sh; then
-    ok "smoke-iso.sh: detects OpenRC ISO, boots with openrc-init and expects PID1=openrc-init"
+if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
+    && grep -q 'clover-amd64.iso' .github/workflows/build-iso.yml \
+    && ! grep -qE 'openrc|for init in' .github/workflows/build-iso.yml; then
+    ok "CI: builds and publishes the single SysVinit ISO (clover-amd64.iso)"
 else
-    fail "smoke-iso.sh does not handle the OpenRC ISO correctly"
+    fail "CI workflow not aligned with the single ISO build"
 fi
-if grep -q 'build-sysvinit' Makefile && grep -q 'build-openrc' Makefile \
-    && grep -q 'build-all' Makefile && grep -q 'CLOVER_INIT' Makefile; then
-    ok "Makefile: build-sysvinit, build-openrc and build-all targets with separate ISO names"
+if grep -q 'update-rc.d' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && ! grep -qE 'openrc|rc-update' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
+    ok "calamares post-install: enables services with update-rc.d (SysVinit)"
 else
-    fail "Makefile lacks SysVinit/OpenRC build targets"
+    fail "calamares post-install still follows OpenRC or misses update-rc.d"
 fi
-if grep -q 'for init in sysvinit openrc' .github/workflows/build-iso.yml \
-    && grep -q 'clover-\*-amd64.iso' .github/workflows/build-iso.yml; then
-    ok "CI: builds and publishes the SysVinit and OpenRC ISOs separately"
-else
-    fail "CI workflow does not build both init ISOs"
-fi
-if grep -q 'clover-init.conf' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'rc-update add' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'SELECTED_INIT' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
-    ok "calamares post-install: enables OpenRC services/gettys when the ISO is OpenRC"
-else
-    fail "calamares post-install does not follow the selected init"
-fi
-if grep -q 'openrc' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
-    && grep -q 'runit' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
-    && grep -q 'systemd' packaging/clover-apt-guard/usr/lib/clover/apt-guard; then
-    ok "apt-guard: blocks systemd, allows openrc/runit (init freedom)"
+if grep -q 'runit' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && grep -q 'systemd' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && ! grep -q 'openrc' packaging/clover-apt-guard/usr/lib/clover/apt-guard; then
+    ok "apt-guard: blocks systemd, allows runit (SysVinit default)"
 else
     fail "apt-guard without init freedom note"
 fi
@@ -766,15 +761,69 @@ else
 fi
 if [ -x packaging/clover-magic/usr/local/bin/clover-desktop-sync ] \
     && grep -q 'boot=live' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'rm -f "$INSTALL_ICON"' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'HIDE_MENU' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Hidden=true' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'desktop_dirs' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-typography-sync' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && [ -s packaging/clover-base-config/etc/xdg/autostart/clover-desktop-sync.desktop ] \
     && grep -q '^Exec=/usr/local/bin/clover-desktop-sync$' packaging/clover-base-config/etc/xdg/autostart/clover-desktop-sync.desktop \
     && [ -s packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop ] \
     && grep -q '/etc/clover/installed' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
     && grep -q 'clover-desktop-sync' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
-    ok "dynamic icons: Live shows 'Install Clover'; installed system removes the shortcut"
+    ok "dynamic icons: Live shows 'Install Clover'; installed system removes the shortcut and hides the menu entry"
 else
     fail "dynamic desktop icon sync incomplete"
+fi
+
+# --- Serviços do Brasil app, clover-cidadao, typography sync, SDDM wallpaper and migration ---
+if [ -x packaging/clover-brasil/usr/local/bin/clover-brasil ] \
+    && python3 packaging/clover-brasil/usr/local/bin/clover-brasil --text 2>/dev/null | grep -q 'Serviços do Brasil' \
+    && python3 packaging/clover-brasil/usr/local/bin/clover-brasil --dry-run 2>/dev/null | grep -q 'Meu INSS' \
+    && [ -x packaging/clover-brasil/etc/skel/Desktop/clover-brasil.desktop ] \
+    && grep -q '^/etc/skel/Desktop/clover-brasil.desktop$' packaging/clover-brasil/DEBIAN/conffiles \
+    && grep -q 'clover-brasil.desktop' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q '"id": "servicos-brasil"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "Serviços do Brasil app (clover-brasil): GUI + --text/--dry-run, desktop shortcut, sync and Control Center action"
+else
+    fail "Serviços do Brasil app incomplete"
+fi
+if grep -q '^Depends: clover-brasil, chromium, default-jre' packaging/clover-cidadao/DEBIAN/control \
+    && grep -q 'clover-cidadao' scripts/build-repo.sh \
+    && grep -q '"id": "cidadao"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "clover-cidadao metapackage (Serviços do Brasil, Chromium, Java, PDF Arranger) in repository and Control Center"
+else
+    fail "clover-cidadao missing from control, build-repo.sh or Control Center"
+fi
+if mkdir -p "$TMP/typo/.config/gtk-3.0" \
+    && printf '[Settings]\ngtk-theme-name=Clover\n' > "$TMP/typo/.config/gtk-3.0/settings.ini" \
+    && CLOVER_HOME="$TMP/typo" bash packaging/clover-magic/usr/local/bin/clover-typography-sync \
+    && grep -q '^gtk-theme-name=Clover$' "$TMP/typo/.config/gtk-3.0/settings.ini" \
+    && grep -q '^gtk-xft-hintstyle=hintslight$' "$TMP/typo/.config/gtk-3.0/settings.ini" \
+    && grep -q '^XftHintStyle=hintslight$' "$TMP/typo/.config/kdeglobals" \
+    && grep -q '^font=Noto Sans' "$TMP/typo/.config/kdeglobals"; then
+    ok "clover-typography-sync: adds missing typography/hinting/DPI keys without overwriting user preferences"
+else
+    fail "clover-typography-sync did not merge keys correctly"
+fi
+if bash packaging/clover-magic/usr/local/bin/clover-wallpaper-sync --dry-run \
+        --file packaging/clover-base-config/usr/share/backgrounds/clover/clover-eduardo-bresciani-N-S75zDzW2c.jpg 2>/dev/null \
+        | grep -q 'tema do SDDM'; then
+    ok "clover-wallpaper-sync: copies the Plasma wallpaper to the SDDM Breeze theme (dry-run ok)"
+else
+    fail "clover-wallpaper-sync missing or --dry-run failed"
+fi
+MIG_CHECK="$(bash packaging/clover-magic/usr/local/bin/clover-migrate --check 2>/dev/null || true)"
+MIG_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-migrate --dry-run 2>/dev/null || true)"
+if [ -x packaging/clover-magic/usr/local/bin/clover-migrate ] \
+    && printf '%s\n' "$MIG_CHECK" | grep -q 'Versao atual do Clover' \
+    && printf '%s\n' "$MIG_DRY" | grep -q 'apt-get full-upgrade' \
+    && printf '%s\n' "$MIG_DRY" | grep -q 'clover-wallpaper-sync' \
+    && printf '%s\n' "$MIG_DRY" | grep -q 'clover-typography-sync' \
+    && grep -q 'clover-migrate' packaging/clover-magic/DEBIAN/control \
+    && grep -q 'clover-migrate' packaging/clover-base-config/etc/motd; then
+    ok "clover-migrate: updates and syncs an existing install without reinstalling (--check/--dry-run)"
+else
+    fail "clover-migrate incomplete (--check/--dry-run or listing)"
 fi
 HELP_DRY="$(python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null || true)"
 HELP_TEXT="$(python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null || true)"
@@ -1164,22 +1213,11 @@ else
         else
             fail "GRUB without the expected live parameters"
         fi
-        case "$(basename "$ISO_PATH")" in
-            *openrc*)
-                if [ -f "$TMP/grub.cfg" ] && grep -q 'init=/sbin/openrc-init rw' "$TMP/grub.cfg" && grep -q 'SysVinit fallback' "$TMP/grub.cfg"; then
-                    ok "GRUB (OpenRC ISO): init=/sbin/openrc-init rw + SysVinit fallback entry"
-                else
-                    fail "GRUB (OpenRC ISO) without openrc-init parameter or SysVinit fallback entry"
-                fi
-                ;;
-            *)
-                if [ -f "$TMP/grub.cfg" ] && ! grep -q 'init=/sbin/openrc-init' "$TMP/grub.cfg"; then
-                    ok "GRUB (SysVinit ISO): boots SysVinit without init= override"
-                else
-                    fail "GRUB (SysVinit ISO) should not pass init=/sbin/openrc-init"
-                fi
-                ;;
-        esac
+        if [ -f "$TMP/grub.cfg" ] && ! grep -q 'init=/sbin/' "$TMP/grub.cfg"; then
+            ok "GRUB: boots SysVinit without init= override (single ISO)"
+        else
+            fail "GRUB passes an init= override or is missing"
+        fi
     else
         warn "xorriso absent; ISO structural checks skipped."
     fi
@@ -1188,9 +1226,7 @@ else
     else
         fail "SHA256SUMS missing next to the ISO"
     fi
-    ISO_VARIANT="sysvinit"
-    case "$(basename "$ISO_PATH")" in *openrc*) ISO_VARIANT="openrc" ;; esac
-    for arte in "packages-${ISO_VARIANT}.manifest" "backports-${ISO_VARIANT}.policy"; do
+    for arte in packages.manifest backports.policy; do
         [ -s "$(dirname "$ISO_PATH")/$arte" ] && ok "artifact present: $arte" || fail "artifact missing: $arte"
     done
 fi
@@ -1201,7 +1237,8 @@ if [ -n "$REPO_DIR" ]; then
     RDIST="$REPO_DIR/debian/dists/excalibur"
     RPACK="$RDIST/main/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
-             "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html"; do
+             "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html" \
+             "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" "$REPO_DIR/99-clover-repo" "$REPO_DIR/SHA256SUMS"; do
         [ -s "$f" ] && ok "repository: $(basename "$f")" || fail "repository without $f"
     done
     if [ -s "$RDIST/InRelease" ]; then
@@ -1212,7 +1249,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

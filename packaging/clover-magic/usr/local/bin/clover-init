@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Clover GNU/Linux - clover-init
 # ---------------------------------------------------------------------------
-# Init freedom: Clover does not force one init system. Pick the init you want
-# and keep the others available. This tool:
+# Init choice: Clover uses SysVinit by default and lets you pick runit as an
+# alternative while keeping SysVinit available. This tool:
 #   - shows the current init (PID 1) and the selected boot init
-#   - lists the free inits (sysvinit, openrc, runit) and their package state
+#   - lists the free inits (sysvinit, runit) and their package state
 #   - selects an init for the next boot through a GRUB kernel parameter
-#     (init=/sbin/openrc-init or init=/sbin/runit-init). The default sysvinit
-#     needs no parameter, so a bad choice never locks you out: the GRUB menu
-#     always boots SysVinit if you remove the parameter.
+#     (init=/sbin/runit-init). The default sysvinit needs no parameter, so a
+#     bad choice never locks you out: the GRUB menu always boots SysVinit if
+#     you remove the parameter.
 # systemd is never installed or required.
 #
 # Usage:
 #   clover-init status
 #   clover-init list
-#   clover-init set sysvinit|openrc|runit [--dry-run]
+#   clover-init set sysvinit|runit [--dry-run]
 #   clover-init --help
 # ---------------------------------------------------------------------------
 set -u
@@ -30,11 +30,8 @@ current_pid1() {
 selected_init() {
     if [ -f "$CONF" ]; then
         sed -n 's/^INIT=//p' "$CONF" | head -1
-    elif grep -qE 'init=/sbin/openrc-init|init=/sbin/runit-init' /proc/cmdline 2>/dev/null; then
-        case "$(cat /proc/cmdline)" in
-            *init=/sbin/openrc-init*) echo openrc ;;
-            *init=/sbin/runit-init*)  echo runit ;;
-        esac
+    elif grep -qE 'init=/sbin/runit-init' /proc/cmdline 2>/dev/null; then
+        echo runit
     else
         echo sysvinit
     fi
@@ -51,7 +48,6 @@ pkg_state() {
 
 init_binary() {
     case "$1" in
-        openrc) echo "/sbin/openrc-init" ;;
         runit)  echo "/sbin/runit-init" ;;
         *)      echo "/sbin/init" ;;
     esac
@@ -60,7 +56,6 @@ init_binary() {
 init_package() {
     case "$1" in
         sysvinit) echo "sysvinit-core" ;;
-        openrc)   echo "openrc" ;;
         runit)    echo "runit-init" ;;
     esac
 }
@@ -69,12 +64,12 @@ show_status() {
     echo "Clover init status"
     echo "  PID 1 now:        $(current_pid1)"
     echo "  Selected on boot: $(selected_init) ($(init_binary "$(selected_init)"))"
-    echo "  Init freedom:     sysvinit, openrc, runit (systemd is not installed)"
+    echo "  Init freedom:     sysvinit, runit (systemd is not installed)"
 }
 
 show_list() {
     echo "Available inits in Clover GNU/Linux:"
-    for i in sysvinit openrc runit; do
+    for i in sysvinit runit; do
         printf '  %-9s package %-13s %s\n' "$i" "$(init_package "$i")" "$(pkg_state "$(init_package "$i")")"
     done
     echo "  systemd   blocked (Clover keeps your boot simple and free)"
@@ -90,7 +85,7 @@ TARGET=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY=1; shift ;;
-        sysvinit|openrc|runit) TARGET="$1"; shift ;;
+        sysvinit|runit) TARGET="$1"; shift ;;
         *) echo "ERROR: unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -99,7 +94,7 @@ case "$CMD" in
     status) show_status ;;
     list)   show_list ;;
     set)
-        [ -n "$TARGET" ] || { echo "ERROR: use: clover-init set sysvinit|openrc|runit" >&2; exit 2; }
+        [ -n "$TARGET" ] || { echo "ERROR: use: clover-init set sysvinit|runit" >&2; exit 2; }
         BIN="$(init_binary "$TARGET")"
         PKG="$(init_package "$TARGET")"
         if [ "$DRY" -eq 1 ]; then
@@ -109,10 +104,6 @@ case "$CMD" in
                 echo "write $GRUB_CFG: no init= parameter (SysVinit is the default)"
             else
                 echo "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\""
-            fi
-            if [ "$TARGET" = "openrc" ]; then
-                echo "rc-update add agetty.tty1..6 default"
-                echo "rc-update add udev elogind dbus network-manager sddm zramswap clover-bootcheck live-config cron cups default"
             fi
             echo "update os-release: INIT=$TARGET"
             echo "update-grub"
@@ -139,26 +130,9 @@ case "$CMD" in
             rm -f "$GRUB_CFG"
         else
             cat > "$GRUB_CFG" <<EOF
-# Clover GNU/Linux - init freedom: boot with $TARGET
+# Clover GNU/Linux - init choice: boot with $TARGET
 GRUB_CMDLINE_LINUX_DEFAULT="\${GRUB_CMDLINE_LINUX_DEFAULT} init=$BIN"
 EOF
-        fi
-        # OpenRC: gettys (tty1..6) e servicos essenciais no runlevel default.
-        if [ "$TARGET" = "openrc" ] && command -v rc-update >/dev/null 2>&1; then
-            for r in sysinit boot; do mkdir -p "/etc/runlevels/$r"; done
-            for s in root sysfs devfs udev; do
-                [ -x "/etc/init.d/$s" ] && rc-update add "$s" sysinit >/dev/null 2>&1 || true
-            done
-            for s in bootmisc hostname hwclock localmount modules mtab swap sysctl urandom zramswap; do
-                [ -x "/etc/init.d/$s" ] && rc-update add "$s" boot >/dev/null 2>&1 || true
-            done
-            for n in 1 2 3 4 5 6; do
-                [ -x /etc/init.d/agetty ] && ln -sf agetty "/etc/init.d/agetty.tty$n"
-                rc-update add "agetty.tty$n" default >/dev/null 2>&1 || true
-            done
-            for s in elogind dbus network-manager sddm clover-bootcheck live-config cron cups; do
-                [ -x "/etc/init.d/$s" ] && rc-update add "$s" default >/dev/null 2>&1 || true
-            done
         fi
         # Keep os-release INIT= aligned with the selected init.
         for osr in /etc/os-release /usr/lib/os-release; do
@@ -171,7 +145,7 @@ EOF
         [ "$TARGET" = "sysvinit" ] || echo "  (GRUB menu entry without the init= parameter always boots SysVinit)"
         ;;
     -h|--help)
-        sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//'
+        sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
         ;;
     *) echo "ERROR: unknown command: $CMD (use status, list or set)" >&2; exit 2 ;;
 esac

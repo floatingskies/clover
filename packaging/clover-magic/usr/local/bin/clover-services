@@ -58,7 +58,7 @@ ACTIONS = {
 
 def print_text():
     print(f"{APP_NAME} {APP_VERSION} - /etc/init.d services")
-    print("Init freedom: SysVinit scripts work with SysVinit; OpenRC and runit also use /etc/init.d on Devuan.")
+    print("SysVinit services: scripts in /etc/init.d (runit also uses /etc/init.d on Devuan).")
     for name, enabled in list_services():
         print(f"  {name:<28} boot: {'yes' if enabled else 'no'}")
     return 0
@@ -120,7 +120,7 @@ def run_gui():
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)
-    header.set_subtitle("Start, stop and enable services - works with SysVinit, OpenRC and runit")
+    header.set_subtitle("Start, stop and enable services - works with SysVinit (runit optional)")
     win.set_titlebar(header)
 
     root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)

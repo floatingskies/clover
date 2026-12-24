@@ -20,6 +20,35 @@ QWidget#sidebarApp {
     border-right: 1px solid #d5e4d8;
 }
 
+QWidget#sidebarApp QListView, QWidget#sidebarApp QListWidget,
+QWidget#sidebarApp QTreeView {
+    background-color: transparent;
+    border: none;
+    color: #16242f;
+    outline: none;
+}
+
+QWidget#sidebarApp QListView::item,
+QWidget#sidebarApp QListWidget::item,
+QWidget#sidebarApp QTreeView::item {
+    padding: 7px 10px;
+    border-radius: 5px;
+}
+
+QWidget#sidebarApp QListView::item:selected,
+QWidget#sidebarApp QListWidget::item:selected,
+QWidget#sidebarApp QTreeView::item:selected {
+    background-color: #2f7d3a;
+    color: #ffffff;
+    font-weight: 700;
+    border-left: 3px solid #143524;
+}
+
+QWidget#sidebarApp QListView::item:hover,
+QWidget#sidebarApp QListWidget::item:hover {
+    background-color: #e2f1e6;
+}
+
 QWidget#logoApp {
     background-color: #eef5ef;
 }

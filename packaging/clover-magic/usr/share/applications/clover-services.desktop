@@ -2,7 +2,7 @@
 Type=Application
 Name=Clover Services
 Name[pt_BR]=Serviços do Clover
-Comment=Start, stop and enable services (works with SysVinit, OpenRC and runit).
+Comment=Start, stop and enable services (works with SysVinit; runit optional).
 Exec=/usr/local/bin/clover-services
 Icon=clover-services
 Terminal=false

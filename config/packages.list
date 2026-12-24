@@ -136,6 +136,15 @@ kde-config-sddm
 # plasma-discover: loja de aplicativos do KDE (APT via PackageKit; sem snap e
 # sem Flatpak por padrao). O backend Flatpak entra junto com o Flatpak.
 plasma-discover
+# Loja com PackageKit/APT e catalogo AppStream. O PackageKit e ativado pelo
+# dbus (sem systemd); o backend Flatpak e o fwupd NAO entram no ISO (trazem
+# flatpak/systemd-sysusers). Instale o Flatpak pela Central quando quiser.
+appstream
+packagekit
+packagekit-tools
+apt-config-icons-large
+apt-config-icons-hidpi
+apt-config-icons-large-hidpi
 # breeze-gtk-theme: tema Breeze para GTK 2/3. Os apps GTK seguem o KDE Breeze.
 breeze-gtk-theme
 # Modulos do Sistema (KCM) que o kde-plasma-desktop so recomenda e por isso

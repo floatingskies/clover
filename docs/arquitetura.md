@@ -32,7 +32,7 @@
 │   ├── make-local-pkgs.sh              # constrói os .deb locais a partir de packaging/
 │   ├── build.sh                        # orquestrador (root, trap de umount seguro)
 │   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
-│   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador (SysVinit ou OpenRC)
+│   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador (SysVinit)
 │   ├── build-repo.sh                   # monta e assina o repositório APT
 │   └── rebuild-upstream.sh             # recompila upstream com patches (+cloverN)
 ├── docs/                               # esta documentação
@@ -52,13 +52,18 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4 ou zstd) e marcador de boot; o `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBook (teclado SPI, touchpad, SMC, gmux) e GPUs Intel, AMD e NVIDIA no initramfs; `hid_apple fnmode=2`. A etapa 02 regenera os initrds depois dos pacotes locais.
-- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=breeze`, o Breeze original), `.config/gtk-3.0/settings.ini` e `.config/gtk-2.0/gtkrc` com tema Breeze (para os apps GTK seguirem o KDE), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue` e `clover-install`). KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
+- `/etc/skel/`: `.config/kdeglobals` com `[Icons] Theme=breeze` e keys de tipografia em `[General]` (Noto Sans 10, 96 DPI, `hintslight`, RGB), `.config/gtk-3.0/settings.ini` e `.config/gtk-2.0/gtkrc` com tema Breeze, `.config/konsolerc` (`DefaultProfile=Clover.profile`), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue`, `clover-install` e `clover-brasil` em `packaging/clover-brasil`). KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc` de layout, `appletsrc` ou esquema de cores.
+- `/etc/fonts/conf.d/99-clover-hinting.conf`, `/etc/gtk-3.0/settings.ini` e `/etc/gtk-4.0/settings.ini`: hinting leve e RGB subpixel iguais em KDE, GTK 3/4, Konsole e Firefox.
+- `/usr/share/konsole/Clover.profile` e `CloverLowContrast.colorscheme`: perfil do Konsole com contraste baixo.
+- `/usr/share/plasma/desktoptheme/breeze-{light,dark}/plasmarc`: contraste discreto e transparência adaptativa no papel de parede (instalados com `dpkg-divert`; o `postrm` remove o divert).
 - `/usr/lib/firefox-esr/distribution/policies.json`: pasta de favoritos **Brasil** no Firefox ESR (gov.br, Meu INSS, Receita Federal, Carteira de Trabalho Digital, Correios e bancos).
 - `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
 
 ### `clover-magic`
 
-- `/usr/local/bin/`: `central-clover` (inclui a ação App store (Discover)), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (escolha do init), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`.
+- `/usr/local/bin/`: `central-clover` (inclui a ação App store (Discover) e Serviços do Brasil), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza e sincroniza sem reinstalar), `clover-typography-sync` e `clover-wallpaper-sync`.
+- `/usr/share/applications/clover-wallpaper-sync.desktop`: atalho "Usar wallpaper do Plasma no SDDM".
+- `clover-brasil` também instala `/usr/local/bin/clover-brasil` (Serviços do Brasil, Python + GTK 3) com atalho na área de trabalho e no menu.
 - A loja é o KDE Discover (`plasma-discover`, do APT via PackageKit), com o atalho `clover-store.desktop` na área de trabalho. O backend Flatpak entra pela ação Flatpak + Flathub.
 - `/usr/share/applications/*.desktop`.
 - Dependências: `zenity`, `konsole`, `bash`, `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `coreutils`, `apt`. Recomenda: `polkitd`, `kdialog`.
@@ -67,7 +72,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 - Depende de `calamares`, `bash`, `rsync`. Conflita e substitui `calamares-settings-debian`.
 - `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/`.
-- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d` ou `rc-update add` conforme `/etc/clover-init.conf`, regenera o GRUB).
+- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d`, regenera o GRUB).
 
 ### `clover-wallpapers` (extra da comunidade)
 
@@ -76,7 +81,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`, `clover-brasil`, `clover-trabalho`, `clover-financas`: só declaram `Depends` e ficam publicados no repositório APT. O `clover-brasil` junta `clover-trabalho` (LibreOffice em português e fontes compatíveis com Word) e `clover-financas` (HomeBank, KeePassXC, PDF, OCR em português e scanner), além dos pacotes de português do Firefox e do LibreOffice; o `clover-extras` também depende dele.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`: só declaram `Depends` e ficam publicados no repositório APT. O `clover-brasil` junta o app Serviços do Brasil, `clover-trabalho` (LibreOffice em português e fontes compatíveis com Word) e `clover-financas` (HomeBank, KeePassXC, PDF, OCR em português e scanner), além dos pacotes de português do Firefox e do LibreOffice; o `clover-cidadao` junta `clover-brasil`, Chromium, Java (IRPF), PDF Arranger e corretor; o `clover-extras` também depende do `clover-brasil`.
 
 ### `clover-archive-keyring`
 
@@ -122,11 +127,10 @@ Antes do `mksquashfs` (etapas 02 e 03):
 
 | Arquivo | Onde | Conteúdo |
 |---|---|---|
-| `clover-sysvinit-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com SysVinit (padrão) |
-| `clover-openrc-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com OpenRC (fallback SysVinit no menu) |
-| `SHA256SUMS` | `dist/` | todas as ISOs, `packages-<init>.manifest` e `backports-<init>.policy` |
-| `packages-<init>.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões e arquitetura |
-| `backports-<init>.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
+| `clover-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com SysVinit (runit opcional pelo `clover-init`) |
+| `SHA256SUMS` | `dist/` | a ISO, `packages.manifest` e `backports.policy` |
+| `packages.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões e arquitetura |
+| `backports.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
 | repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
 
 ## Identidade visual

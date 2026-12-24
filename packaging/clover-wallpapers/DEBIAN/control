@@ -12,3 +12,5 @@ Description: Extra community wallpapers for Clover GNU/Linux
  exposed in the KDE wallpaper selector (/usr/share/wallpapers/Clover-*).
  Not installed by default: the default wallpaper (Plasma and SDDM) comes in
  clover-base-config. Install with: apt install clover-wallpapers
+ The command clover-wallpaper-sync copies the current Plasma wallpaper to
+ the SDDM Breeze login theme.

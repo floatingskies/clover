@@ -11,9 +11,13 @@ Description: Clover Control Center and tools (Python + GTK 3, native theme)
  Tools of the Clover desktop: central-clover (control center with categories,
  search, action list with install state and exact command preview), clover-
  magic-cmd (shows and runs the exact command in a terminal), clover-services
- (service manager for SysVinit, OpenRC and runit), clover-init (init freedom:
- choose SysVinit, OpenRC or runit), clover-doctor (local health check),
- clover-rescue (recovery tools panel), clover-look (Raspberry, Clover and Pop
- themes for KDE, GTK 3 and Konsole), clover-help, clover-welcome and
- clover-install (Calamares or simple fallback). All graphical tools are
- Python + GTK 3 and use the native GTK 3 theme (no custom styling).
+ (service manager for SysVinit), clover-init (SysVinit or runit at boot),
+ clover-doctor (local health check with sanitized report), clover-rescue
+ (recovery tools panel that opens tools directly), clover-look (Raspberry,
+ Clover and Pop themes for GTK 3 and upstream Breeze), clover-help,
+ clover-welcome, clover-install (Calamares or simple fallback), clover-migrate
+ (update and sync without reinstalling), clover-typography-sync (merge
+ typography/hinting/DPI into existing profiles without overwriting
+ preferences) and clover-wallpaper-sync (copy the Plasma wallpaper to the
+ SDDM Breeze theme). All graphical tools are Python + GTK 3 and use the
+ native GTK 3 theme (no custom styling).

@@ -1,12 +1,11 @@
-
    ____ _
   / ___| | _____      __
  | |   | |/ _ \ \ /\ / /
  | |___| | (_) \ V  V /
-  \____|_|\___/ \_/ \_/
+  \____|_|\___/ \_/\_/
 
  Clover GNU/Linux 27 (Alfa)
- Easy for everyone - free init (SysVinit, OpenRC, runit) + KDE Plasma 6
+ Easy for everyone - SysVinit (runit optional) + KDE Plasma 6
  Base: Devuan Excalibur (Debian 13 compatible)
 
  - Clover Control Center: configure everything (or the desktop icon)
@@ -14,8 +13,11 @@
  - Diagnosis:             clover-doctor --text
  - Recovery:              clover-rescue
  - Services:              clover-services
- - Init freedom:          clover-init status | list | set openrc|runit|sysvinit
+ - Init freedom:          clover-init status | list | set sysvinit|runit
  - Themes:                clover-look clover|raspberry|pop (+ -dark)
+ - Wallpaper to SDDM:     clover-wallpaper-sync
+ - Update without reinstall: clover-migrate
+ - Serviços do Brasil:    clover-brasil
  - Help:                  clover-help
  - Signed APT repo:       /etc/apt/sources.list.d/clover.list (pre-installed)
 

@@ -1,6 +1,7 @@
 // Clover GNU/Linux - default fastfetch config
-// Logo: ASCII art of clover-logo.txt (Clover green 256/34), no Debian/Devuan logo.
-// Modules: system information in a column on the right side of the logo.
+// Logo: compact ASCII art of clover-logo.txt (Clover green 256/34), no
+// Debian/Devuan logo. Low-brightness keys and short margins so it fits
+// narrow windows. System information is shown to the right of the logo.
 {
     "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
     "logo": {
@@ -11,44 +12,47 @@
             "2": "38;5;70"
         },
         "padding": {
-            "top": 2,
-            "left": 2,
-            "right": 4
+            "top": 1,
+            "left": 1,
+            "right": 2
         }
     },
     "display": {
-        "separator": "  ",
+        "separator": ": ",
         "color": {
-            "keys": "38;5;34",
+            "keys": "38;5;66",
             "title": "38;5;70",
             "separator": "38;5;34"
+        },
+        "key": {
+            "width": 11
         }
     },
     "modules": [
         "title",
         "separator",
-        "os",
-        "host",
-        "kernel",
-        "uptime",
-        "packages",
-        "shell",
-        "display",
-        "de",
-        "wm",
-        "wmtheme",
-        "theme",
-        "icons",
-        "terminal",
-        "cpu",
-        "gpu",
-        "memory",
-        "swap",
-        "disk",
-        "localip",
-        "battery",
-        "locale",
+        { "type": "os", "key": "Sistema" },
+        { "type": "host", "key": "Máquina" },
+        { "type": "kernel", "key": "Kernel" },
+        { "type": "uptime", "key": "Ligado há" },
+        { "type": "packages", "key": "Pacotes" },
+        { "type": "shell", "key": "Shell" },
+        { "type": "display", "key": "Tela" },
+        { "type": "de", "key": "Desktop" },
+        { "type": "wm", "key": "Janelas" },
+        { "type": "wmtheme", "key": "Tema" },
+        { "type": "icons", "key": "Ícones" },
+        { "type": "font", "key": "Fonte" },
+        { "type": "terminal", "key": "Terminal" },
+        { "type": "cpu", "key": "CPU" },
+        { "type": "gpu", "key": "GPU" },
+        { "type": "memory", "key": "Memória" },
+        { "type": "swap", "key": "Swap" },
+        { "type": "disk", "key": "Disco" },
+        { "type": "localip", "key": "IP local" },
+        { "type": "battery", "key": "Bateria" },
+        { "type": "locale", "key": "Idioma" },
         "break",
-        "colors"
+        { "type": "colors", "key": "Cores" }
     ]
 }

@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU/Linux - Serviços do Brasil (Python 3 + GTK 3)
+Atalhos para os sites oficiais que o brasileiro mais usa no dia a dia:
+contas, benefícios, documentos, impostos, trabalho, MEI e consumo.
+Abre tudo no navegador padrão; o programa não guarda senhas nem dados.
+Usa o tema nativo do GTK 3 (sem CSS próprio).
+
+Uso:
+  clover-brasil            # abre a janela
+  clover-brasil --text     # lista os serviços com os endereços
+  clover-brasil --dry-run  # lista id | nome | endereço
+  clover-brasil --version
+"""
+import os
+import subprocess
+import sys
+import unicodedata
+import webbrowser
+
+APP_NAME = "Serviços do Brasil"
+APP_VERSION = "27.0.0"
+RELEASE = "27 (Alfa)"
+
+SECTIONS = [
+    {
+        "id": "contas",
+        "title": "Contas e benefícios",
+        "desc": "Bancos, FGTS, INSS, Bolsa Família e seguro-desemprego.",
+        "links": [
+            ("Caixa Econômica Federal", "Conta, poupança, loterias e benefícios", "https://www.caixa.gov.br"),
+            ("Banco do Brasil", "Conta, PIX e serviços do banco", "https://www.bb.com.br"),
+            ("Itaú", "Conta e serviços do banco", "https://www.itau.com.br"),
+            ("Bradesco", "Conta e serviços do banco", "https://banco.bradesco"),
+            ("Santander", "Conta e serviços do banco", "https://www.santander.com.br"),
+            ("Nubank", "Conta digital e cartão", "https://nubank.com.br"),
+            ("Meu INSS", "Aposentadoria, auxílios, extratos e agendamentos", "https://meu.inss.gov.br"),
+            ("FGTS", "Saldo, saque-aniversário e extrato do FGTS", "https://www.fgts.gov.br"),
+            ("Bolsa Família e CadÚnico", "Benefícios sociais e cadastro único", "https://www.gov.br/mds/pt-br"),
+            ("Seguro-desemprego", "Pedido e consulta do benefício", "https://www.gov.br/trabalho-e-emprego/pt-br"),
+        ],
+    },
+    {
+        "id": "documentos",
+        "title": "Documentos e impostos",
+        "desc": "gov.br, Receita Federal, Imposto de Renda, CNH e título de eleitor.",
+        "links": [
+            ("Gov.br", "Portal do governo com todos os serviços", "https://www.gov.br"),
+            ("Receita Federal", "Imposto de Renda, CPF, CNPJ e certidões", "https://www.gov.br/receitafederal/pt-br"),
+            ("Meu Imposto de Renda (e-CAC)", "Declarar e consultar o IRPF", "https://cav.receita.fazenda.gov.br"),
+            ("Carteira de Trabalho Digital", "Vínculos, contratos e benefícios trabalhistas", "https://www.gov.br/trabalho-e-emprego/pt-br/servicos/carteira-de-trabalho-digital"),
+            ("CNH Digital e SENATRAN", "Habilitação, veículos e multas", "https://www.gov.br/transportes/pt-br"),
+            ("TSE", "Título de eleitor, zona e situação eleitoral", "https://www.tse.jus.br"),
+            ("Correios", "Rastreamento de encomendas e CEP", "https://rastreamento.correios.com.br"),
+        ],
+    },
+    {
+        "id": "trabalho",
+        "title": "Trabalho, MEI e consumo",
+        "desc": "Abrir o MEI, pagar o Simples, resolver problemas de compra e eSocial.",
+        "links": [
+            ("Portal do Empreendedor (MEI)", "Abrir, consultar e pagar o DAS do MEI", "https://www.gov.br/empresas-e-negocios/pt-br/empreendedor"),
+            ("Simples Nacional", "Guias e declarações do Simples", "https://www8.receita.fazenda.gov.br/SimplesNacional/"),
+            ("eSocial", "Obrigações de empregador e trabalhador", "https://www.gov.br/esocial/pt-br"),
+            ("Trabalho e Emprego", "Vagas, seguro-desemprego e carteira digital", "https://www.gov.br/trabalho-e-emprego/pt-br"),
+            ("Consumidor.gov.br", "Reclamação direta com empresas", "https://www.consumidor.gov.br"),
+            ("Procon (consumidor)", "Orientações e reclamações do consumidor", "https://www.gov.br/mj/pt-br/assuntos/consumidor"),
+        ],
+    },
+    {
+        "id": "comunicacao",
+        "title": "Comunicação e trabalho online",
+        "desc": "WhatsApp Web, e-mail, reuniões e arquivos no navegador.",
+        "links": [
+            ("WhatsApp Web", "Conversas do celular no computador", "https://web.whatsapp.com"),
+            ("Gmail", "E-mail do Google", "https://mail.google.com"),
+            ("Outlook", "E-mail da Microsoft", "https://outlook.live.com"),
+            ("Google Drive", "Documentos e arquivos na nuvem", "https://drive.google.com"),
+            ("Google Meet", "Reuniões por vídeo", "https://meet.google.com"),
+            ("Telegram Web", "Mensagens do Telegram no navegador", "https://web.telegram.org"),
+        ],
+    },
+]
+
+AVISO = ("Dica de segurança: confira sempre o endereço do site antes de digitar senha. "
+         "O Clover não guarda seus dados e não tem ligação com bancos ou com o governo.")
+
+
+def slug(text):
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode("ascii")
+    out = "".join(c.lower() if c.isalnum() else "-" for c in text)
+    while "--" in out:
+        out = out.replace("--", "-")
+    return out.strip("-") or "servico"
+
+
+def all_links():
+    for sec in SECTIONS:
+        for title, desc, url in sec["links"]:
+            yield sec, title, desc, url
+
+
+def text_mode():
+    print(f"{APP_NAME} {APP_VERSION} — Clover {RELEASE}")
+    print()
+    for sec in SECTIONS:
+        print(f"[{sec['title']}]")
+        for title, desc, url in sec["links"]:
+            print(f"  {title}: {desc}")
+            print(f"    {url}")
+        print()
+    print(AVISO)
+    return 0
+
+
+def dry_run():
+    print(f"release={RELEASE}")
+    for sec, title, desc, url in all_links():
+        print(f"{slug(title)} | {title} | {url}")
+    return 0
+
+
+def open_url(url):
+    try:
+        subprocess.Popen(["xdg-open", url], stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        return
+    except OSError:
+        pass
+    try:
+        webbrowser.open(url)
+    except Exception:
+        pass
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception:
+        return None
+
+    win = Gtk.Window(title=f"{APP_NAME} — Clover {RELEASE}")
+    win.set_default_size(900, 660)
+    for p in ("/usr/share/pixmaps/clover-logo.png",
+              "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
+        if os.path.isfile(p):
+            try:
+                win.set_icon_from_file(p)
+            except Exception:
+                pass
+            break
+
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(APP_NAME)
+    header.set_subtitle(f"Clover GNU/Linux {RELEASE}")
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    root.set_border_width(14)
+    win.add(root)
+
+    intro = Gtk.Label(label="Atalhos para contas, documentos, benefícios, trabalho e comunicação. Tudo abre no seu navegador padrão.")
+    intro.set_xalign(0)
+    intro.set_line_wrap(True)
+    root.pack_start(intro, False, False, 0)
+
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text("Buscar serviço (ex.: INSS, boleto, MEI, IRPF, WhatsApp)...")
+    root.pack_start(search, False, False, 0)
+
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+    sc = Gtk.ScrolledWindow()
+    sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    sc.add(listbox)
+    root.pack_start(sc, True, True, 0)
+
+    status = Gtk.Label(label="")
+    status.set_xalign(0)
+    status.set_line_wrap(True)
+    status.get_style_context().add_class("dim-label")
+    root.pack_start(status, False, False, 0)
+
+    foot = Gtk.Label(label=AVISO)
+    foot.set_xalign(0)
+    foot.set_line_wrap(True)
+    foot.get_style_context().add_class("dim-label")
+    root.pack_start(foot, False, False, 0)
+
+    rows = []
+
+    def on_open(_btn, name, url):
+        status.set_text(f"Abrindo {name} no navegador: {url}")
+        open_url(url)
+
+    for sec in SECTIONS:
+        sec_row = Gtk.ListBoxRow()
+        sec_row.set_activatable(False)
+        sec_row.set_selectable(False)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box.set_border_width(6)
+        title = Gtk.Label()
+        title.set_markup(f"<b>{sec['title']}</b>")
+        title.set_xalign(0)
+        desc = Gtk.Label(label=sec["desc"])
+        desc.set_xalign(0)
+        desc.set_line_wrap(True)
+        desc.get_style_context().add_class("dim-label")
+        box.pack_start(title, False, False, 0)
+        box.pack_start(desc, False, False, 0)
+        sec_row.add(box)
+        listbox.add(sec_row)
+
+        buttons = []
+        for name, dsc, url in sec["links"]:
+            row = Gtk.ListBoxRow()
+            row.set_activatable(True)
+            rbox = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            rbox.set_border_width(8)
+            labels = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            t = Gtk.Label()
+            t.set_markup(f"<b>{name}</b>")
+            t.set_xalign(0)
+            d = Gtk.Label(label=dsc)
+            d.set_xalign(0)
+            d.set_line_wrap(True)
+            d.get_style_context().add_class("dim-label")
+            labels.pack_start(t, False, False, 0)
+            labels.pack_start(d, False, False, 0)
+            rbox.pack_start(labels, True, True, 0)
+            btn = Gtk.Button(label="Abrir")
+            btn.connect("clicked", on_open, name, url)
+            rbox.pack_end(btn, False, False, 0)
+            row.add(rbox)
+            row.open_url = url
+            row.open_name = name
+            row.search_hay = f"{name} {dsc} {sec['title']} {sec['desc']}".lower()
+            row.is_section = False
+            listbox.add(row)
+            rows.append(row)
+            buttons.append(row)
+        sec_row.search_hay = f"{sec['title']} {sec['desc']}".lower()
+        sec_row.buttons = buttons
+        sec_row.is_section = True
+        rows.append(sec_row)
+
+    def on_row_activated(_lb, row):
+        if not getattr(row, "is_section", True):
+            on_open(None, row.open_name, row.open_url)
+
+    listbox.connect("row-activated", on_row_activated)
+
+    def filter_rows(entry):
+        terms = [t for t in entry.get_text().lower().split() if t]
+        for r in rows:
+            if r.is_section:
+                r.set_visible(True)
+                for b in r.buttons:
+                    b.set_visible(all(t in b.search_hay for t in terms))
+            else:
+                r.set_visible(all(t in r.search_hay for t in terms))
+
+    search.connect("search-changed", filter_rows)
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return 0
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION} — Clover {RELEASE}")
+        return 0
+    if "--dry-run" in args:
+        return dry_run()
+    if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        return text_mode()
+    try:
+        rc = run_gui()
+    except Exception:
+        rc = None
+    if rc is None:
+        return text_mode()
+    return int(rc or 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

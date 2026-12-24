@@ -14,4 +14,4 @@ PRIVACY_POLICY_URL="https://github.com/floatingskies/clover/blob/main/README.md"
 DEBIAN_CODENAME=trixie
 DEVUAN_CODENAME=excalibur
 INIT=sysvinit
-INIT_FREEDOM="sysvinit openrc runit"
+INIT_FREEDOM="sysvinit runit"

@@ -13,7 +13,7 @@ Features:
   - instant search (Ctrl+F, Esc clears), installed/not-installed state
   - every action shows the exact command before it runs
   - settings that configure the whole desktop open with one click
-  - init freedom: choose SysVinit, OpenRC or runit (clover-init)
+  - init choice: SysVinit by default, runit optional (clover-init)
 
 Command line modes (no GTK or display needed):
   central-clover                 open the window (GTK 3)
@@ -37,6 +37,7 @@ MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
 RESCUE = "/usr/local/bin/clover-rescue"
+BRASIL = "/usr/local/bin/clover-brasil"
 HELP = "/usr/local/bin/clover-help"
 INSTALL = "/usr/local/bin/clover-install"
 WELCOME = "/usr/local/bin/clover-welcome"
@@ -123,7 +124,7 @@ ACTIONS = [
     {
         "id": "init",
         "title": "Boot system (init freedom)",
-        "desc": "Opens clover-init: choose SysVinit, OpenRC or runit for the next boot. Systemd is never forced.",
+        "desc": "Opens clover-init: SysVinit by default, runit optional for the next boot. Systemd is never forced.",
         "cat": "hardware",
         "icon": "preferences-system",
         "badge": "Init",
@@ -274,6 +275,26 @@ ACTIONS = [
         "user": True,
     },
     {
+        "id": "loja-catalogo",
+        "title": "Atualizar catálogo da Loja",
+        "desc": "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.",
+        "cat": "software",
+        "icon": "view-refresh",
+        "badge": "Store",
+        "pkgs": ["appstream"],
+        "cmd": "apt-get update && (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
+    },
+    {
+        "id": "servicos-brasil",
+        "title": "Serviços do Brasil (app)",
+        "desc": "Abre o app Serviços do Brasil: atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.",
+        "cat": "software",
+        "icon": "internet-web-browser",
+        "badge": "Brasil",
+        "pkgs": ["clover-brasil"],
+        "tool": BRASIL,
+    },
+    {
         "id": "brasil",
         "title": "Kit Brasil (clover-brasil)",
         "desc": "Everyday kit for Brazil: Portuguese (pt-BR) for Firefox and LibreOffice, spell check, work (clover-trabalho) and bills/documents (clover-financas).",
@@ -302,6 +323,16 @@ ACTIONS = [
         "badge": "Brasil",
         "pkgs": ["clover-financas"],
         "cmd": "apt-get update && apt-get install -y clover-financas",
+    },
+    {
+        "id": "cidadao",
+        "title": "Cidadania (clover-cidadao)",
+        "desc": "Serviços do Brasil, Chromium para sites do governo e dos bancos, Java para o IRPF, PDF Arranger e corretor ortográfico em português.",
+        "cat": "software",
+        "icon": "internet-web-browser",
+        "badge": "Brasil",
+        "pkgs": ["clover-cidadao"],
+        "cmd": "apt-get update && apt-get install -y clover-cidadao && echo \"clover-cidadao instalado: Serviços do Brasil, Chromium, Java, PDF Arranger e corretor.\"",
     },
     {
         "id": "apps-extras",
@@ -463,6 +494,26 @@ ACTIONS = [
         "user": True,
     },
     # ------------------------------ System ------------------------------
+    {
+        "id": "sddm-wallpaper",
+        "title": "Wallpaper do Plasma no SDDM",
+        "desc": "Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM, tema Breeze), mantendo a logo do Clover. O novo fundo aparece na próxima tela de login.",
+        "cat": "system",
+        "icon": "preferences-desktop-wallpaper",
+        "badge": "Synchronize",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/clover-wallpaper-sync",
+    },
+    {
+        "id": "migrar",
+        "title": "Atualizar e sincronizar (sem reinstalar)",
+        "desc": "Garante o repositório assinado, roda apt full-upgrade, sincroniza o wallpaper do Plasma com o SDDM, aplica tipografia e perfil do Konsole aos utilizadores existentes e confere a versão. Seus arquivos e programas continuam.",
+        "cat": "system",
+        "icon": "system-software-update",
+        "badge": "No reinstall",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/clover-migrate",
+    },
     {
         "id": "aptfix",
         "title": "Repair packages (APT/dpkg)",
@@ -783,7 +834,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["store", "brasil", "update", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
+SHORTCUT_IDS = ["store", "servicos-brasil", "brasil", "cidadao", "update", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
 
 
 # ---------------------------------------------------------------------------
@@ -896,8 +947,8 @@ def run_gui():
         info = os_info()
         return (
             f"System:    {info.get('PRETTY_NAME', 'Clover GNU/Linux')}\n"
-            f"Base:      Devuan Excalibur (Debian 13 Trixie compatible) with init freedom\n"
-            f"Init:      {init_state()} (PID 1; SysVinit / OpenRC / runit)\n"
+            f"Base:      Devuan Excalibur (Debian 13 Trixie compatible) with SysVinit\n"
+            f"Init:      {init_state()} (PID 1; SysVinit / runit optional)\n"
             f"Desktop:   KDE Plasma 6 + GTK 3 themes\n"
             f"Kernel:    {kernel_version()}\n"
             f"Hostname:  {socket.gethostname()}\n"

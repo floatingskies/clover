@@ -5,7 +5,7 @@
 #   <pacote> <versao> <arquitetura> <acao>
 # (a acao pode ser install, upgrade, remove, purge...).
 # Blocks what breaks the Devuan base and what brings snap/systemd.
-# Init freedom: sysvinit, openrc and runit are allowed.
+# Init freedom: sysvinit is the default and runit is allowed.
 # ---------------------------------------------------------------------------
 set -u
 

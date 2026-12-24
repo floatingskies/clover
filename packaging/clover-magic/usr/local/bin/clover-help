@@ -26,7 +26,7 @@ TOPICS = [
 
 Clover is a universal, friendly Linux distribution based on Devuan Excalibur
 (Debian 13 Trixie without systemd). It works with SysVinit by default and lets
-you choose OpenRC or runit too (init freedom).
+you choose runit as an alternative at boot.
 
 Where to click:
   - Clover Control Center (desktop icon): drivers, firmware, apps, themes,
@@ -47,6 +47,12 @@ options (colours, icons, effects, shortcuts), use System Settings.
 GTK 3 apps follow the KDE Breeze look: the default GTK theme is Breeze
 (package breeze-gtk-theme), with Breeze icons and Noto Sans. Switching the
 KDE colour scheme with clover-look also changes GTK to Breeze or Breeze Dark.
+
+Typography is aligned on purpose: Noto Sans 10 in Qt and GTK, DejaVu Sans
+Mono 10 in the Konsole profile Clover (7 px margin, Clover Low Contrast
+scheme), hinting hintslight/RGB and 96 DPI in /etc/fonts/conf.d/99-clover-hinting.conf,
+/etc/gtk-3.0/settings.ini, /etc/gtk-4.0/settings.ini and kdeglobals.
+clover-typography-sync adds only missing keys to an existing user profile.
 
 GTK 3 themes for GTK apps and the Clover tools:
   Breeze / Breeze Dark        KDE Breeze GTK theme (default, breeze-gtk-theme)
@@ -76,6 +82,11 @@ community wallpapers are an extra package (not installed by default):
   sudo apt install clover-wallpapers
 Then right click the desktop > Configure Desktop > Wallpaper and choose the
 Clover images.
+
+Use the current Plasma wallpaper on the login screen:
+  clover-wallpaper-sync
+It copies the wallpaper to the SDDM Breeze theme and keeps the Clover logo
+(the new background appears on the next login screen).
 """),
     ("settings", "Configure everything", """One place for every setting
 
@@ -106,22 +117,21 @@ Hardware and network actions:
   - Webcam test (Cheese)
   - Simple firewall (UFW)
 """),
-    ("init", "Init freedom: SysVinit, OpenRC, runit", """Clover does not force one init system
+    ("init", "Init: SysVinit (runit optional)", """Clover uses SysVinit by default
 
-Default: SysVinit (PID 1 = /sbin/init). You can select OpenRC or runit for
-the next boot, or go back to SysVinit at any time:
+Default: SysVinit (PID 1 = /sbin/init). You can select runit for the next
+boot, or go back to SysVinit at any time:
 
   clover-init status
   clover-init list
   clover-init set sysvinit
-  clover-init set openrc
   clover-init set runit
 
 clover-init installs the package, writes /etc/clover-init.conf and adds the
-kernel parameter init=/sbin/openrc-init or init=/sbin/runit-init to GRUB
-through /etc/default/grub.d/99-clover-init.cfg.
+kernel parameter init=/sbin/runit-init to GRUB through
+/etc/default/grub.d/99-clover-init.cfg.
 
-If a new init does not boot, choose the GRUB entry without that parameter:
+If runit does not boot, choose the GRUB entry without that parameter:
 it always boots SysVinit. systemd is never installed or required.
 
 Services without systemd:
@@ -178,9 +188,10 @@ Flatpak (universal apps):
   flatpak install flathub APP_NAME
 
 Brazil kits (Clover repository):
-  clover-brasil     work + bills kit + Portuguese (pt-BR) packs and Firefox pt-BR
+  clover-brasil     Serviços do Brasil app + work + bills kit + Portuguese packs
   clover-trabalho   LibreOffice in Portuguese + Word-compatible fonts
   clover-financas   HomeBank, KeePassXC, PDF tools, OCR in Portuguese, scanner
+  clover-cidadao   Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger
 Apps outside Debian (OnlyOffice and Zoom, from Flathub):
   Clover Control Center > Software > OnlyOffice and Zoom (Flatpak)
 
@@ -194,6 +205,14 @@ Tudo funciona offline, sem nuvem e com os arquivos no seu computador.
 Kit completo (repositorio do Clover):
   sudo apt install clover-brasil
   ou pelo Clover Control Center > Software > Kit Brasil (clover-brasil).
+
+Aplicativo Servicos do Brasil (ja incluso no clover-brasil):
+  clover-brasil
+Atalho unico para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Familia,
+Gov.br, Receita Federal (IRPF), Carteira de Trabalho Digital, CNH, TSE,
+Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br, WhatsApp Web,
+e-mail e reunioes. Tudo abre no seu navegador padrao, com busca, sem guardar
+dados e sem nuvem. Atalho na Area de Trabalho e no menu de aplicativos.
 
 Pagar contas e cuidar de documentos (clover-financas):
   - HomeBank: contas pessoais, boletos e orcamento do mes.
@@ -278,8 +297,7 @@ In the terminal:
 
 Write the ISO to a USB stick:
   lsblk                      # check the USB stick name (e.g. sdb)
-  sudo dd if=clover-sysvinit-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync   # SysVinit
-  sudo dd if=clover-openrc-amd64.iso   of=/dev/sdX bs=4M status=progress oflag=sync   # OpenRC
+  sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
 
 The ISO boots on BIOS and on UEFI.
 """),

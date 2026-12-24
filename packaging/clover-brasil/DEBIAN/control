@@ -3,16 +3,18 @@ Version: 27.0.0
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-trabalho, clover-financas, firefox-esr-l10n-pt-br, hunspell-pt-br, hyphen-pt-br, mythes-pt-br, fonts-noto-color-emoji
+Depends: clover-trabalho, clover-financas, firefox-esr-l10n-pt-br, hunspell-pt-br, hyphen-pt-br, mythes-pt-br, fonts-noto-color-emoji, python3, python3-gi, gir1.2-gtk-3.0, xdg-utils
 Section: metapackages
 Priority: optional
-Description: Kit Brasil do Clover: trabalho, contas e documentos (metapacote)
- Reune o que o brasileiro comum usa no dia a dia para trabalhar e pagar
- contas: o kit de trabalho (clover-trabalho: LibreOffice em portugues,
- fontes compativeis com Word, PDF e OCR) e o kit de contas e documentos
- (clover-financas: HomeBank, KeePassXC, PDF, OCR e digitalizacao), mais o
- Firefox em portugues, corretor ortografico, separacao silabica, dicionario
- de sinonimos e emojis. Os favoritos do Firefox ja trazem um folder Brasil
- com gov.br, Meu INSS, Receita Federal, Carteira de Trabalho Digital,
- Correios e os principais bancos. Os aplicativos fora do Debian (ONLYOFFICE
- e Zoom) ficam na acao da Central Clover, via Flathub.
+Description: Kit Brasil do Clover: trabalho, contas, documentos e Serviços do Brasil
+ Reune o que o brasileiro comum usa no dia a dia: o aplicativo Servicos
+ do Brasil (atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, gov.br,
+ Receita Federal/IRPF, Carteira de Trabalho, MEI, Simples Nacional,
+ eSocial, Correios, Consumidor.gov.br e WhatsApp Web), o kit de trabalho
+ (clover-trabalho: LibreOffice em portugues, fontes compativeis com Word),
+ o kit de contas e documentos (clover-financas: HomeBank, KeePassXC, PDF,
+ OCR e digitalizacao), Firefox em portugues, corretor ortografico,
+ separacao silabica, dicionario de sinonimos e emojis. Os favoritos do
+ Firefox ja trazem um folder Brasil com os sites oficiais e os principais
+ bancos. Os aplicativos fora do Debian (ONLYOFFICE e Zoom) ficam na acao
+ da Central Clover, via Flathub.

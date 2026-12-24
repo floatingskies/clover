@@ -5,33 +5,18 @@ SHELL       := /bin/bash
 WORK_DIR    ?= /tmp/clover-build
 DIST_DIR    ?= dist
 MAX_ISO_MB  ?= 2050
-CLOVER_INIT ?= sysvinit
-ISO_NAME    ?= clover-$(CLOVER_INIT)-amd64.iso
+ISO_NAME    ?= clover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
-.PHONY: all build build-sysvinit build-openrc build-all clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
+.PHONY: all build clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
 
 all: build
 
-## build: valida o repositório, constrói a ISO (CLOVER_INIT=sysvinit|openrc) e confere o tamanho
+## build: valida o repositório, constrói a ISO completa (root) e confere o tamanho
 build: verify
 	sudo env CLOVER_WORK=$(WORK_DIR) CLOVER_DIST=$(abspath $(DIST_DIR)) \
-		CLOVER_MAX_ISO_MB=$(MAX_ISO_MB) CLOVER_INIT=$(CLOVER_INIT) bash scripts/build.sh
-	@$(MAKE) check-size CLOVER_INIT=$(CLOVER_INIT)
-
-## build-sysvinit: constrói a ISO SysVinit (dist/clover-sysvinit-amd64.iso)
-build-sysvinit:
-	@$(MAKE) build CLOVER_INIT=sysvinit
-
-## build-openrc: constrói a ISO OpenRC (dist/clover-openrc-amd64.iso)
-build-openrc:
-	@$(MAKE) build CLOVER_INIT=openrc
-
-## build-all: constrói as duas ISOs separadas (SysVinit e OpenRC)
-build-all:
-	@$(MAKE) build CLOVER_INIT=sysvinit
-	@$(MAKE) build CLOVER_INIT=openrc
-	@$(MAKE) verify
+		CLOVER_MAX_ISO_MB=$(MAX_ISO_MB) bash scripts/build.sh
+	@$(MAKE) check-size
 
 ## verify: roda lint, checagem de pacotes .deb, políticas e smoke da ISO (se existir)
 verify:

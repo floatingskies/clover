@@ -25,6 +25,10 @@
 | O zram não está ativo | Serviço parado ou kernel sem zram | `sudo /etc/init.d/zramswap start` e `clover-doctor --text` |
 | A loja (KDE Discover) não mostra pacotes ou falha ao instalar | Cache do PackageKit ou listas do APT desatualizadas | `sudo pkill packagekitd` e abra a loja de novo; rode `sudo apt update` |
 | Dúvida sobre comandos ou serviços | Não se aplica | Abra o `clover-help` ou o `clover-doctor` |
+| Atualizar o sistema sem reinstalar | Instalação antiga do Clover | `sudo clover-migrate` (veja `--check` e `--dry-run`); ele atualiza os pacotes e sincroniza tipografia, pastas XDG, perfil do Konsole e SDDM sem sobrescrever preferências |
+| O fundo da tela de login (SDDM) não é o do Plasma | `theme.conf.user` desatualizado | `sudo clover-wallpaper-sync` (ou a ação "Wallpaper do Plasma no SDDM" na Central) |
+| A fonte parece diferente entre KDE, GTK e Konsole | Perfil do usuário sem as chaves de tipografia | `clover-typography-sync` (como o próprio usuário) adiciona só as chaves que faltam; o `clover-migrate` já faz isso para todos os usuários |
+| O app Serviços do Brasil não abre o site | Sem navegador padrão ou `xdg-open` | Instale o Firefox ESR ou o Chromium (o `clover-cidadao` traz o Chromium) e rode `xdg-settings set default-web-browser firefox-esr.desktop` |
 
 ## Instalação no disco
 

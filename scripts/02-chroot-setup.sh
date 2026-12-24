@@ -20,11 +20,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
-CLOVER_INIT="${CLOVER_INIT:-sysvinit}"
-case "$CLOVER_INIT" in
-    sysvinit|openrc) ;;
-    *) echo "ERRO: CLOVER_INIT inválido: $CLOVER_INIT (use sysvinit ou openrc)" >&2; exit 2 ;;
-esac
 
 log() { printf '\033[1;34m[clover]\033[0m %s\n' "$*"; }
 die() { echo "ERRO: $*" >&2; exit 1; }
@@ -86,11 +81,6 @@ in_chroot apt-get install -y --no-install-recommends \
 mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/config/packages.list" | sed 's/#.*//' | awk '{$1=$1};1')
 log "Instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
 in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
-if [ "$CLOVER_INIT" = "openrc" ]; then
-    log "Variante OpenRC: instalando openrc (mantendo sysvinit-core como fallback)..."
-    in_chroot apt-get install -y --no-install-recommends openrc \
-        || die "Falha ao instalar openrc no chroot."
-fi
 
 # Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
@@ -162,13 +152,6 @@ in_chroot dpkg-query -W -f='${Status}\n' sysvinit-core 2>/dev/null | grep -q "in
 in_chroot dpkg-query -W -f='${Status}\n' live-config-sysvinit 2>/dev/null | grep -q "install ok installed" \
     || die "live-config-sysvinit NÃO está instalado!"
 log "Init confirmado: $(in_chroot dpkg-query -W -f='${Package} ${Version}' sysvinit-core)"
-if [ "$CLOVER_INIT" = "openrc" ]; then
-    in_chroot dpkg-query -W -f='${Status}\n' openrc 2>/dev/null | grep -q "install ok installed" \
-        || die "openrc NÃO está instalado na variante OpenRC."
-    in_chroot test -x /usr/sbin/openrc-init \
-        || die "openrc-init não encontrado em /usr/sbin/openrc-init."
-    log "OpenRC confirmado: $(in_chroot dpkg-query -W -f='${Package} ${Version}' openrc)"
-fi
 
 # --- Locales: en_US.UTF-8 default, pt_BR.UTF-8 available (universal) ---
 log "Configuring locales (en_US.UTF-8 default, pt_BR.UTF-8 available)..."
@@ -196,48 +179,14 @@ in_chroot update-rc.d clover-bootcheck defaults || true
 in_chroot update-rc.d live-config defaults || true
 in_chroot update-rc.d cron defaults || true
 in_chroot update-rc.d cups defaults || true
+in_chroot update-rc.d elogind defaults || true
+in_chroot update-rc.d dbus defaults || true
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
 in_chroot update-rc.d -f networking remove 2>/dev/null || true
 
-# --- Variante de init: SysVinit (padrão) ou OpenRC (ISO separada) ---
-if [ "$CLOVER_INIT" = "openrc" ]; then
-    log "Configurando a variante OpenRC (init selecionado, runlevels, fallback SysVinit)..."
-    mkdir -p "$CHROOT_DIR/etc/default/grub.d"
-    cat > "$CHROOT_DIR/etc/clover-init.conf" <<'EOF'
-# Clover GNU/Linux - init selecionado nesta ISO/sistema
-INIT=openrc
-EOF
-    cat > "$CHROOT_DIR/etc/default/grub.d/99-clover-init.cfg" <<'EOF'
-# Clover GNU/Linux - ISO OpenRC: inicia o OpenRC como PID 1.
-# Para voltar ao SysVinit: use "clover-init set sysvinit" ou retire init= do GRUB.
-GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} init=/sbin/openrc-init rw"
-EOF
-    if [ -f "$CHROOT_DIR/etc/os-release" ]; then
-        sed -i 's/^INIT=.*/INIT=openrc/' "$CHROOT_DIR/etc/os-release" "$CHROOT_DIR/usr/lib/os-release" 2>/dev/null || true
-    fi
-    # Runlevels do OpenRC: gettys (tty1..6) e os serviços essenciais do Clover.
-    in_chroot sh -c '
-        # Runlevels basicos do OpenRC (sysinit/boot) usados pelos scripts do pacote openrc.
-        for r in sysinit boot; do mkdir -p "/etc/runlevels/$r"; done
-        for s in root sysfs devfs udev; do
-            [ -x "/etc/init.d/$s" ] && rc-update add "$s" sysinit >/dev/null 2>&1 || true
-        done
-        for s in bootmisc hostname hwclock localmount modules mtab swap sysctl urandom zramswap; do
-            [ -x "/etc/init.d/$s" ] && rc-update add "$s" boot >/dev/null 2>&1 || true
-        done
-        for n in 1 2 3 4 5 6; do
-            ln -sf agetty /etc/init.d/agetty.tty$n
-            rc-update add "agetty.tty$n" default >/dev/null 2>&1 || true
-        done
-        for s in elogind dbus network-manager sddm clover-bootcheck live-config cron cups; do
-            [ -x "/etc/init.d/$s" ] && rc-update add "$s" default >/dev/null 2>&1 || true
-        done
-        true
-    '
-else
-    printf '# Clover GNU/Linux - init selecionado nesta ISO/sistema\nINIT=sysvinit\n' \
-        > "$CHROOT_DIR/etc/clover-init.conf"
-fi
+# --- Init padrão: SysVinit (o clover-init permite escolher runit depois) ---
+printf '# Clover GNU/Linux - init selecionado nesta ISO/sistema\nINIT=sysvinit\n' \
+    > "$CHROOT_DIR/etc/clover-init.conf"
 
 # --- Remover qualquer resquício de telemetria / pacotes proibidos ---
 log "Garantindo ausência de snap/flatpak pré-instalados..."

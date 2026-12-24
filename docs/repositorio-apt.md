@@ -11,7 +11,7 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
 1. **Pacotes do Clover** (`packaging/`):
    - `clover-base-config`, `clover-magic`, `clover-calamares`, `clover-archive-keyring`, `clover-repo`, `clover-apt-guard`;
-   - metapacotes: `clover-desktop`, `clover-extras`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`;
+   - metapacotes: `clover-desktop`, `clover-extras`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-rescue`;
    - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
    - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha a versão `<versão>+clover1`;
@@ -46,6 +46,8 @@ No Clover ou no Devuan, também dá para instalar os pacotes `clover-archive-key
 
 O `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin floatingskies.github.io` e `Pin-Priority: 600`. Assim os pacotes do Clover e os rebuilds `+cloverN` entram como atualização, sem misturar com `testing` ou `sid`. Os backports continuam com prioridade 100, só quando você pedir.
 
+Numa instalação existente, `sudo clover-migrate` garante a chave e a lista do repositório, atualiza os pacotes e sincroniza o desktop sem reinstalar.
+
 ## Build local do repositório
 
 ```bash
@@ -53,6 +55,8 @@ make repo                          # repo-out/ sem assinatura (teste local)
 make repo GPG_KEY=<KEYID>          # assinado (chave secreta já importada no gpg)
 bash scripts/verify-repo.sh --no-iso --repo repo-out
 ```
+
+Além dos `.deb`, o repositório publica `packages.manifest`, `backports.policy`, a regra de pinning `99-clover-repo` e `SHA256SUMS` (conferido pelo `build-repo.sh`).
 
 O script `scripts/build-repo.sh` aceita:
 
@@ -67,9 +71,10 @@ Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publ
 ```bash
 sudo apt install clover-desktop   # identidade + Central + Calamares + repo + guarda
 sudo apt install clover-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + ferramentas de desenvolvimento + clover-brasil (o que é pesado fica fora da ISO padrão)
-sudo apt install clover-brasil    # kit Brasil: trabalho + contas e documentos + português pt-BR (Firefox, corretor, LibreOffice)
+sudo apt install clover-brasil    # Serviços do Brasil + trabalho + contas e documentos + português pt-BR (Firefox, corretor, LibreOffice)
 sudo apt install clover-trabalho  # LibreOffice em português + fontes compatíveis com Word
 sudo apt install clover-financas  # HomeBank, KeePassXC, PDF Arranger, qpdf, OCRmyPDF, Tesseract pt-BR, Simple Scan
+sudo apt install clover-cidadao   # Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger e corretor
 sudo apt install clover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux)
 sudo apt install clover-devel     # git, build-essential, cmake, gdb, Python 3, jq, shellcheck
 sudo apt install clover-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio

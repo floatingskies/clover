@@ -1,0 +1,15 @@
+[Wallpaper]
+defaultWallpaperTheme=Clover
+defaultFileSuffix=.jpg
+defaultWidth=1920
+defaultHeight=1080
+
+[ContrastEffect]
+# Contraste discreto para legendas legiveis em papeis de parede claros ou escuros.
+enabled=true
+contrast=0.38
+intensity=1.02
+saturation=3
+
+[AdaptiveTransparency]
+enabled=true

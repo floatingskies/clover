@@ -2,7 +2,7 @@
 
 | Versão | Nome | Situação | Novidades |
 |---|---|---|---|
-| **27** | **Alfa** | **Atual** | Base completa, escolha do init (`clover-init`: SysVinit, OpenRC ou runit; ISOs separadas SysVinit e OpenRC), loja KDE Discover (APT; Flatpak opcional), ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, temas GTK (Raspberry, Clover, Pop; claro e escuro), papéis de parede da comunidade em pacote extra, ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
+| **27** | **Alfa** | **Atual** | Base completa, ISO única SysVinit (`clover-amd64.iso`) com runit opcional pelo `clover-init`, loja KDE Discover (APT; Flatpak opcional), ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB), perfil Clover do Konsole, contraste discreto no Breeze, papel de parede do Plasma no SDDM (`clover-wallpaper-sync`), atualização sem reinstalar (`clover-migrate`), app Serviços do Brasil e metapacote `clover-cidadao`, temas GTK (Raspberry, Clover, Pop; claro e escuro), papéis de parede da comunidade em pacote extra, ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
 | 28 | Beta | Próxima | A planejar |
 
 ## 27 "Alfa"
@@ -16,10 +16,13 @@
 - Módulos do Sistema (KCM): `kscreen` (monitores), `powerdevil` (energia e bateria), `bluedevil` (Bluetooth), `kde-config-updates` (atualizações), `kgamma` (gamma/cor dos monitores) e `kde-config-gtk-style-preview`; `kde-config-flatpak` e `plasma-firewall` nas ações Flatpak e Firewall. As ações da Central apontam para os nomes certos (`kcm_kscreen`, `kcm_powerdevilprofilesconfig`, `kcm_updates`, `kcm_kgamma`).
 - Loja de aplicativos: KDE Discover (`plasma-discover`, APT via PackageKit; `plasma-discover-backend-flatpak` junto com a ação Flatpak + Flathub). Atalho Clover Store na área de trabalho, ação na Central Clover e nas Boas-vindas, tópico na Ajuda e verificação no `clover-doctor`.
 - Tema Breeze para GTK 3: `breeze-gtk-theme` no ISO, `settings.ini` e `gtkrc` do skel em Breeze, `clover-look breeze/breeze-dark` e ações Breeze/Breeze Dark na Central Clover.
-- Brasil no dia a dia: metapacotes `clover-brasil`, `clover-trabalho` e `clover-financas` no repositório (português pt-BR, LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF Arranger, qpdf, OCRmyPDF, Simple Scan), ação OnlyOffice + Zoom por Flatpak e pasta de favoritos Brasil no Firefox ESR (`policies.json`).
+- Brasil no dia a dia: app Serviços do Brasil (`clover-brasil`) e metapacotes `clover-brasil`, `clover-trabalho`, `clover-financas` e `clover-cidadao` no repositório (português pt-BR, LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, Chromium, Java, PDF Arranger, qpdf, OCRmyPDF, Simple Scan), ação OnlyOffice + Zoom por Flatpak e pasta de favoritos Brasil no Firefox ESR (`policies.json`).
+- Tipografia e Konsole: fontconfig com hinting leve/RGB, GTK 3/4 globais, `kdeglobals` do skel com Noto Sans 10/96 DPI, perfil `Clover` com `CloverLowContrast` no Konsole, `clover-typography-sync` e `clover-desktop-sync` para perfis existentes.
+- Breeze com contraste discreto no papel de parede (`plasmarc` via `dpkg-divert` em `breeze-light`/`breeze-dark`) e `clover-wallpaper-sync` para copiar o papel de parede do Plasma ao SDDM.
+- Migração sem reinstalar: `clover-migrate [--check|--dry-run]` atualiza os pacotes, garante o repositório, sincroniza SDDM, tipografia, pastas XDG e perfil do Konsole e confere a versão.
 - Base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`.
 - Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE (cores, Plasma e ícones).
-- Escolha do init: duas ISOs separadas (`clover-sysvinit-amd64.iso` e `clover-openrc-amd64.iso`) e `clover-init status | list | set sysvinit|openrc|runit`.
+- Init: ISO única `clover-amd64.iso` com SysVinit; `clover-init status | list | set sysvinit|runit` (OpenRC removido do projeto).
 - Logo: `clover-logo.png` e SVG simbólico dinâmico. Papel de parede padrão: `clover-eduardo-bresciani-N-S75zDzW2c.jpg`, no Plasma e no SDDM (tema Breeze). Papéis de parede da comunidade no pacote extra `clover-wallpapers` (`clover-main.jpg` e 20 fotos do Unsplash).
 
 ## Como preparar a próxima versão (28 Beta)

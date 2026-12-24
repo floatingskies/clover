@@ -1,4 +1,14 @@
-# Clover GNU/Linux - KDE vanilla: only the Clover menu logo icon theme.
-# Every other KDE setting uses the upstream Breeze defaults.
+# Clover GNU/Linux - KDE vanilla (Breeze) com tipografia alinhada.
+# Cores, efeitos, painel e temas continuam nos padroes do Plasma 6. A logo do
+# Clover vem do proprio tema Breeze (e do Breeze Dark), que recebe o icone do
+# menu Iniciar no pacote clover-base-config.
+[General]
+font=Noto Sans,10,-1,5,50,0,0,0,0,0
+fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
+XftAntialias=true
+XftHintStyle=hintslight
+XftSubPixel=rgb
+forceFontDPI=96
+
 [Icons]
 Theme=breeze

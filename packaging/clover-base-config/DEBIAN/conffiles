@@ -26,3 +26,7 @@
 /etc/sysctl.d/99-clover-gaming.conf
 /etc/modprobe.d/clover-macbook.conf
 /etc/initramfs-tools/hooks/clover-hardware
+/etc/skel/.config/konsolerc
+/etc/fonts/conf.d/99-clover-hinting.conf
+/etc/gtk-3.0/settings.ini
+/etc/gtk-4.0/settings.ini

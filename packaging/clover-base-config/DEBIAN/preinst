@@ -60,6 +60,10 @@ case "$1" in
         done
         divert_file /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults \
             /usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults.upstream
+        for t in breeze-light breeze-dark; do
+            divert_file "/usr/share/plasma/desktoptheme/$t/plasmarc" \
+                "/usr/share/plasma/desktoptheme/$t/plasmarc.upstream"
+        done
         ;;
 esac
 

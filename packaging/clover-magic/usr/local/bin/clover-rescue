@@ -5,7 +5,8 @@ Clover GNU/Linux - clover-rescue (Python 3 + GTK 3)
 =====================================================================
 Recovery and maintenance center: GParted, TestDisk/PhotoRec, smartctl,
 ddrescue/fsarchiver instructions, Timeshift, a diagnosis pack and a terminal.
-Uses the native GTK 3 theme (no custom CSS).
+Uses the native GTK 3 theme (no custom CSS). Tools open directly: GParted and
+Timeshift through polkit/pkexec, TestDisk and smartctl in Konsole with sudo.
 
 Usage:
   clover-rescue                 open the window (text mode without display)
@@ -24,26 +25,30 @@ from pathlib import Path
 
 APP_NAME = "Clover Rescue"
 APP_VERSION = "27.0.0"
-MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [
     ("gparted", "Edit partitions and disks (GParted)",
-     "gparted", "Edit partitions and disks (GParted)", "drive-harddisk"),
+     "pkexec /usr/sbin/gparted",
+     "Edit partitions and disks (GParted)", "drive-harddisk"),
     ("testdisk", "Recover partitions and files (TestDisk / PhotoRec)",
-     "konsole -e testdisk", "Recover partitions and files (TestDisk / PhotoRec)", "edit-undo"),
+     "konsole --title \"Clover Rescue: TestDisk\" -e sh -c \"sudo testdisk; exec bash\"",
+     "Recover partitions and files (TestDisk / PhotoRec)", "edit-undo"),
     ("smart", "Check disk health (smartctl)",
-     "for d in /dev/sd? /dev/nvme?n1; do [ -b \"$d\" ] && echo \"===== $d =====\" && smartctl -H -A \"$d\"; done",
+     "konsole --title \"Clover Rescue: smartctl\" -e sh -c \"for d in /dev/sd? /dev/nvme?n1; do [ -b \\\"$d\\\" ] && echo \\\"===== $d =====\\\" && sudo smartctl -H -A \\\"$d\\\"; done; exec bash\"",
      "Check disk health (smartctl)", "drive-harddisk"),
     ("clone", "Clone a disk or partition (ddrescue / fsarchiver)",
-     "konsole -e sh -c \"echo 'Use: ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
+     "konsole --title \"Clover Rescue: clone\" -e sh -c \"echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
      "Clone a disk or partition", "edit-copy"),
     ("timeshift", "Backup or restore the system (Timeshift)",
-     "timeshift-gtk", "Backup or restore the system (Timeshift)", "document-save"),
+     "pkexec /usr/bin/timeshift-launcher",
+     "Backup or restore the system (Timeshift)", "document-save"),
     ("diagnose", "Create a diagnosis pack in /tmp",
-     "/usr/local/bin/clover-rescue --diagnostico", "Create a diagnosis pack in /tmp", "utilities-system-monitor"),
+     "/usr/local/bin/clover-rescue --diagnostico",
+     "Create a diagnosis pack in /tmp", "utilities-system-monitor"),
     ("terminal", "Open a recovery terminal",
-     "konsole", "Open a recovery terminal", "utilities-terminal"),
+     "konsole --title \"Clover Rescue: terminal\"",
+     "Open a recovery terminal", "utilities-terminal"),
 ]
 TOOLS_BY_ID = {t[0]: t for t in TOOLS}
 
@@ -138,21 +143,19 @@ def run_gui():
     except Exception:
         return None
 
-    def run_magic(title, cmd):
-        if os.path.isfile(MAGIC) and os.access(MAGIC, os.X_OK):
-            subprocess.Popen([MAGIC, title, cmd], start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
-        else:
-            subprocess.Popen(["pkexec", "bash", "-c", cmd], start_new_session=True,
-                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL)
-
-    def run_direct(cmd):
-        parts = cmd.split()
+    def run_direct(tid, cmd):
+        # GParted/Timeshift run through pkexec (polkit); TestDisk/smartctl/clone
+        # and terminal open in their own Konsole with sudo inside. No command
+        # wrapper: the tools open straight away.
+        parts = cmd if isinstance(cmd, list) else subprocess.list2cmdline([cmd])
         try:
-            subprocess.Popen(parts, start_new_session=True, stdin=subprocess.DEVNULL,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            if isinstance(cmd, list):
+                subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            else:
+                subprocess.Popen(["/bin/sh", "-c", parts], start_new_session=True,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
         except OSError:
             pass
 
@@ -177,7 +180,7 @@ def run_gui():
     root.set_border_width(14)
     win.add(root)
 
-    intro = Gtk.Label(label="Tools to fix, diagnose and back up your system. Each one shows the command before it runs.")
+    intro = Gtk.Label(label="Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo.")
     intro.set_xalign(0)
     intro.set_line_wrap(True)
     intro.get_style_context().add_class("dim-label")
@@ -193,13 +196,17 @@ def run_gui():
     def on_row(_lb, row):
         tid = row.tool_id
         cmd = action_cmd(tid)
-        if tid in ("gparted", "timeshift", "terminal"):
-            if tid == "terminal":
-                run_magic("Clover Rescue: terminal", cmd)
-            else:
-                run_direct(cmd)
-        else:
-            run_magic(f"Clover Rescue: {tid}", cmd)
+        if tid == "diagnose":
+            out = make_diagnostico()
+            dlg = Gtk.MessageDialog(transient_for=win, modal=True,
+                                    message_type=Gtk.MessageType.INFO,
+                                    buttons=Gtk.ButtonsType.CLOSE,
+                                    text="Diagnosis pack created")
+            dlg.format_secondary_text(f"File: {out}\n\nAttach this file to a bug report or support request.")
+            dlg.run()
+            dlg.destroy()
+            return
+        run_direct(tid, cmd)
 
     for tid, label, cmd, _lbl, icon in TOOLS:
         row = Gtk.ListBoxRow()

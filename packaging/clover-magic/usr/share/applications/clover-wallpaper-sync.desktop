@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Use the Plasma wallpaper on SDDM
+Name[pt_BR]=Usar wallpaper do Plasma no SDDM
+Comment=Copies the current KDE Plasma wallpaper to the login screen (SDDM, Breeze theme), keeping the Clover logo.
+Comment[pt_BR]=Coloca o papel de parede atual do KDE Plasma na tela de login (SDDM, tema Breeze), mantendo a logo do Clover.
+Exec=/usr/local/bin/clover-magic-cmd "Wallpaper do SDDM" "/usr/local/bin/clover-wallpaper-sync"
+Icon=preferences-desktop-wallpaper
+Terminal=false
+Categories=Settings;DesktopSettings;

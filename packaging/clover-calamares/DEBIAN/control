@@ -9,8 +9,8 @@ Replaces: calamares-settings-debian
 Section: admin
 Priority: optional
 Description: Calamares installer configuration and branding for Clover GNU/Linux
- Calamares configuration tuned for init freedom (SysVinit default, OpenRC and
- runit supported): Clover branding, partitioning, GRUB bootloader (BIOS+UEFI),
- post-install cleanup (remove live leftovers, autologin, live sudoers and
- enable services with update-rc.d). Universal: locale and keyboard are chosen
- by the user in the installer.
+ Calamares configuration for Clover GNU/Linux (SysVinit): Clover branding,
+ partitioning, GRUB bootloader (BIOS+UEFI), post-install cleanup (remove live
+ leftovers, autologin, live sudoers, installer shortcut and enable services
+ with update-rc.d). Universal: locale and keyboard are chosen by the user in
+ the installer.

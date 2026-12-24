@@ -12,7 +12,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO="${1:-$REPO_ROOT/dist/clover-sysvinit-amd64.iso}"
+ISO="${1:-$REPO_ROOT/dist/clover-amd64.iso}"
 TIMEOUT="${2:-300}"
 
 log() { printf '\033[1;34m[clover-smoke]\033[0m %s\n' "$*"; }
@@ -38,16 +38,12 @@ xorriso -osirrox on -indev "$ISO" \
     || die "Não foi possível extrair kernel/initrd da ISO."
 
 SERIAL="$TMP/serial.log"
-BOOT_INIT=""
 EXPECT_PID1="init"
-case "$(basename "$ISO")" in
-    *openrc*) BOOT_INIT=" init=/sbin/openrc-init rw"; EXPECT_PID1="openrc-init" ;;
-esac
 ARGS=(
     -m 2048 -smp 2 -display none -no-reboot
     -cdrom "$ISO"
     -kernel "$TMP/vmlinuz" -initrd "$TMP/initrd.img"
-    -append "boot=live components username=clover console=ttyS0,115200n8 nosplash${BOOT_INIT}"
+    -append "boot=live components username=clover console=ttyS0,115200n8 nosplash"
     -serial "file:$SERIAL"
     -monitor none
 )

@@ -171,6 +171,11 @@ gtk-theme-name=$GTK
 gtk-icon-theme-name=$ICONS
 gtk-application-prefer-dark-theme=$PREFER_DARK
 gtk-font-name=Noto Sans 10
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintslight
+gtk-xft-rgba=rgb
+gtk-xft-dpi=98304
 EOF
 if [ -n "$GSETTINGS" ]; then
     run_user "$GSETTINGS" set org.gnome.desktop.interface gtk-theme "$GTK" >/dev/null 2>&1 || true
