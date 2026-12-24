@@ -26,6 +26,7 @@ Command line modes (no GTK or display needed):
 import os
 import shlex
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -1454,6 +1455,9 @@ def run_gui():
             win.rebuild()
 
     app.connect("activate", on_activate)
+    # Logout/shutdown: KDE sends SIGTERM; quit the application cleanly.
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (app.quit(), False)[1])
     return app.run([sys.argv[0]])
 
 

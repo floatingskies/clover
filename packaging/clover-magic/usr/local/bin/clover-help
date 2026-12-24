@@ -15,6 +15,7 @@ Usage:
   clover-help --version
 """
 import os
+import signal
 import sys
 
 APP_NAME = "Clover Help"
@@ -495,6 +496,9 @@ def run_gui():
 
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
     Gtk.main()
     return 0
 

@@ -14,6 +14,7 @@ Uso:
   clover-brasil --version
 """
 import os
+import signal
 import subprocess
 import sys
 import unicodedata
@@ -139,7 +140,7 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
+        from gi.repository import GLib, Gtk
     except Exception:
         return None
 
@@ -268,6 +269,9 @@ def run_gui():
     search.connect("search-changed", filter_rows)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
     Gtk.main()
     return 0
 

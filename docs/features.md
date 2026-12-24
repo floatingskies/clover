@@ -25,7 +25,7 @@
 
 ## Desktop e ferramentas (Python + GTK 3, tema nativo)
 
-Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o tema GTK nativo, sem CSS próprio. Assim elas seguem o tema Raspberry, Clover ou Pop escolhido. Todas também funcionam no terminal (`--text`, `--dry-run`).
+Todas as ferramentas gráficas do Clover usam Python 3 e GTK 3 (PyGObject) com o tema GTK nativo, sem CSS próprio. Assim elas seguem o tema Raspberry, Clover ou Pop escolhido. Todas também funcionam no terminal (`--text`, `--dry-run`). Todas tratam `SIGTERM`, `SIGINT` e `SIGHUP` para fechar a janela e sair na hora quando você desliga ou reinicia o computador, sem segurar o logout do KDE.
 
 - **Central Clover (`central-clover`):** categorias Início, Hardware, Software, Aparência, Sistema, Rede, Configurações e Ferramentas; busca (`Ctrl+F`, `Esc` limpa); mostra se cada item já está instalado com `dpkg-query`; cada ação mostra o comando exato e pode copiá-lo; ações de administrador rodam em um terminal pelo `clover-magic-cmd` e gravam log em `/var/log/clover/`. As Configurações abrem direto a página certa do desktop.
 - **`clover-welcome`:** janela de boas-vindas no primeiro login (só uma vez). O botão "Instalar o Clover" aparece apenas no modo live.

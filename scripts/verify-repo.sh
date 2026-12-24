@@ -944,6 +944,17 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-backup ] \
 else
     fail "clover-backup or security/backup actions missing"
 fi
+SIG_OK=1
+for f in \
+    packaging/clover-magic/usr/local/bin/central-clover \
+    packaging/clover-magic/usr/local/bin/clover-help \
+    packaging/clover-magic/usr/local/bin/clover-services \
+    packaging/clover-magic/usr/local/bin/clover-rescue \
+    packaging/clover-magic/usr/local/bin/clover-welcome \
+    packaging/clover-brasil/usr/local/bin/clover-brasil; do
+    grep -q 'signal.SIGTERM' "$f" && grep -q 'GLib.unix_signal_add' "$f" || { SIG_OK=0; fail "$f: missing SIGTERM/SIGINT/SIGHUP handler for logout/shutdown"; }
+done
+[ "$SIG_OK" -eq 1 ] && ok "Clover GTK tools close themselves on SIGTERM/SIGINT/SIGHUP (logout/reboot/shutdown does not wait for them)"
 HELP_DRY="$(python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null || true)"
 HELP_TEXT="$(python3 packaging/clover-magic/usr/local/bin/clover-help --text 2>/dev/null || true)"
 if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
