@@ -446,15 +446,16 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
     && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/branding.desc" \
-    && grep -q 'show.qml' "$BE/branding.desc" && grep -q 'Clover GNU/Linux 27 (Alfa)' "$BE/show.qml" \
+    && ! grep -q '^slideshow:' "$BE/branding.desc" \
+    && [ ! -e "$BE/show.qml" ] && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding with high-contrast stylesheet.qss"
+    ok "Calamares: Clover GNU/Linux 27 (Alfa) branding with high-contrast stylesheet.qss, sem slideshow/wallpaper"
 else
     fail "Calamares without 27 (Alfa) branding or contrast stylesheet.qss"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
-    && grep -q 'clover-welcome.png' "$BE/show.qml" \
+    && grep -q 'productWelcome:.*clover-welcome.png' "$BE/branding.desc" \
     && grep -q 'productLogo:.*clover-logo.png' "$BE/branding.desc"; then
     ok "Calamares branding uses the Clover logo and the Tux+Clover image (no Kurani artwork)"
 else
@@ -748,7 +749,7 @@ for dsk in packaging/clover-magic/usr/share/applications/clover-doctor.desktop p
 done
 if grep -q 'clover-logo.png' packaging/clover-magic/usr/local/bin/clover-services \
     && grep -q 'clover-logo.png' packaging/clover-magic/usr/local/bin/clover-rescue \
-    && grep -q 'clover-welcome.png' packaging/clover-calamares/etc/calamares/branding/clover/show.qml; then
+    && grep -q 'productWelcome:.*clover-welcome.png' packaging/clover-calamares/etc/calamares/branding/clover/branding.desc; then
     ok "Clover logo icons on the tools (desktop entries and windows)"
 else
     fail "Clover logo icons missing in tools"

@@ -29,12 +29,9 @@ images:
     productIcon:         "clover-logo.png"
     productWelcome:      "clover-welcome.png"
 
-slideshow: "show.qml"
-
 style:
     SidebarBackground:         "#eef5ef"
     SidebarText:               "#16281d"
     SidebarTextCurrent:        "#ffffff"
     SidebarBackgroundCurrent:  "#2f7d3a"
 
-slideshowAPI: 2

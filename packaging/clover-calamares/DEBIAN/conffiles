@@ -12,4 +12,3 @@
 /etc/calamares/modules/finished.conf
 /etc/calamares/modules/shellprocess@clover-postinstall.conf
 /etc/calamares/branding/clover/branding.desc
-/etc/calamares/branding/clover/show.qml
