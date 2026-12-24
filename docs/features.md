@@ -39,7 +39,8 @@ Each family provides a GTK 3 theme (`/usr/share/themes`), a KDE colour scheme (`
 ## Logo, symbolic logo and wallpapers
 
 - **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes, pixmaps, Clover/CloverDark icon themes (`start-here`, `start-here-kde`, `start-here-kde-symbolic`), Kickoff, SDDM, Calamares and the tools.
-- **Symbolic logo:** `clover-symbolic.svg` converted into dynamic SVGs (`clover-logo.svg`, `clover-logo-symbolic.svg`, `distributor-logo.svg`, `distributor-logo-symbolic.svg`) using `currentColor` + `ColorScheme-Text` (Breeze convention), so the desktop recolours them for light and dark themes.
+- **Logo SVGs:** `clover-logo.svg` and `distributor-logo.svg` embed `clover-logo.png`; `clover-tux.svg` embeds `clover-tux.png`. The PNG is included as base64 inside an `<image>` element, so the SVG always matches the artwork (no hand-drawn or pre-generated path).
+- **Symbolic logo:** `clover-logo-symbolic.svg` and `distributor-logo-symbolic.svg` use `currentColor` + `ColorScheme-Text` (Breeze convention), so the desktop recolours them for light and dark themes.
 - **Wallpapers:** `clover-main.jpg` (default) plus 20 Unsplash photos from the project root, all normalized to 1920x1080, in `/usr/share/backgrounds/clover/` and each in `/usr/share/wallpapers/Clover-*` for the KDE wallpaper selector.
 - **fastfetch:** `/etc/xdg/fastfetch/config.jsonc` uses `/usr/share/clover/clover-logo.txt` (ASCII art of the root `clover-logo.txt`) in Clover green; the upstream patch `+clover1` embeds the same art and detects `ID=clover`.
 

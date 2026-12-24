@@ -127,4 +127,4 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Assinatura "Clover": `clover-wordmark.png`.
 - Default wallpaper: `/usr/share/backgrounds/clover/clover-main.jpg`.
 - 20 extra Unsplash wallpapers (1920x1080) with the credit in the file name.
-- Logos: `clover-logo.png` (from the project artwork) and the dynamic symbolic SVG `clover-symbolic.svg` → `clover-logo.svg` / `-symbolic` / `distributor-logo*`.
+- Logos: `clover-logo.png` (from the project artwork) and `clover-tux.png` are embedded (base64 `<image>`) in `clover-logo.svg`, `distributor-logo.svg` and `clover-tux.svg`; the `*-symbolic.svg` files stay dynamic (`currentColor`).

@@ -283,6 +283,7 @@ for asset in \
     usr/share/icons/hicolor/256x256/apps/clover-logo.png \
     usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     usr/share/icons/hicolor/scalable/apps/clover-logo.svg \
+    usr/share/icons/hicolor/scalable/apps/clover-tux.svg \
     usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg \
     usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg \
     etc/xdg/fastfetch/config.jsonc \
@@ -477,7 +478,8 @@ else
     fail "Kickoff (appletsrc) without icon=clover-logo-symbolic"
 fi
 if python3 - <<'PYS'
-import re, os
+import re, os, base64
+import xml.etree.ElementTree as ET
 from pathlib import Path
 root = Path('packaging/clover-base-config')
 def lum(h):
@@ -494,17 +496,31 @@ def check_plain(p, mode):
     l=lum(m.group(1))
     if mode=='light': assert l < 90, (p, m.group(1), l)
     else: assert l > 190, (p, m.group(1), l)
-for n in ('clover-logo.svg','clover-logo-symbolic.svg','distributor-logo.svg','distributor-logo-symbolic.svg'):
+def check_embedded(p, src):
+    assert (root/p).is_file(), p
+    t=(root/p).read_text(encoding='utf-8')
+    ET.fromstring(t)
+    assert '<image' in t and 'preserveAspectRatio' in t, p
+    assert 'viewBox="0 0 512 512"' in t, p
+    m=re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', t)
+    assert m, p
+    assert base64.b64decode(m.group(1)) == (root/src).read_bytes(), p
+for n in ('clover-logo.svg','distributor-logo.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
-        p=f'{base}/{n}'
-        check_plain(p, 'light')
+        check_embedded(f'{base}/{n}', 'usr/share/icons/hicolor/512x512/apps/clover-logo.png')
+for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
+    check_embedded(f'{base}/clover-tux.svg', 'usr/share/icons/hicolor/512x512/apps/clover-tux.png')
+for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
+    for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
+        check_plain(f'{base}/{n}', 'light')
 for theme, mode in (('Clover','light'),('CloverDark','dark')):
-    for n in ('clover-logo.svg','distributor-logo.svg'):
-        check_plain(f'usr/share/icons/{theme}/scalable/apps/{n}', mode)
     sd=root/'usr/share/icons'/theme/'scalable/apps'
     for n, tgt in (('clover-logo-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
                    ('start-here-kde-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
                    ('start-here-symbolic.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg'),
+                   ('clover-logo.svg','/usr/share/icons/hicolor/scalable/apps/clover-logo.svg'),
+                   ('distributor-logo.svg','/usr/share/icons/hicolor/scalable/apps/distributor-logo.svg'),
+                   ('clover-tux.svg','/usr/share/icons/hicolor/scalable/apps/clover-tux.svg'),
                    ('start-here-kde.svg','clover-logo.svg'), ('start-here.svg','clover-logo.svg')):
         p=sd/n
         assert p.is_symlink() and os.readlink(p)==tgt, (p, os.readlink(p) if p.is_symlink() else None)
@@ -514,9 +530,9 @@ dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
 assert 'Icon=clover-logo-symbolic' in dk
 PYS
 then
-    ok "dynamic SVG logos (Clover logo + symbolic): currentColor/ColorScheme-Text, -symbolic and per-theme colours"
+    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; symbolic SVGs stay dynamic (currentColor)"
 else
-    fail "dynamic SVG logos missing or wrong"
+    fail "SVG logos missing or wrong (embedded PNG or dynamic symbolic)"
 fi
 
 # ===========================================================================

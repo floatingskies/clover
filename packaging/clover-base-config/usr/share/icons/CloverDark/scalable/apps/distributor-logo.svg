@@ -1,10 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- CloverDark/distributor-logo.svg Dynamic SVG for Clover GNU Linux: the colour comes from currentColor
-     and the ColorScheme-Text class (Breeze convention). Symbolic icons are
-     recoloured by the desktop theme (dark on light themes, light on dark). -->
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 983 983">
-  <style type="text/css" id="current-color-scheme">
-    .ColorScheme-Text { color:#d1fae5; }
-  </style>
-  <path class="ColorScheme-Text" fill="currentColor" fill-rule="evenodd" stroke="none" d="m 474.15434,520.74253 c 0,0 -4.83375,266.26965 -6.90534,281.04708 -2.07159,14.77739 -5.10996,37.56499 -18.3682,57.72857 -13.25824,20.16357 -45.98952,64.63391 -113.10936,65.46251 -67.11982,0.8287 -96.12222,-29.4167 -96.12222,-29.4167 0,0 -14.36309,-11.60093 -23.75435,-22.51136 -9.39124,-10.91043 -21.82085,-39.77471 -21.82085,-39.77471 0,0 -8.4245,-22.7876 -8.01019,-40.60337 0.41433,-17.81576 0,-0.13812 0,-0.13812 0,0 -59.93829,-6.62912 -91.702823,-52.20433 -31.764529,-45.5752 -31.073995,-76.64921 -30.659677,-87.97394 0.414322,-11.32474 3.176454,-57.03804 20.301677,-78.58268 17.125233,-21.54467 36.322063,-42.12255 48.751653,-46.68008 12.4296,-4.55749 23.75435,-12.7058 46.68007,-15.05361 22.92569,-2.34781 283.53296,5.93859 284.77594,6.21481 1.24293,0.27625 8.2864,0.5524 9.94367,2.4859 z"/>
-</svg>
+/usr/share/icons/hicolor/scalable/apps/distributor-logo.svg
