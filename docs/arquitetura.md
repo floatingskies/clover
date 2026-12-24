@@ -52,7 +52,8 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4 ou zstd) e marcador de boot; o `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBook (teclado SPI, touchpad, SMC, gmux) e GPUs Intel, AMD e NVIDIA no initramfs; `hid_apple fnmode=2`. A etapa 02 regenera os initrds depois dos pacotes locais.
-- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=breeze`, o Breeze original), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue` e `clover-install`). KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
+- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=breeze`, o Breeze original), `.config/gtk-3.0/settings.ini` e `.config/gtk-2.0/gtkrc` com tema Breeze (para os apps GTK seguirem o KDE), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue` e `clover-install`). KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
+- `/usr/lib/firefox-esr/distribution/policies.json`: pasta de favoritos **Brasil** no Firefox ESR (gov.br, Meu INSS, Receita Federal, Carteira de Trabalho Digital, Correios e bancos).
 - `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
 
 ### `clover-magic`
@@ -75,7 +76,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`: só declaram `Depends` e ficam publicados no repositório APT.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-rescue`, `clover-brasil`, `clover-trabalho`, `clover-financas`: só declaram `Depends` e ficam publicados no repositório APT. O `clover-brasil` junta `clover-trabalho` (LibreOffice em português e fontes compatíveis com Word) e `clover-financas` (HomeBank, KeePassXC, PDF, OCR em português e scanner), além dos pacotes de português do Firefox e do LibreOffice; o `clover-extras` também depende dele.
 
 ### `clover-archive-keyring`
 

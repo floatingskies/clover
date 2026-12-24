@@ -13,7 +13,7 @@ Comandos rápidos:
 
 ```bash
 central-clover                 # Central Clover (Python + GTK 3)
-clover-look clover|raspberry|pop|clover-dark|raspberry-dark|pop-dark
+clover-look breeze|breeze-dark|clover|raspberry|pop|clover-dark|raspberry-dark|pop-dark
 clover-init status|list|set sysvinit|openrc|runit
 clover-doctor --text
 clover-services

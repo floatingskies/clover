@@ -238,7 +238,7 @@ mapfile -t PKGS < <(grep -vE '^\s*(#|$)' config/packages.list | sed 's/#.*//' | 
 BAD=()
 for p in "${PKGS[@]}"; do echo "$p" | grep -qE "$FORBIDDEN" && BAD+=("$p"); done
 if [ "${#BAD[@]}" -gt 0 ]; then fail "packages.list has forbidden packages: ${BAD[*]}"; else ok "packages.list without systemd/snapd/flatpak/PIM suite ($(( ${#PKGS[@]} )) packages)"; fi
-for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter plasma-discover; do
+for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter plasma-discover breeze-gtk-theme; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list includes $need" || fail "packages.list missing $need"
 done
 printf '%s\n' "${PKGS[@]}" | grep -qx 'python3-pyqt6' && fail "packages.list still has python3-pyqt6 (tools now use GTK 3)" || ok "packages.list: no PyQt6 (tools use GTK 3)"
@@ -567,7 +567,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power accessibility default-apps look hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam brasil trabalho financas apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power accessibility default-apps look hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -719,6 +719,8 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-look ]; then
         out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$m" 2>/dev/null | tail -1)"
         case "$out" in *"mode=$m scheme=$sc icons=$ic gtk=$gtk"*) ;; *) LOOK_OK=0; echo "  clover-look $m: $out" ;; esac
     done <<'LOOKEOF'
+breeze Breeze breeze Breeze Breeze
+breeze-dark BreezeDark breeze-dark Breeze-Dark Breeze-Dark
 clover Breeze breeze Clover Clover
 clover-dark BreezeDark breeze-dark Clover-Dark Clover-Dark
 raspberry Breeze breeze Raspberry Raspberry
@@ -800,6 +802,63 @@ if grep -qx 'kde-plasma-desktop' config/packages.list \
     ok "vanilla KDE daily base (Spectacle, SDDM settings, KWallet, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
 else
     fail "KDE daily base or Debian/Devuan base improvements missing in packages.list"
+fi
+if grep -qx 'breeze-gtk-theme' config/packages.list \
+    && [ -s packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini ] \
+    && grep -q '^gtk-theme-name=Breeze$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && grep -q '^gtk-icon-theme-name=breeze$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini \
+    && [ -s packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc ] \
+    && grep -q 'gtk-theme-name = "Breeze"' packaging/clover-base-config/etc/skel/.config/gtk-2.0/gtkrc \
+    && grep -q '/etc/skel/.config/gtk-3.0/settings.ini' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '/etc/skel/.config/gtk-2.0/gtkrc' packaging/clover-base-config/DEBIAN/conffiles \
+    && bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze 2>/dev/null | grep -q '^gtk settings.ini: gtk-theme-name=Breeze ' \
+    && bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze-dark 2>/dev/null | grep -q '^gtk settings.ini: gtk-theme-name=Breeze-Dark ' \
+    && grep -q '"id": "theme-breeze"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "theme-breeze-dark"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "Breeze for GTK 3: breeze-gtk-theme, skel settings.ini/gtkrc, clover-look breeze/breeze-dark and Control Center actions (GTK apps follow KDE Breeze)"
+else
+    fail "Breeze GTK 3 theme incomplete (package, skel config, clover-look or actions)"
+fi
+if [ -s packaging/clover-brasil/DEBIAN/control ] \
+    && [ -s packaging/clover-trabalho/DEBIAN/control ] \
+    && [ -s packaging/clover-financas/DEBIAN/control ] \
+    && grep -q 'Depends: clover-trabalho, clover-financas, firefox-esr-l10n-pt-br' packaging/clover-brasil/DEBIAN/control \
+    && grep -q 'hunspell-pt-br' packaging/clover-brasil/DEBIAN/control \
+    && grep -q 'libreoffice-l10n-pt-br' packaging/clover-trabalho/DEBIAN/control \
+    && grep -q 'homebank' packaging/clover-financas/DEBIAN/control \
+    && grep -q 'keepassxc' packaging/clover-financas/DEBIAN/control \
+    && grep -q 'ocrmypdf' packaging/clover-financas/DEBIAN/control \
+    && grep -q 'clover-brasil' packaging/clover-extras/DEBIAN/control \
+    && grep -q 'clover-brasil' scripts/build-repo.sh \
+    && grep -q 'clover-trabalho' scripts/build-repo.sh \
+    && grep -q 'clover-financas' scripts/build-repo.sh \
+    && grep -q '"id": "brasil"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "trabalho"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "financas"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'org.onlyoffice.desktopeditors' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'us.zoom.Zoom' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^brasil' \
+    && [ -s packaging/clover-base-config/usr/lib/firefox-esr/distribution/policies.json ] \
+    && grep -q '/usr/lib/firefox-esr/distribution/policies.json' packaging/clover-base-config/DEBIAN/conffiles; then
+    ok "Brazil expansion: clover-brasil/clover-trabalho/clover-financas metapackages, actions (HomeBank, KeePassXC, PDF/OCR, OnlyOffice/Zoom), help topic and Firefox Brasil bookmarks"
+else
+    fail "Brazil expansion incomplete (metapackages, actions, help topic or Firefox bookmarks)"
+fi
+if python3 - <<'PYB'
+import json
+from pathlib import Path
+p = Path('packaging/clover-base-config/usr/lib/firefox-esr/distribution/policies.json')
+d = json.loads(p.read_text(encoding='utf-8'))
+bm = d['policies']['Bookmarks']
+txt = json.dumps(d, ensure_ascii=False)
+assert bm and bm[0]['Folder'] == 'Brasil', 'Bookmarks folder Brasil missing'
+for site in ('https://www.gov.br/', 'https://meu.inss.gov.br/', 'https://www.caixa.gov.br/', 'https://www.bb.com.br/', 'https://www.mercadopago.com.br/', 'https://rastreamento.correios.com.br/'):
+    assert site in txt, site
+PYB
+then
+    ok "Firefox ESR policies.json: Brasil bookmarks folder (gov.br, INSS, Receita, Correios, banks) valid JSON"
+else
+    fail "Firefox ESR Brasil bookmarks policies.json invalid or incomplete"
 fi
 if grep -qx 'plasma-discover' config/packages.list \
     && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
@@ -1136,7 +1195,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-gaming clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

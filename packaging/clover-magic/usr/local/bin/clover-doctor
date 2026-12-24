@@ -150,6 +150,11 @@ if [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/ba
 else
     warn "Baloo may be indexing files (use ~/.config/baloofilerc or the Clover default)."
 fi
+if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ]; then
+    ok "GTK 3 theme Breeze installed (GTK apps follow KDE Breeze)."
+else
+    warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
+fi
 
 # --- 6b. Store (KDE Discover) ---
 if command -v dpkg-query >/dev/null 2>&1; then

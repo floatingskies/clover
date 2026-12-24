@@ -7,9 +7,11 @@
 # upstream Breeze / Breeze Dark, patched with the Clover logo in the menus.
 #
 # Themes (GTK 3 + icon theme + upstream Breeze light/dark):
+#   breeze | breeze-dark            Breeze GTK (from breeze-gtk-theme) + Breeze
 #   clover | clover-dark            Clover GTK (Mint-Y style, green)
 #   raspberry | raspberry-dark      Raspberry GTK (Pixel style, red)
 #   pop | pop-dark                  Pop GTK (Pop!_OS style, orange)
+# The default on Clover is Breeze for GTK 3 too, so GTK apps match KDE.
 # Shortcuts: light = clover, dark = clover-dark.
 #
 # Usage:
@@ -27,12 +29,12 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT=1; shift ;;
-        clover|clover-dark|raspberry|raspberry-dark|pop|pop-dark)
+        breeze|breeze-dark|clover|clover-dark|raspberry|raspberry-dark|pop|pop-dark)
             MODE="$1"; shift ;;
         light|claro) MODE="clover"; shift ;;
         dark|escuro) MODE="clover-dark"; shift ;;
         -h|--help)   MODE="help"; shift ;;
-        *) echo "ERROR: unknown option: $1 (use clover, clover-dark, raspberry, raspberry-dark, pop, pop-dark, light or dark)" >&2; exit 2 ;;
+        *) echo "ERROR: unknown option: $1 (use breeze, breeze-dark, clover, clover-dark, raspberry, raspberry-dark, pop, pop-dark, light or dark)" >&2; exit 2 ;;
     esac
 done
 
@@ -48,6 +50,8 @@ if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
     echo "clover-look - Clover GNU/Linux GTK + icon look (KDE stays vanilla Breeze), live"
     echo
     echo "Usage: clover-look <theme> [--dry-run] [--text]"
+    echo "  breeze            Breeze GTK light + Breeze light (default)"
+    echo "  breeze-dark       Breeze GTK dark + Breeze Dark"
     echo "  clover            Clover GTK light + Breeze light"
     echo "  clover-dark       Clover GTK dark + Breeze Dark"
     echo "  raspberry         Raspberry GTK light + Breeze light"
@@ -62,6 +66,8 @@ fi
 # (patched with the Clover logo) | PLASMA: upstream Plasma style
 # GTK: GTK 3 theme | DESC
 case "$MODE" in
+    breeze)         SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Breeze";        DESC="Breeze (light)" ;;
+    breeze-dark)    SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Breeze-Dark";   DESC="Breeze Dark" ;;
     clover)         SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Clover";        DESC="Clover (light)" ;;
     clover-dark)    SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Clover-Dark";   DESC="Clover Dark" ;;
     raspberry)      SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Raspberry";     DESC="Raspberry (light)" ;;

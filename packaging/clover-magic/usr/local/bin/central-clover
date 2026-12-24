@@ -274,6 +274,46 @@ ACTIONS = [
         "user": True,
     },
     {
+        "id": "brasil",
+        "title": "Kit Brasil (clover-brasil)",
+        "desc": "Everyday kit for Brazil: Portuguese (pt-BR) for Firefox and LibreOffice, spell check, work (clover-trabalho) and bills/documents (clover-financas).",
+        "cat": "software",
+        "icon": "applications-office",
+        "badge": "Brasil",
+        "pkgs": ["clover-brasil"],
+        "cmd": "apt-get update && apt-get install -y clover-brasil",
+    },
+    {
+        "id": "trabalho",
+        "title": "Work (clover-trabalho)",
+        "desc": "LibreOffice in Brazilian Portuguese (Writer, Calc, Impress, Draw, help) and Word-compatible fonts (Carlito, Caladea, Liberation) for documents, invoices and budgets.",
+        "cat": "software",
+        "icon": "applications-office",
+        "badge": "Brasil",
+        "pkgs": ["clover-trabalho"],
+        "cmd": "apt-get update && apt-get install -y clover-trabalho",
+    },
+    {
+        "id": "financas",
+        "title": "Bills and documents (clover-financas)",
+        "desc": "HomeBank for bills and monthly budget, KeePassXC for bank passwords, PDF Arranger/qpdf for boletos, OCR in Portuguese (OCRmyPDF) and Simple Scan.",
+        "cat": "software",
+        "icon": "accessories-calculator",
+        "badge": "Brasil",
+        "pkgs": ["clover-financas"],
+        "cmd": "apt-get update && apt-get install -y clover-financas",
+    },
+    {
+        "id": "apps-extras",
+        "title": "OnlyOffice and Zoom (Flatpak)",
+        "desc": "Apps that Debian does not ship: ONLYOFFICE Desktop Editors (Word, Excel and PowerPoint files) and Zoom meetings, from Flathub, plus the Discover Flatpak backend.",
+        "cat": "software",
+        "icon": "system-software-install",
+        "badge": "Flatpak",
+        "pkgs": ["flatpak", "plasma-discover-backend-flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak plasma-discover-backend-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub org.onlyoffice.desktopeditors us.zoom.Zoom",
+    },
+    {
         "id": "codecs",
         "title": "Multimedia codecs",
         "desc": "Video, audio and streaming: ffmpeg, VLC and GStreamer plugins (bad/ugly/libav/alsa).",
@@ -334,6 +374,28 @@ ACTIONS = [
         "cmd": "apt-get update && apt-get install -y clover-design",
     },
     # ------------------------------ Appearance ------------------------------
+    {
+        "id": "theme-breeze",
+        "title": "Breeze (KDE Breeze + GTK Breeze)",
+        "desc": "Default Clover look: upstream KDE Breeze colours and Plasma style, Breeze icons (with the Clover logo in the Start menus) and the Breeze GTK theme, so GTK 3 apps follow KDE.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Light",
+        "pkgs": [],
+        "cmd": "clover-look breeze",
+        "user": True,
+    },
+    {
+        "id": "theme-breeze-dark",
+        "title": "Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)",
+        "desc": "Upstream KDE Breeze Dark colours and Plasma style, Breeze Dark icons (with the Clover logo in the Start menus) and the Breeze Dark GTK theme for GTK 3 apps.",
+        "cat": "appearance",
+        "icon": "preferences-desktop-color",
+        "badge": "Dark",
+        "pkgs": [],
+        "cmd": "clover-look breeze-dark",
+        "user": True,
+    },
     {
         "id": "theme-clover",
         "title": "Clover Light (Breeze + Clover GTK)",
@@ -699,7 +761,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["store", "update", "init", "doctor", "office", "kernel", "theme-clover", "zram", "rescue"]
+SHORTCUT_IDS = ["store", "brasil", "update", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
 
 
 # ---------------------------------------------------------------------------

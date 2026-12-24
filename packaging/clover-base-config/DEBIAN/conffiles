@@ -12,6 +12,9 @@
 /etc/skel/Desktop/clover-help.desktop
 /etc/skel/Desktop/clover-install.desktop
 /etc/skel/Desktop/clover-store.desktop
+/etc/skel/.config/gtk-3.0/settings.ini
+/etc/skel/.config/gtk-2.0/gtkrc
+/usr/lib/firefox-esr/distribution/policies.json
 /etc/issue
 /etc/issue.net
 /etc/motd
