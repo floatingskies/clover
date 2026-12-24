@@ -96,6 +96,9 @@ user-setup
 # --- Ambiente gráfico KDE Plasma 6 enxuto ---
 # kde-plasma-desktop traz só o essencial do Plasma (sem PIM/akregator/kmail/kontact)
 kde-plasma-desktop
+# kwin-x11: o kde-plasma-desktop so recomenda; sem ele a sessao X11 fica sem
+# gerenciador de janelas (sem barra de titulo e sem Alt+F4).
+kwin-x11
 sddm
 sddm-theme-breeze
 plasma-nm
