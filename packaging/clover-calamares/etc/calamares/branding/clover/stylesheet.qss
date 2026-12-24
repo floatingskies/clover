@@ -1,6 +1,6 @@
-/* Clover GNU Linux - Calamares stylesheet (light, high contrast, Clover green)
- * Contraste alto e consistente: fundos claros, texto escuro, destaque azul
- * do Clover (#2f7d3a). A barra lateral usa as cores de branding.desc. */
+/* Clover GNU Linux - Calamares stylesheet
+ * Light, high contrast, Clover green (#2f7d3a).
+ * The sidebar uses the colours from branding.desc. */
 
 QWidget {
     color: #16242f;
@@ -13,10 +13,11 @@ QScrollArea, QScrollArea > QWidget > QWidget, QStackedWidget {
     color: #16242f;
 }
 
-/* Barra lateral e logo (o Calamares usa o QSS do mainApp em toda a janela) */
+/* Sidebar and Clover logo */
 QWidget#sidebarApp {
     background-color: #eef5ef;
     color: #16242f;
+    border-right: 1px solid #d5e4d8;
 }
 
 QWidget#logoApp {
@@ -34,6 +35,7 @@ QLabel {
 
 QLabel#warningLabel, QLabel#errorLabel {
     color: #b3261e;
+    font-weight: 600;
 }
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit, QPlainTextEdit,
@@ -42,12 +44,12 @@ QListView, QTreeView, QTableView, QListWidget {
     color: #16242f;
     border: 1px solid #b8c8d8;
     border-radius: 6px;
-    padding: 4px 6px;
+    padding: 5px 8px;
     selection-background-color: #2f7d3a;
     selection-color: #ffffff;
 }
 
-QLineEdit:focus, QSpinBox:focus, QComboBox:focus,
+QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus,
 QTextEdit:focus, QPlainTextEdit:focus {
     border: 2px solid #2f7d3a;
 }
@@ -61,8 +63,8 @@ QPushButton {
     background-color: #ffffff;
     color: #16242f;
     border: 1px solid #b8c8d8;
-    border-radius: 6px;
-    padding: 6px 16px;
+    border-radius: 8px;
+    padding: 7px 18px;
     font-weight: 600;
 }
 
@@ -72,7 +74,7 @@ QPushButton:hover {
 }
 
 QPushButton:pressed {
-    background-color: #dcebf7;
+    background-color: #dcefe0;
 }
 
 QPushButton:default, QPushButton:focus {
@@ -82,27 +84,28 @@ QPushButton:default, QPushButton:focus {
 }
 
 QPushButton:default:hover, QPushButton:focus:hover {
-    background-color: #2a82b5;
+    background-color: #276a32;
 }
 
 QProgressBar {
     background-color: #e3ebf3;
     color: #16242f;
     border: 1px solid #b8c8d8;
-    border-radius: 6px;
+    border-radius: 8px;
     text-align: center;
-    min-height: 18px;
+    min-height: 20px;
+    font-weight: 600;
 }
 
 QProgressBar::chunk {
     background-color: #2f7d3a;
-    border-radius: 5px;
+    border-radius: 7px;
 }
 
 QTabBar::tab {
     background-color: #e3ebf3;
     color: #16242f;
-    padding: 6px 14px;
+    padding: 7px 14px;
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
 }
@@ -158,11 +161,4 @@ QTreeView::item:selected, QTableView::item:selected {
 
 QListWidget::item:hover, QListView::item:hover {
     background-color: #eef7ef;
-}
-
-QToolTip {
-    background-color: #16242f;
-    color: #ffffff;
-    border: 1px solid #2f7d3a;
-    padding: 4px;
 }

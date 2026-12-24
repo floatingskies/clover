@@ -169,6 +169,11 @@ timeshift
 # clover-base-config. zramctl vem do util-linux.
 util-linux
 
-# --- ferramentas de boot/instalação usadas pelo clover-install ---
-grub-pc-bin
-grub-efi-amd64-bin
+# --- GRUB do sistema instalado (Calamares: grub-install/grub-mkconfig, BIOS e UEFI) ---
+# grub-pc: GRUB para BIOS (grub-install --target=i386-pc)
+# grub-efi-amd64: GRUB para UEFI (grub-install --target=x86_64-efi)
+# grub2-common/efibootmgr: grub-mkconfig, update-grub e entradas UEFI
+grub-pc
+grub-efi-amd64
+grub2-common
+efibootmgr

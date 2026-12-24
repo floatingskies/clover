@@ -4,7 +4,7 @@ componentName: clover
 welcomeStyleCalamares: true
 welcomeExpandingLogo: true
 windowExpanding: normal
-windowSize: 860px, 560px
+windowSize: 900px, 590px
 windowPlacement: center
 
 strings:

@@ -452,6 +452,25 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
 else
     fail "Calamares without 1.0 branding or contrast stylesheet.qss"
 fi
+if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
+    && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
+    && grep -q 'clover-welcome.png' "$BE/show.qml" \
+    && grep -q 'productLogo:.*clover-logo.png' "$BE/branding.desc"; then
+    ok "Calamares branding uses the Clover logo and the Tux+Clover image (no Kurani artwork)"
+else
+    fail "Calamares branding images are not the Clover artwork"
+fi
+BL="packaging/clover-calamares/etc/calamares/modules/bootloader.conf"
+if [ -s "$BL" ] && grep -q '^grubInstall:' "$BL" && grep -q '^grubMkconfig:' "$BL" \
+    && grep -q '^efiBootMgr:' "$BL" && ! grep -q '/vmlinuz-linux' "$BL" \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-pc' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub-efi-amd64' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'grub2-common' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'efibootmgr'; then
+    ok "Calamares bootloader: grub-pc + grub-efi-amd64 + grub2-common + efibootmgr in the ISO (grub-install available)"
+else
+    fail "Calamares bootloader incomplete (grub-install/grub-mkconfig not in ISO packages)"
+fi
 
 # --- Clover logo in Start menus (Kickoff, Kicker, Dashboard) ---
 IT="packaging/clover-base-config/usr/share/icons/Clover"
@@ -720,6 +739,16 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-update ] \
     ok "clover-update: updates through official repositories, cited in motd"
 else
     fail "clover-update missing or without --dry-run"
+fi
+for dsk in packaging/clover-magic/usr/share/applications/clover-doctor.desktop packaging/clover-magic/usr/share/applications/clover-services.desktop packaging/clover-magic/usr/share/applications/clover-help.desktop packaging/clover-magic/usr/share/applications/clover-rescue.desktop packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop; do
+    grep -q '^Icon=clover-logo$' "$dsk" || fail "tool desktop entry without Clover logo icon: $dsk"
+done
+if grep -q 'clover-logo.png' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'clover-logo.png' packaging/clover-magic/usr/local/bin/clover-rescue \
+    && grep -q 'clover-welcome.png' packaging/clover-calamares/etc/calamares/branding/clover/show.qml; then
+    ok "Clover logo icons on the tools (desktop entries and windows)"
+else
+    fail "Clover logo icons missing in tools"
 fi
 if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'clover-archive-keyring clover-repo' packaging/clover-magic/usr/local/bin/central-clover \

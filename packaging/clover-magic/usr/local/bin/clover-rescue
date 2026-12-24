@@ -157,6 +157,14 @@ def run_gui():
             pass
 
     win = Gtk.Window(title=APP_NAME)
+    for icon_path in ("/usr/share/pixmaps/clover-logo.png",
+                      "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
+        if os.path.isfile(icon_path):
+            try:
+                win.set_icon_from_file(icon_path)
+            except Exception:
+                pass
+            break
     win.set_default_size(720, 560)
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
