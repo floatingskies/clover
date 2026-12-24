@@ -183,7 +183,7 @@ if command -v dpkg-deb >/dev/null 2>&1; then
         else
             ok "$b: only standard paths (/etc, /usr, /lib, /var, /opt, /boot)"
         fi
-        if dpkg-deb -c "$deb" | grep -E '\./(etc/init\.d|usr/local/bin)/' | grep '^-' | awk 'substr($1,4,1)!="x" {found=1} END{exit !found}'; then
+        if dpkg-deb -c "$deb" | grep -E '\./(etc/init\.d|usr/local/bin|opt/am)/' | grep '^-' | awk 'substr($1,4,1)!="x" {found=1} END{exit !found}'; then
             fail "$b: script without execute permission inside the .deb"
         else
             ok "$b: executable scripts"
@@ -630,7 +630,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store loja-catalogo servicos-brasil flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam brasil trabalho financas cidadao apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo servicos-brasil flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam brasil trabalho financas cidadao apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -652,7 +652,7 @@ assert 'if is_installed_system():\n                acts = [a for a in acts if no
 for m in ('theme-clover','theme-clover-dark','theme-raspberry','theme-raspberry-dark','theme-pop','theme-pop-dark'):
     blk=re.search(r'"id": "%s"(.*?)\n    \},' % re.escape(m), central, re.S)
     assert blk and '"user": True' in blk.group(1), m
-for tool in ('clover-welcome','clover-help','clover-services','clover-rescue'):
+for tool in ('clover-welcome','clover-help','clover-services','clover-rescue','clover-am'):
     s=open(base+tool, encoding='utf-8').read()
     assert 'gi.require_version("Gtk", "3.0")' in s, tool
     assert 'PyQt' not in s and 'CssProvider' not in s and 'set_style_sheet' not in s, tool
@@ -698,6 +698,43 @@ if python3 packaging/clover-magic/usr/local/bin/clover-rescue --text >"$TMP/resc
     fi
 else
     fail "clover-rescue --text/--dry-run failed"
+fi
+if python3 packaging/clover-magic/usr/local/bin/clover-am --text >"$TMP/amtxt" 2>&1 \
+    && python3 packaging/clover-magic/usr/local/bin/clover-am --dry-run >"$TMP/amdry" 2>&1 \
+    && grep -q 'am -y -i am-gui' "$TMP/amtxt" \
+    && grep -q 'am -y -u --apps' "$TMP/amdry" \
+    && grep -q 'am -y -r am-gui' "$TMP/amdry" \
+    && grep -q 'am-gui' "$TMP/amdry" \
+    && ! grep -qE 'systemctl|snap |curl.*\|' "$TMP/amdry"; then
+    ok "clover-am --text/--dry-run lists AM-GUI install, open, update apps, terminal and remove actions"
+else
+    fail "clover-am --text/--dry-run failed or lists wrong commands"
+fi
+if [ -x packaging/clover-magic/opt/am/APP-MANAGER ] \
+    && [ -x packaging/clover-magic/usr/local/bin/am ] \
+    && [ -s packaging/clover-magic/opt/am/LICENSE ] \
+    && [ -s packaging/clover-magic/opt/am/UPSTREAM ] \
+    && bash -n packaging/clover-magic/opt/am/APP-MANAGER \
+    && sh -n packaging/clover-magic/usr/local/bin/am \
+    && grep -q 'export AMSYNC="${AMSYNC:-1}"' packaging/clover-magic/usr/local/bin/am \
+    && grep -q 'exec /opt/am/APP-MANAGER "$@"' packaging/clover-magic/usr/local/bin/am \
+    && python3 - <<'PYAM'
+from pathlib import Path
+base = Path('packaging/clover-magic/opt/am')
+for m in ('database', 'install', 'management', 'template'):
+    assert (base / 'modules' / f'{m}.am').stat().st_size > 1000, m
+for dep in ('curl', 'wget', 'xz-utils', 'unzip', 'file', 'desktop-file-utils', 'xdg-utils', 'libfuse2t64'):
+    assert dep + '\n' in Path('config/packages.list').read_text(), dep
+assert 'libfuse2t64' in Path('packaging/clover-magic/DEBIAN/control').read_text()
+assert '"am": (' in Path('packaging/clover-magic/usr/local/bin/clover_i18n.py').read_text()
+import subprocess
+out = subprocess.run(['python3', 'packaging/clover-magic/usr/local/bin/central-clover', '--dry-run', 'am'], capture_output=True, text=True).stdout.strip()
+assert out == '/usr/local/bin/clover-am', out
+PYAM
+then
+    ok "AM: vendored core in /opt/am (APP-MANAGER + 4 modules, GPL license), am wrapper with AMSYNC=1, deps (libfuse2t64...), Control Center action am and pt-BR translation"
+else
+    fail "AM vendored core, wrapper, dependencies or Control Center action missing"
 fi
 python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/svcdry" 2>&1 \
     && grep -q 'update-rc.d SERVICE defaults' "$TMP/svcdry" \
@@ -1262,13 +1299,52 @@ grep -q 'Clover GNU/Linux 27 (Alfa)' packaging/clover-base-config/etc/motd \
     && ok "motd and Control Center show version 27 (Alfa)" || fail "27 (Alfa) version text missing (motd/Control Center)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
-if grep -q '^GRUB_THEME=""$' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
-    && ! grep -qE '^GRUB_THEME="?/|^GRUB_THEME="?/boot' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
-    && [ ! -e packaging/clover-base-config/boot/grub/themes ] \
-    && ! find packaging/clover-base-config -iname 'theme.txt' -o -iname 'background.jpg' | grep -q .; then
-    ok "GRUB uses the default text menu: no Clover theme files and GRUB_THEME empty (overrides Devuan theme)"
+if python3 - <<'PYGRUB'
+from pathlib import Path
+import struct
+root = Path('packaging/clover-base-config')
+cfg = (root / 'etc/default/grub.d/99-clover-branding.cfg').read_text()
+t = root / 'boot/grub/themes/clover'
+theme = (t / 'theme.txt').read_text()
+assert 'GRUB_THEME="/boot/grub/themes/clover/theme.txt"' in cfg
+assert 'GRUB_DEFAULT=saved' in cfg and 'GRUB_SAVEDEFAULT=true' in cfg
+assert 'GRUB_DISABLE_OS_PROBER=false' in cfg
+assert 'desktop-image: "background.jpg"' in theme
+assert 'desktop-color: "#08120c"' in theme
+assert 'boot_menu' in theme and 'progress_bar' in theme
+for font in ('Zilla Slab Regular 18', 'Zilla Slab Bold 18', 'Zilla Slab Bold 24', 'Zilla Slab Regular 14'):
+    assert font in theme, font
+assert (t / 'background.jpg').stat().st_size > 20000
+assert (t / 'clover-logo.png').stat().st_size > 1000
+b = (t / 'background.jpg').read_bytes()
+i = 2
+while i < len(b) - 9:
+    if b[i] != 0xFF:
+        i += 1
+        continue
+    m = b[i+1]
+    if m in (0xC0, 0xC1, 0xC2):
+        h, w = struct.unpack('>HH', b[i+5:i+9])
+        assert (w, h) == (1920, 1080), (w, h)
+        break
+    if m in (0xD8, 0xD9):
+        i += 2
+        continue
+    i += 2 + struct.unpack('>H', b[i+2:i+4])[0]
+else:
+    raise AssertionError('no JPEG SOF')
+for f in ('zilla-regular-18.pf2', 'zilla-regular-14.pf2', 'zilla-bold-18.pf2', 'zilla-bold-24.pf2'):
+    assert b'PFF2NAME' in (t / f).read_bytes(), f
+for p in ('menu', 'select', 'terminal_box'):
+    for s in ('c', 'n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'):
+        assert (t / f'{p}_{s}.png').stat().st_size > 20, (p, s)
+iso = Path('scripts/03-build-iso.sh').read_text()
+assert 'boot/grub/themes/clover' in iso and 'set theme=($root)/boot/grub/themes/clover/theme.txt' in iso
+PYGRUB
+then
+    ok "GRUB theme: default wallpaper darkened to 1920x1080 background, Clover logo, Zilla Slab PF2 fonts, green 9-slice menu/selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
 else
-    fail "GRUB still ships or selects a Clover/Devuan theme"
+    fail "GRUB Clover theme files, settings or ISO theme missing"
 fi
 for f in etc/issue etc/motd etc/lsb-release etc/default/grub.d/99-clover-branding.cfg; do
     [ -s "packaging/clover-base-config/$f" ] && ok "Clover branding: $f" || fail "branding missing: $f"

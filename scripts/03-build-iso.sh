@@ -144,6 +144,12 @@ cp "$INITRD"  "$ISO_DIR/live/initrd.img"
 printf 'Clover GNU/Linux 27 (Alfa) - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
+# --- Tema do GRUB (o mesmo do sistema instalado) ---
+mkdir -p "$ISO_DIR/boot/grub/themes"
+rm -rf "$ISO_DIR/boot/grub/themes/clover"
+cp -a "$REPO_ROOT/packaging/clover-base-config/boot/grub/themes/clover" \
+    "$ISO_DIR/boot/grub/themes/clover"
+
 # --- Configuração do GRUB (BIOS + UEFI) ---
 # Boot normal com SysVinit (PID 1 = /sbin/init).
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
@@ -152,6 +158,11 @@ cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
 set default=0
 set timeout=5
 insmod all_video
+insmod gfxterm
+insmod gfxmenu
+set gfxmode=1920x1080,1280x1024,1024x768,auto
+terminal_output gfxterm
+set theme=($root)/boot/grub/themes/clover/theme.txt
 
 menuentry "Clover GNU/Linux Live - start" --class clover --class linux {
     linux /live/vmlinuz boot=live components username=clover quiet splash zswap.enabled=0 nowatchdog

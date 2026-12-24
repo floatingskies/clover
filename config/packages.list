@@ -50,6 +50,10 @@ curl
 wget
 unzip
 zip
+file
+xz-utils
+desktop-file-utils
+libfuse2t64
 
 # --- Rede ---
 network-manager

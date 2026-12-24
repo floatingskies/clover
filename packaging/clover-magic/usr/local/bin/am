@@ -1,0 +1,8 @@
+#!/bin/sh
+# Clover GNU/Linux - AM (AppImage manager) wrapper
+# AM integrado pelo repositorio do Clover (/opt/am). AMSYNC=1 impede que o
+# AM tente se auto-atualizar em /opt/am (arquivos do pacote clover-magic):
+# o nucleo do AM atualiza junto com o sistema; os apps AppImage continuam
+# atualizando normalmente com "am -u --apps".
+export AMSYNC="${AMSYNC:-1}"
+exec /opt/am/APP-MANAGER "$@"

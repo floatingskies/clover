@@ -3,7 +3,7 @@ Version: 27.0.0
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: zenity, konsole, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, apt
+Depends: zenity, konsole, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
 Recommends: polkitd, kdialog
 Section: admin
 Priority: optional
@@ -20,6 +20,8 @@ Description: Clover Control Center and tools (Python + GTK 3, native theme)
  typography/hinting/DPI into existing profiles without overwriting
  preferences), clover-wallpaper-sync (copy the Plasma wallpaper to the
  SDDM Breeze theme), clover-update-check (daily update notification),
- clover-backup (simple home folder backup) and clover-store-catalog
- (Discover AppStream catalog). All graphical tools are Python + GTK 3 and use the
- native GTK 3 theme (no custom styling).
+ clover-backup (simple home folder backup), clover-store-catalog
+ (Discover AppStream catalog) and clover-am (AppImage apps with AM and AM-GUI).
+ AM (ivan-hc/AM, GPL-3.0-or-later) is vendored in /opt/am with the /usr/local/bin/am
+ wrapper; AMSYNC=1 keeps the AM core updated by this package while apps still update.
+ All graphical tools are Python + GTK 3 and use the native GTK 3 theme (no custom styling).

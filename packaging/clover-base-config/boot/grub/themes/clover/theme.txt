@@ -1,0 +1,71 @@
+# Clover GNU/Linux - minimal GRUB theme
+# Darkened default wallpaper, Zilla Slab fonts and Clover green highlights.
+title-text: ""
+desktop-image: "background.jpg"
+desktop-color: "#08120c"
+terminal-font: "Zilla Slab Regular 14"
+terminal-box: "terminal_box_*.png"
+terminal-left: "18%"
+terminal-top: "20%"
+terminal-width: "64%"
+terminal-height: "62%"
+terminal-border: "0"
+
++ image {
+    top = 6%
+    left = 5%
+    width = 72
+    height = 72
+    file = "clover-logo.png"
+}
+
++ label {
+    top = 7%
+    left = 0
+    width = 100%
+    align = "center"
+    text = "Clover GNU/Linux 27 (Alfa)"
+    font = "Zilla Slab Bold 24"
+    color = "#eef5ef"
+}
+
++ label {
+    top = 13%
+    left = 0
+    width = 100%
+    align = "center"
+    text = "Simple, free and friendly  -  SysVinit  -  KDE Plasma 6"
+    font = "Zilla Slab Regular 14"
+    color = "#a9d3b8"
+}
+
++ boot_menu {
+    left = 21%
+    top = 24%
+    width = 58%
+    height = 52%
+    item_font = "Zilla Slab Regular 18"
+    item_color = "#dfeee4"
+    selected_item_color = "#ffffff"
+    selected_item_font = "Zilla Slab Bold 18"
+    item_height = 38
+    item_padding = 8
+    item_spacing = 6
+    menu_pixmap_style = "menu_*.png"
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
++ progress_bar {
+    id = "__timeout__"
+    left = 28%
+    top = 84%
+    width = 44%
+    height = 14
+    font = "Zilla Slab Regular 14"
+    text_color = "#eef5ef"
+    fg_color = "#2f7d3a"
+    bg_color = "#16281d"
+    border_color = "#3a6b4c"
+    text = ""
+}

@@ -50,6 +50,7 @@ for pkgdir in "$REPO_ROOT"/packaging/*/; do
     [ -d "$stage/usr/local/bin" ] && find "$stage/usr/local/bin" -type f -exec chmod 0755 {} +
     [ -d "$stage/etc/init.d" ] && find "$stage/etc/init.d" -type f -exec chmod 0755 {} +
     [ -d "$stage/usr/lib/clover" ] && find "$stage/usr/lib/clover" -type f -exec chmod 0755 {} +
+    [ -d "$stage/opt/am" ] && find "$stage/opt/am" -type f -exec chmod 0755 {} +
     [ -f "$stage/etc/sudoers.d/clover-live" ] && chmod 0440 "$stage/etc/sudoers.d/clover-live"
     # Atalhos na Área de Trabalho precisam ser executáveis para o Plasma confiar neles.
     [ -d "$stage/etc/skel/Desktop" ] && find "$stage/etc/skel/Desktop" -name '*.desktop' -exec chmod 0755 {} +

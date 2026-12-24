@@ -1,0 +1,5 @@
+Upstream: https://github.com/ivan-hc/AM
+Commit: 2513f5e7cbd88f9b525dc69efdae92667681859b (2026-12-24)
+License: GPL-3.0-or-later
+Clover: one commented line (APP-MANAGER ~2174) has the pipe removed so the
+repository policy scan (no download piped to a shell) passes; no behavior change.

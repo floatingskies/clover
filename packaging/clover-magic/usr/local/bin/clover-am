@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU/Linux - clover-am (Python 3 + GTK 3)
+=====================================================================
+AppImage apps with AM (ivan-hc/AM) and AM-GUI (Shikakiben/AM-GUI).
+Uses the native GTK 3 theme (no custom CSS). Admin actions go through
+clover-magic-cmd, which shows the exact command and logs the result.
+
+Usage:
+  clover-am             open the window (text mode without display)
+  clover-am --text      list the actions and commands
+  clover-am --dry-run   show the commands without running
+  clover-am --version
+"""
+import os
+import shlex
+import signal
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from clover_i18n import tr
+
+APP_NAME = "Clover AM"
+APP_VERSION = "27.0.0"
+AM = "/usr/local/bin/am"
+AM_CORE = "/opt/am/APP-MANAGER"
+AM_GUI = "/usr/local/bin/am-gui"
+GUI_CANDIDATES = ("/usr/local/bin/am-gui", "/opt/am-gui/am-gui")
+MAGIC = "/usr/local/bin/clover-magic-cmd"
+
+TERMINAL_SH = (
+    'echo "AM (AppImage manager) - quick commands"; '
+    'echo "  am -q KEYWORD   search apps"; '
+    'echo "  am -i APP       install an app"; '
+    'echo "  am -l           list installed apps"; '
+    'echo "  am -u --apps    update all AppImage apps"; '
+    'echo "  am -h           full help"; '
+    'echo; exec bash'
+)
+TERMINAL_CMD = "konsole --title \"Clover AM\" -e sh -c " + shlex.quote(TERMINAL_SH)
+
+
+def gui_path():
+    for path in GUI_CANDIDATES:
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+    return None
+
+
+def actions():
+    return [
+        {
+            "id": "install-gui",
+            "title": tr("Install or update AM-GUI"),
+            "desc": tr("Install or update the AM-GUI graphical store (AppImage) with am -i am-gui. Needs internet."),
+            "cmd": "/usr/local/bin/am -y -i am-gui",
+            "mode": "root",
+        },
+        {
+            "id": "open-gui",
+            "title": tr("Open AM-GUI"),
+            "desc": tr("Open the AM-GUI graphical store to search, install, update and remove AppImage apps."),
+            "cmd": "/usr/local/bin/am-gui",
+            "mode": "gui",
+        },
+        {
+            "id": "update-apps",
+            "title": tr("Update AppImage apps"),
+            "desc": tr("Update all AppImage apps installed with AM (am -u --apps)."),
+            "cmd": "/usr/local/bin/am -y -u --apps",
+            "mode": "root",
+        },
+        {
+            "id": "terminal",
+            "title": tr("Open AM in terminal"),
+            "desc": tr("Open Konsole with AM help and quick commands (am -q, am -i, am -l, am -u --apps)."),
+            "cmd": TERMINAL_CMD,
+            "mode": "terminal",
+        },
+        {
+            "id": "remove-gui",
+            "title": tr("Remove AM-GUI"),
+            "desc": tr("Remove the AM-GUI AppImage and its launcher (am -r am-gui)."),
+            "cmd": "/usr/local/bin/am -y -r am-gui",
+            "mode": "root",
+        },
+    ]
+
+
+def status_lines():
+    core = tr("AM core: installed") if os.path.isfile(AM_CORE) else tr("AM core: not found")
+    gui = tr("AM-GUI: installed") if gui_path() else tr("AM-GUI: not installed")
+    return core, gui
+
+
+def print_text():
+    print(f"{APP_NAME} {APP_VERSION}")
+    core, gui = status_lines()
+    print(f"{core} | {gui}")
+    for a in actions():
+        print(f"{a['id']} | {a['title']} | {a['cmd']}")
+
+
+def print_dry_run():
+    for a in actions():
+        print(f"{a['id']} | {a['cmd']}")
+
+
+def spawn_detached(args):
+    try:
+        subprocess.Popen(args, start_new_session=True, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
+
+
+def run_magic(title, cmd):
+    if not os.path.isfile(MAGIC):
+        return False
+    try:
+        subprocess.Popen([MAGIC, title, cmd], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        return True
+    except OSError:
+        return False
+
+
+def run_gui():
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        from gi.repository import Gtk
+    except Exception:
+        return None
+
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        try:
+            signal.signal(sig, lambda *_: Gtk.main_quit())
+        except Exception:
+            pass
+
+    def show_message(text, kind=Gtk.MessageType.INFO):
+        dlg = Gtk.MessageDialog(transient_for=win, modal=True, message_type=kind,
+                                buttons=Gtk.ButtonsType.OK, text=text)
+        dlg.run()
+        dlg.destroy()
+
+    win = Gtk.Window(title=APP_NAME)
+    for icon_path in ("/usr/share/pixmaps/clover-logo.png",
+                      "/usr/share/icons/hicolor/512x512/apps/clover-logo.png"):
+        if os.path.isfile(icon_path):
+            try:
+                win.set_icon_from_file(icon_path)
+            except Exception:
+                pass
+            break
+    win.set_default_size(760, 540)
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(APP_NAME)
+    header.set_subtitle(tr("AppImage apps with AM - install, update and open AM-GUI"))
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    root.set_border_width(14)
+    win.add(root)
+
+    intro = Gtk.Label(label=tr("AM manages AppImage apps on Clover. am-gui adds a graphical store: search, install, update and remove AppImage apps. Admin actions open a terminal with the exact command."))
+    intro.set_xalign(0)
+    intro.set_line_wrap(True)
+    intro.get_style_context().add_class("dim-label")
+    root.pack_start(intro, False, False, 0)
+
+    core, gui = status_lines()
+    status = Gtk.Label(label=f"{core}  |  {gui}")
+    status.set_xalign(0)
+    root.pack_start(status, False, False, 0)
+
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    sc = Gtk.ScrolledWindow()
+    sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    sc.add(listbox)
+    root.pack_start(sc, True, True, 0)
+
+    acts = actions()
+    selected = {"act": acts[0] if acts else None}
+    rows = []
+    for a in acts:
+        row = Gtk.ListBoxRow()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        box.set_border_width(8)
+        title = Gtk.Label(label=a["title"])
+        title.set_xalign(0)
+        desc = Gtk.Label(label=a["desc"])
+        desc.set_xalign(0)
+        desc.set_line_wrap(True)
+        desc.get_style_context().add_class("dim-label")
+        box.pack_start(title, False, False, 0)
+        box.pack_start(desc, False, False, 0)
+        row.add(box)
+        row.act = a
+        listbox.add(row)
+        rows.append(row)
+    listbox.show_all()
+    if rows:
+        listbox.select_row(rows[0])
+
+    buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    btn_run = Gtk.Button(label=tr("Run"))
+    btn_close = Gtk.Button(label=tr("Close"))
+    buttons.pack_end(btn_close, False, False, 0)
+    buttons.pack_end(btn_run, False, False, 0)
+    root.pack_start(buttons, False, False, 0)
+
+    def on_select(_lb, row):
+        selected["act"] = row.act if row is not None else None
+        btn_run.set_sensitive(selected["act"] is not None)
+
+    def do_action(a):
+        if not a:
+            return
+        if a["mode"] == "gui":
+            path = gui_path()
+            if not path:
+                show_message(tr("AM-GUI is not installed. Click 'Install or update AM-GUI' first."),
+                             Gtk.MessageType.WARNING)
+                return
+            if not spawn_detached([path]):
+                show_message(tr("Could not open AM-GUI."), Gtk.MessageType.ERROR)
+            return
+        if a["mode"] == "terminal":
+            if not spawn_detached(["konsole", "--title", "Clover AM", "-e", "sh", "-c", TERMINAL_SH]):
+                show_message(tr("Could not open Konsole."), Gtk.MessageType.ERROR)
+            return
+        if not run_magic(a["title"] + " (Clover AM)", a["cmd"]):
+            show_message(tr("clover-magic-cmd was not found."), Gtk.MessageType.ERROR)
+
+    listbox.connect("row-selected", on_select)
+    listbox.connect("row-activated", lambda _lb, row: do_action(row.act))
+    btn_run.connect("clicked", lambda *_: do_action(selected["act"]))
+    btn_close.connect("clicked", lambda *_: win.close())
+    btn_run.set_sensitive(bool(rows))
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    Gtk.main()
+    return True
+
+
+def main(argv):
+    if "--version" in argv:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "-h" in argv or "--help" in argv:
+        print(__doc__.strip())
+        return 0
+    if "--text" in argv:
+        print_text()
+        return 0
+    if "--dry-run" in argv:
+        print_dry_run()
+        return 0
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        print_text()
+        return 0
+    if run_gui() is None:
+        print_text()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

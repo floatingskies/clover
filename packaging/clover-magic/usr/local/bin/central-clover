@@ -45,6 +45,7 @@ DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
 RESCUE = "/usr/local/bin/clover-rescue"
 BRASIL = "/usr/local/bin/clover-brasil"
+AM = "/usr/local/bin/clover-am"
 HELP = "/usr/local/bin/clover-help"
 INSTALL = "/usr/local/bin/clover-install"
 WELCOME = "/usr/local/bin/clover-welcome"
@@ -282,6 +283,16 @@ ACTIONS = [
         "pkgs": ["plasma-discover"],
         "cmd": "plasma-discover",
         "user": True,
+    },
+    {
+        "id": "am",
+        "title": "AppImage apps (AM + AM-GUI)",
+        "desc": "Manage AppImage apps with AM (ivan-hc/AM): install or update the AM-GUI graphical store, open AM-GUI, update all AppImage apps or use AM in the terminal.",
+        "cat": "software",
+        "icon": "system-software-install",
+        "badge": "AppImage",
+        "pkgs": ["clover-magic"],
+        "tool": AM,
     },
     {
         "id": "loja-catalogo",
