@@ -267,6 +267,16 @@ if cmp -s packaging/clover-base-config/etc/os-release packaging/clover-base-conf
 else
     fail "branding: /usr/lib/os-release differs from /etc/os-release"
 fi
+if [ -s packaging/clover-base-config/etc/xdg/kcm-about-distrorc ] \
+    && grep -q '^\[General\]$' packaging/clover-base-config/etc/xdg/kcm-about-distrorc \
+    && grep -q '^LogoPath=/usr/share/pixmaps/clover-logo.png$' packaging/clover-base-config/etc/xdg/kcm-about-distrorc \
+    && grep -q '^/etc/xdg/kcm-about-distrorc$' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q '^LOGO=clover-logo$' "$OSR" \
+    && grep -q '^LOGO=clover-logo$' packaging/clover-base-config/usr/lib/os-release; then
+    ok "KDE About this System: kcm-about-distrorc LogoPath points to clover-logo.png and os-release LOGO=clover-logo"
+else
+    fail "KDE About logo: kcm-about-distrorc or os-release LOGO missing"
+fi
 if grep -q 'dpkg-divert' packaging/clover-base-config/DEBIAN/preinst; then
     ok "unavoidable conflict: os-release uses dpkg-divert (base-files)"
 else
@@ -286,6 +296,7 @@ for asset in \
     usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg \
     usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg \
     etc/xdg/fastfetch/config.jsonc \
+    etc/xdg/kcm-about-distrorc \
     usr/share/themes/Clover/gtk-3.0/gtk.css; do
     [ -s "packaging/clover-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
 done
@@ -1094,7 +1105,8 @@ else
 fi
 if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'clover-archive-keyring clover-repo' packaging/clover-magic/usr/local/bin/central-clover \
-    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null | grep -q '^repo '; then
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null > "$TMP/central-dryrun.txt" \
+    && grep -q '^repo ' "$TMP/central-dryrun.txt"; then
     ok "Control Center: 'Clover repository' reinstalls key/list and updates package lists"
 else
     fail "Control Center without Clover repository action"

@@ -22,6 +22,7 @@
 - Breeze com contraste discreto no papel de parede (`plasmarc` via `dpkg-divert` em `breeze-light`/`breeze-dark`) e `clover-wallpaper-sync` para copiar o papel de parede do Plasma ao SDDM.
 - Migração sem reinstalar: `clover-migrate [--check|--dry-run]` atualiza os pacotes, garante o repositório, sincroniza SDDM, tipografia, pastas XDG e perfil do Konsole e confere a versão.
 - Base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`.
+- KDE: a página "Sobre este sistema" mostra o `clover-logo.png` (`/etc/xdg/kcm-about-distrorc` e `LOGO=clover-logo` no `os-release`).
 - Repositório ampliado: `clover-devel` agora traz GCC/G++ e Clang/LLD, make, cmake, ninja, GDB, Rust (`rustc` e `cargo`), Python 3 com headers e Node.js/npm; novo `clover-multimedia` (VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp, GStreamer); novos `clover-vscode` e `clover-vscodium` (chave + fonte APT assinada deb822 da Microsoft e do VSCodium, ações na Central para instalar `code` e `codium` pelo APT).
 - Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE (cores, Plasma e ícones).
 - Init: ISO única `clover-amd64.iso` com SysVinit; `clover-init status | list | set sysvinit|runit` (OpenRC removido do projeto).

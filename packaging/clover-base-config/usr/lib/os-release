@@ -11,6 +11,7 @@ HOME_URL="https://github.com/floatingskies/clover"
 SUPPORT_URL="https://github.com/floatingskies/clover/issues"
 BUG_REPORT_URL="https://github.com/floatingskies/clover/issues"
 PRIVACY_POLICY_URL="https://github.com/floatingskies/clover/blob/main/README.md"
+LOGO=clover-logo
 DEBIAN_CODENAME=trixie
 DEVUAN_CODENAME=excalibur
 INIT=sysvinit
