@@ -1,5 +1,6 @@
-# Clover (clover) - Configuração do zram (swap comprimida na RAM)
-# 50% da RAM total como swap comprimida com zstd.
-ALGO=zstd
-PERCENT=50
+# Clover GNU/Linux - Configuracao do zram (swap comprimida na RAM)
+# 75% da RAM total como swap comprimida com lz4 (rapido em CPUs antigas).
+# O servico tenta ALGO e, se o kernel nao tiver o algoritmo, usa lz4 ou zstd.
+ALGO=lz4
+PERCENT=75
 PRIORITY=100

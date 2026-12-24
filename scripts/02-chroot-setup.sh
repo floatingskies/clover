@@ -127,6 +127,11 @@ in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/
     || die "Falha ao instalar os pacotes locais do Clover (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
+# O hook do initramfs do clover-base-config inclui modulos de MacBooks
+# (teclado/touchpad/backlight) e GPUs Intel/AMD/NVIDIA; regenera todos os initrds.
+log "Atualizando initramfs (modulos MacBook e GPUs antigas)..."
+in_chroot update-initramfs -u -k all >/dev/null 2>&1 \
+    || die "Falha ao atualizar o initramfs com o hook de hardware do Clover."
 for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."

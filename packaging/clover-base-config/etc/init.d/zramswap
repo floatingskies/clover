@@ -41,8 +41,13 @@ start() {
     sleep 0.3
 
     if [ -r "$SYS_BLOCK/comp_algorithm" ]; then
-        echo "$ALGO" > "$SYS_BLOCK/comp_algorithm" 2>/dev/null \
-            || echo lz4 > "$SYS_BLOCK/comp_algorithm" 2>/dev/null || true
+        # Usa o algoritmo configurado; se o kernel nao tiver, tenta lz4 e zstd.
+        for a in "$ALGO" lz4 zstd; do
+            if echo "$a" > "$SYS_BLOCK/comp_algorithm" 2>/dev/null; then
+                ALGO="$a"
+                break
+            fi
+        done
     fi
 
     # Tamanho: PERCENT% da RAM total, em bytes.

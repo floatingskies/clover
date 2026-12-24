@@ -20,3 +20,5 @@
 /etc/skel/.config/kdeglobals
 /etc/xdg/fastfetch/config.jsonc
 /etc/sysctl.d/99-clover-gaming.conf
+/etc/modprobe.d/clover-macbook.conf
+/etc/initramfs-tools/hooks/clover-hardware

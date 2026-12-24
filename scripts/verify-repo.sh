@@ -949,6 +949,50 @@ fi
 if grep -q '^blurEnabled=true' packaging/clover-base-config/etc/skel/.config/kwinrc; then
     ok "KWin blur enabled"
 fi
+# --- Old PCs (10-15 years), modest laptops and MacBooks ---
+if grep -q '^ALGO=lz4$' packaging/clover-base-config/etc/default/zramswap \
+    && grep -q '^PERCENT=75$' packaging/clover-base-config/etc/default/zramswap \
+    && grep -q '^vm.swappiness=180$' packaging/clover-base-config/etc/sysctl.d/99-clover.conf \
+    && grep -q '^vm.page-cluster=0$' packaging/clover-base-config/etc/sysctl.d/99-clover.conf \
+    && grep -q 'for a in "$ALGO" lz4 zstd' packaging/clover-base-config/etc/init.d/zramswap; then
+    ok "old PCs: zram lz4 at 75% of RAM, algorithm fallback and low-RAM sysctl tuning"
+else
+    fail "old-PC tuning incomplete (zram lz4 75% or sysctl)"
+fi
+if [ -x packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware ] \
+    && grep -q 'applespi' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'hid-apple' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'bcm5974' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'apple-gmux' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q 'i915 amdgpu radeon nouveau' packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware \
+    && grep -q '^options hid_apple fnmode=2$' packaging/clover-base-config/etc/modprobe.d/clover-macbook.conf \
+    && grep -q 'update-initramfs -u -k all' scripts/02-chroot-setup.sh; then
+    ok "MacBooks: applespi/hid-apple/bcm5974/applesmc/apple-gmux + GPU KMS modules in initramfs; hid_apple media keys"
+else
+    fail "MacBook support incomplete (initramfs hook, modprobe or initramfs rebuild)"
+fi
+if grep -q '^firmware-mediatek$' config/packages.list \
+    && grep -q '^xserver-xorg-video-radeon$' config/packages.list \
+    && grep -q '^xserver-xorg-video-vesa$' config/packages.list \
+    && grep -q '^xserver-xorg-video-fbdev$' config/packages.list \
+    && grep -q '^xserver-xorg-input-libinput$' config/packages.list \
+    && grep -q '^lm-sensors$' config/packages.list; then
+    ok "hardware range: old AMD GPU/VESA/fbdev drivers, libinput, MediaTek Wi-Fi firmware and lm-sensors in the ISO"
+else
+    fail "hardware range packages missing in packages.list"
+fi
+if grep -q 'zswap.enabled=0 nowatchdog' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
+    && grep -q 'zswap.enabled=0 nowatchdog' scripts/03-build-iso.sh; then
+    ok "kernel parameters: zswap disabled (zram only) and watchdog off in installed system and live ISO"
+else
+    fail "kernel parameter tuning missing (zswap.enabled=0 nowatchdog)"
+fi
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) -print -quit 2>/dev/null || true)"
+if [ -z "$ROOT_IMAGES" ]; then
+    ok "project root clean: no stray png/svg/jpg files (clover-logo.txt kept as source)"
+else
+    fail "stray image file in project root: $(basename "$ROOT_IMAGES")"
+fi
 
 # ===========================================================================
 sec "6. ISO smoke test"

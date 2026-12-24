@@ -2,7 +2,7 @@
 
 | Version | Codename | Status | Highlights |
 |---|---|---|---|
-| **27** | **Alfa** | **Current** | Universal base, init freedom (`clover-init`: SysVinit/OpenRC/runit), GTK 3 tools with native theme, KDE Plasma 6 vanilla enxuto (Breeze, SDDM vanilla) com só o logo Clover nos 3 menus, Spectacle e base diária, temas GTK (Raspberry, Clover, Pop; light/dark), wallpapers da comunidade em pacote extra |
+| **27** | **Alfa** | **Current** | Base universal, init freedom (`clover-init`: SysVinit/OpenRC/runit; ISOs separadas SysVinit e OpenRC), GTK 3 tools with native theme, KDE Plasma 6 vanilla enxuto (Breeze, SDDM vanilla) com só o logo Clover nos 3 menus, Spectacle e base diária, temas GTK (Raspberry, Clover, Pop; light/dark), wallpapers da comunidade em pacote extra, otimização para PCs de 10-15 anos (zram lz4 75%, sysctl, zswap off, nowatchdog) e suporte a MacBooks/notebooks atuais (initramfs com applespi/bcm5974/hid-apple/apple-gmux e firmware MediaTek) |
 | 28 | Beta | Next | To be planned |
 
 ## 27 "Alfa"

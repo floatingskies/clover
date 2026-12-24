@@ -8,6 +8,13 @@
 - **Two separate ISOs:** `clover-sysvinit-amd64.iso` (default) and `clover-openrc-amd64.iso`. The OpenRC ISO installs `openrc`, boots with `init=/sbin/openrc-init rw`, sets up the gettys and services in OpenRC runlevels, and keeps a **SysVinit fallback** menu entry without `init=`. The installed system follows the ISO it came from.
 - **Init freedom:** `clover-init status | list | set sysvinit|openrc|runit`. The tool installs the chosen package, selects it for the next boot with a GRUB kernel parameter (`/etc/default/grub.d/99-clover-init.cfg`), and for OpenRC also adds gettys/services with `rc-update` and updates `INIT=` in `os-release`. The GRUB entry without the parameter always boots SysVinit, so it is always safe to go back. `clover-apt-guard` blocks systemd and allows OpenRC and runit.
 - **No systemd:** build step 02 aborts if `systemd` gets installed; `verify-repo.sh` forbids `systemd*`, `snapd`, `flatpak` pre-install and PIM suites in `packages.list`.
+- **Old PCs (10-15 years), modest laptops and current hardware:**
+  - zram with **lz4, 75% of RAM**, priority 100 and algorithm fallback (`lz4`/`zstd`); Baloo indexing off.
+  - sysctl tuning: `vm.swappiness=180`, `vm.vfs_cache_pressure=50`, `vm.page-cluster=0`, lower dirty ratios, scheduler autogroup and a larger network backlog.
+  - kernel parameters `zswap.enabled=0 nowatchdog` in the installed system and the live ISO (no double compression, fewer wakeups); GRUB keeps the LTS kernel and the live ISO has a `nomodeset` compatibility entry.
+  - Xorg drivers for old and new GPUs: Intel, `amdgpu`, `nouveau`, classic AMD `radeon`, `vesa`, `fbdev`, plus `libinput` for touchpads.
+  - firmware for Intel, Realtek, Atheros, MediaTek and Broadcom Wi-Fi (`firmware-mediatek` added); `lm-sensors` for temperatures and fans.
+- **MacBooks:** initramfs hook `/etc/initramfs-tools/hooks/clover-hardware` adds `applespi`, `spi-pxa2xx-platform`, `spi-pxa2xx-pci`, `applesmc`, `hid-apple`, `bcm5974` and `apple-gmux` (only when present in the kernel), and also Intel/AMD/NVIDIA KMS modules. `/etc/modprobe.d/clover-macbook.conf` sets `hid_apple fnmode=2` for media keys. Broadcom Wi-Fi uses `firmware-brcm80211` and the Control Center Broadcom action (`broadcom-sta-dkms`) for models that need `wl`.
 - **Backports:** `excalibur-backports` with `/etc/apt/preferences.d/99-backports` (`Pin-Priority: 100`, opt-in).
 - **Zero telemetry / zero snap / no Flatpak pre-installed** (Flathub remote available on demand).
 
@@ -40,7 +47,7 @@ Each family provides a GTK 3 theme (`/usr/share/themes`). KDE stays vanilla: the
 
 ## Logo, symbolic logo and wallpapers
 
-- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes and pixmaps, and Calamares. SDDM is vanilla upstream Breeze (no custom theme).
+- **Logo:** `clover-logo.png` (from the project artwork) in hicolor icon sizes and pixmaps, and Calamares. SDDM is vanilla upstream Breeze (no custom theme). The project root keeps only `clover-logo.txt`; stray artwork is not kept there.
 - **Start menus (Kickoff, Kicker, Dashboard):** `start-here`, `start-here-kde`, `start-here-kde-symbolic` and Kickoff use `clover-tux` (Tux + Clover).
 - **Tool icons:** each tool has its own Clover icon (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) on the desktop, applications menu and window title.
 - **Logo SVGs:** `clover-logo.svg` and `distributor-logo.svg` embed `clover-logo.png`; `clover-tux.svg` embeds `clover-tux.png`. The PNG is included as base64 inside an `<image>` element, so the SVG always matches the artwork (no hand-drawn or pre-generated path).
@@ -50,7 +57,7 @@ Each family provides a GTK 3 theme (`/usr/share/themes`). KDE stays vanilla: the
 
 ## Hardware, software and settings actions
 
-- **Hardware:** NVIDIA drivers (backports), graphics stack (Mesa/Vulkan/VA-API), extra firmware, Broadcom Wi-Fi, current kernel (backports), LTS kernel (6.12), zram, TRIM, TLP battery, webcam/microphone test.
+- **Hardware:** NVIDIA drivers (backports), graphics stack (Mesa/Vulkan/VA-API), extra firmware (Intel, Realtek, Atheros, MediaTek, Broadcom), Broadcom Wi-Fi, current kernel (backports), LTS kernel (6.12), zram (lz4, 75%), TRIM, TLP battery, webcam/microphone test.
 - **Software:** LibreOffice Fresh, multimedia codecs, Flatpak + Flathub, Steam/Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`.
 - **System:** update, repair APT/dpkg, clean, regenerate GRUB, Timeshift, Clover repository.
 - **Network:** network settings, Bluetooth (BlueZ + Blueman), printers and scanners (CUPS + SANE), simple firewall (UFW), Flatpak.

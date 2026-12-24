@@ -69,6 +69,8 @@ firmware-atheros
 # Broadcom: brcmfmac (Wi-Fi BCM43xx modernos no live; o driver wl proprietario
 # broadcom-sta-dkms e instalado sob demanda pela Central Clover).
 firmware-brcm80211
+# Wi-Fi de notebooks atuais/modestos (MediaTek, Intel, Realtek, Atheros).
+firmware-mediatek
 # Microcódigo de CPU (segurança/estabilidade) quando disponível
 intel-microcode
 amd64-microcode
@@ -116,6 +118,11 @@ xserver-xorg
 xserver-xorg-video-intel
 xserver-xorg-video-amdgpu
 xserver-xorg-video-nouveau
+# GPUs antigas (AMD Radeon classica, modos VESA/fbdev) e MacBooks (apple-gmux)
+xserver-xorg-video-radeon
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+xserver-xorg-input-libinput
 x11-xserver-utils
 xdg-utils
 xdg-desktop-portal-kde
@@ -178,6 +185,8 @@ timeshift
 # metapacote clover-extras, do repositório APT do Clover.
 
 # --- Otimizações para hardware modesto ---
+# Sensores de temperatura/ventoinha (notebooks antigos e MacBooks).
+lm-sensors
 # zram NÃO vem do pacote zram-tools (ele só traz unidade systemd e é dono de
 # /etc/default/zramswap). O Clover fornece o serviço SysVinit
 # /etc/init.d/zramswap e /etc/default/zramswap pelo pacote local

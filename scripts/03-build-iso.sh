@@ -169,17 +169,17 @@ set timeout=5
 insmod all_video
 
 menuentry "Clover GNU/Linux Live (${CLOVER_INIT}) - start" --class clover --class linux {
-    linux /live/vmlinuz boot=live components username=clover quiet splash${LIVE_INIT}
+    linux /live/vmlinuz boot=live components username=clover quiet splash zswap.enabled=0 nowatchdog${LIVE_INIT}
     initrd /live/initrd.img
 }
 
-menuentry "Clover Live - compatibility mode (nomodeset)" --class linux {
-    linux /live/vmlinuz boot=live components username=clover nomodeset${LIVE_INIT}
+menuentry "Clover Live - compatibility mode (nomodeset, old GPUs)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover nomodeset zswap.enabled=0 nowatchdog${LIVE_INIT}
     initrd /live/initrd.img
 }
 
 menuentry "Clover Live - serial diagnosis (console=ttyS0)" --class linux {
-    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash${LIVE_INIT}
+    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog${LIVE_INIT}
     initrd /live/initrd.img
 }
 EOF
@@ -187,7 +187,7 @@ if [ "$CLOVER_INIT" = "openrc" ]; then
     cat >> "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
 
 menuentry "Clover Live - SysVinit fallback" --class clover --class linux {
-    linux /live/vmlinuz boot=live components username=clover quiet splash
+    linux /live/vmlinuz boot=live components username=clover quiet splash zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
 EOF

@@ -1,0 +1,27 @@
+#!/bin/sh
+# Clover GNU/Linux - inclui no initramfs os modulos de hardware que precisam
+# funcionar cedo (teclado/touchpad/backlight de MacBooks e GPUs antigas).
+# Modulos ausentes no kernel atual sao ignorados.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "$1" in
+    prereqs) prereqs; exit 0 ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+# MacBooks: teclado SPI/USB, touchpad, sensores (SMC) e video (gmux).
+for m in applespi spi-pxa2xx-platform spi-pxa2xx-pci applesmc hid-apple bcm5974 apple-gmux; do
+    if find "/lib/modules/$version" -name "$m.ko*" 2>/dev/null | grep -q .; then
+        manual_add_modules "$m" 2>/dev/null || true
+    fi
+done
+
+# GPUs Intel/AMD/NVIDIA (KMS desde o inicio; ajuda em PCs e notebooks antigos).
+for m in i915 amdgpu radeon nouveau; do
+    if find "/lib/modules/$version" -name "$m.ko*" 2>/dev/null | grep -q .; then
+        manual_add_modules "$m" 2>/dev/null || true
+    fi
+done
+
+exit 0

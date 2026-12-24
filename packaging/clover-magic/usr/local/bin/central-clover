@@ -163,12 +163,12 @@ ACTIONS = [
     {
         "id": "zram",
         "title": "zram (more swap)",
-        "desc": "Uses zram with zstd, 50% of RAM and priority 100 through the Clover SysVinit service.",
+        "desc": "Uses zram with lz4, 75% of RAM and priority 100 through the Clover SysVinit service. Fast on old CPUs and low-RAM laptops.",
         "cat": "hardware",
         "icon": "drive-harddisk",
         "badge": "Low RAM",
         "pkgs": [],
-        "cmd": "printf \"ALGO=zstd\\nPERCENT=50\\nPRIORITY=100\\n\" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h",
+        "cmd": "printf \"ALGO=lz4\\nPERCENT=75\\nPRIORITY=100\\n\" > /etc/default/zramswap && update-rc.d zramswap defaults && /etc/init.d/zramswap restart && free -h",
     },
     {
         "id": "rescue",
@@ -204,12 +204,12 @@ ACTIONS = [
     {
         "id": "firmware",
         "title": "Extra firmware",
-        "desc": "Wi-Fi, video and Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek and atheros.",
+        "desc": "Wi-Fi, video and Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek, atheros, mediatek and Broadcom (MacBooks).",
         "cat": "hardware",
         "icon": "network-wireless",
         "badge": "Hardware",
         "pkgs": ["firmware-iwlwifi"],
-        "cmd": "apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211",
+        "cmd": "apt-get update && apt-get install -y firmware-linux firmware-linux-nonfree firmware-misc-nonfree firmware-iwlwifi firmware-realtek firmware-atheros firmware-brcm80211 firmware-mediatek",
     },
     {
         "id": "broadcom",
