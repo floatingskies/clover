@@ -151,6 +151,15 @@ else
     warn "Baloo may be indexing files (use ~/.config/baloofilerc or the Clover default)."
 fi
 
+# --- 6b. Store (KDE Discover) ---
+if command -v dpkg-query >/dev/null 2>&1; then
+    if dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null | grep -q "install ok installed"; then
+        ok "Store: KDE Discover installed ($(dpkg-query -W -f='${Version}' plasma-discover 2>/dev/null))."
+    else
+        warn "Store: plasma-discover is not installed (Clover Control Center > Software > App store)."
+    fi
+fi
+
 # --- 7. Essential services ---
 for svc in network-manager sddm zramswap; do
     if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1 || [ -f "/etc/init.d/$svc" ]; then

@@ -238,7 +238,7 @@ mapfile -t PKGS < <(grep -vE '^\s*(#|$)' config/packages.list | sed 's/#.*//' | 
 BAD=()
 for p in "${PKGS[@]}"; do echo "$p" | grep -qE "$FORBIDDEN" && BAD+=("$p"); done
 if [ "${#BAD[@]}" -gt 0 ]; then fail "packages.list has forbidden packages: ${BAD[*]}"; else ok "packages.list without systemd/snapd/flatpak/PIM suite ($(( ${#PKGS[@]} )) packages)"; fi
-for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter; do
+for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter plasma-discover; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list includes $need" || fail "packages.list missing $need"
 done
 printf '%s\n' "${PKGS[@]}" | grep -qx 'python3-pyqt6' && fail "packages.list still has python3-pyqt6 (tools now use GTK 3)" || ok "packages.list: no PyQt6 (tools use GTK 3)"
@@ -567,7 +567,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power accessibility default-apps look hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power accessibility default-apps look hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -800,6 +800,22 @@ if grep -qx 'kde-plasma-desktop' config/packages.list \
     ok "vanilla KDE daily base (Spectacle, SDDM settings, KWallet, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
 else
     fail "KDE daily base or Debian/Devuan base improvements missing in packages.list"
+fi
+if grep -qx 'plasma-discover' config/packages.list \
+    && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'plasma-discover-backend-flatpak' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store 2>/dev/null | grep -qx 'plasma-discover' \
+    && [ -x packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop ] \
+    && grep -q '^Exec=plasma-discover$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
+    && grep -q 'clover-store.desktop' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-store.desktop' packaging/clover-base-config/DEBIAN/conffiles \
+    && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'Discover' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'Store: KDE Discover' packaging/clover-magic/usr/local/bin/clover-doctor; then
+    ok "store: KDE Discover (APT) in ISO, desktop shortcut, Control Center, Welcome, Help and Doctor; Flatpak backend optional"
+else
+    fail "store (KDE Discover) incomplete in packages, shortcuts or tools"
 fi
 if grep -qx 'kwin-x11' config/packages.list && grep -qx 'kde-plasma-desktop' config/packages.list; then
     ok "window managers in packages.list: kwin-x11 (X11) and plasma-workspace (which depends on kwin-wayland)"

@@ -11,12 +11,12 @@ A base é o Devuan Excalibur (Debian 13 sem systemd). O Clover não troca a base
 3. **Tudo passa pelo APT.** As mudanças do Clover são pacotes `.deb` locais, registrados pelo dpkg. O único arquivo que gera conflito é `/etc/os-release`, e ele é trocado com `dpkg-divert`. Nada é sobrescrito sem registro.
 4. **Fácil para todo mundo.** A maior parte das tarefas está na Central Clover, com texto simples e botões grandes. Os temas Raspberry, Clover e Pop (claro e escuro) trocam na hora, sem sair da sessão. As ferramentas usam Python e GTK 3 com o tema nativo, e sempre mostram o comando antes de executar.
 5. **Suporte a hardware.** Firmware e drivers (NVIDIA, Broadcom, Mesa/Vulkan, impressoras, Bluetooth, scanners, bateria de notebook) são instalados quando você precisa, pela Central Clover.
-6. **Leve e sem rastreamento.** KDE Plasma 6 sem pacotes extras que ninguém pediu: tema e SDDM do próprio KDE, sem o conjunto PIM, sem snap, sem telemetria e sem Flatpak pré-instalado. O sistema é ajustado para PCs de 10 a 15 anos e notebooks modestos: zram com lz4 em 75% da RAM, ajustes de memória, `zswap.enabled=0 nowatchdog`, Baloo desligado, drivers para placas antigas e módulos de teclado e touchpad de MacBook no initramfs.
+6. **Leve e sem rastreamento.** KDE Plasma 6 sem pacotes extras que ninguém pediu: tema e SDDM do próprio KDE, loja KDE Discover leve (só APT), sem o conjunto PIM, sem snap, sem telemetria e sem Flatpak pré-instalado. O sistema é ajustado para PCs de 10 a 15 anos e notebooks modestos: zram com lz4 em 75% da RAM, ajustes de memória, `zswap.enabled=0 nowatchdog`, Baloo desligado, drivers para placas antigas e módulos de teclado e touchpad de MacBook no initramfs.
 7. **Serve para qualquer região.** O padrão é inglês, teclado US e UTC. O idioma, o teclado e o fuso horário são escolhidos no instalador ou nas Configurações.
 
 ## O que o Clover não é
 
 - Não é um fork do Debian. Os pacotes continuam vindo do Devuan e do Debian.
 - Não é uma distribuição rolling release. Ele segue o Excalibur estável e os backports (prioridade 100, só se você quiser).
-- Não obriga usar um init, nem snap, nem uma loja de aplicativos pesada.
+- Não obriga usar um init nem snap. A loja é o KDE Discover, com APT; o Flatpak é opcional.
 - A chave privada que assina o repositório nunca fica no git. Ela está guardada como secret do GitHub Actions.

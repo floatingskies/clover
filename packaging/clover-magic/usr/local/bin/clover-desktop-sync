@@ -36,8 +36,8 @@ else
 fi
 
 # Garante os icones do Clover na Area de Trabalho (live e instalado):
-# Central de Controle, Ajuda e Recuperacao (cada um com icone proprio).
-for name in central-clover.desktop clover-help.desktop clover-rescue.desktop; do
+# Central de Controle, Ajuda, Recuperacao e Loja (cada um com icone proprio).
+for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clover-store.desktop; do
     dst="$DESKTOP_DIR/$name"
     if [ ! -e "$dst" ] && [ -f "/etc/skel/Desktop/$name" ]; then
         cp "/etc/skel/Desktop/$name" "$dst" 2>/dev/null || true

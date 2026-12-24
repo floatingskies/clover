@@ -4,6 +4,7 @@
 
 - **Devuan Excalibur** (Debian 13 sem systemd), montado do zero com `debootstrap --variant=minbase`, com `apt-listchanges` e microcódigo de CPU (`intel-microcode`, `amd64-microcode`).
 - **KDE Plasma 6 sem modificações:** `kde-plasma-desktop` do próprio KDE com os aplicativos do dia a dia (Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, configurações do SDDM, miniaturas e impressão). O Breeze original recebe só o logo do Clover nos menus Iniciar (veja abaixo).
+- **Loja de aplicativos: KDE Discover (`plasma-discover`).** Usa o APT (PackageKit) para buscar, instalar, remover e atualizar programas dos repositórios do Clover, Devuan e Debian. Vem com atalho na área de trabalho (Clover Store), ação na Central Clover, entrada nas Boas-vindas e ajuda. Funciona com SysVinit, OpenRC e runit (o `packagekitd` inicia pelo D-Bus). O backend Flatpak (`plasma-discover-backend-flatpak`) entra junto com a ação Flatpak + Flathub, e aí os apps do Flathub aparecem na loja.
 - **Init padrão: SysVinit** (`sysvinit-core`, `sysv-rc`, `initscripts`, `eudev`, `elogind`, `libpam-elogind`, `polkitd`, `dbus`).
 - **Duas ISOs separadas:** `clover-sysvinit-amd64.iso` (padrão) e `clover-openrc-amd64.iso`. A ISO OpenRC instala o `openrc`, inicia com `init=/sbin/openrc-init rw`, cria os gettys e coloca os serviços nos runlevels do OpenRC, e ainda deixa uma entrada de fallback para SysVinit no menu do GRUB. O sistema instalado segue o init da ISO de onde veio.
 - **Troca de init:** `clover-init status | list | set sysvinit|openrc|runit`. A ferramenta instala o pacote escolhido, coloca a opção no GRUB para o próximo boot (`/etc/default/grub.d/99-clover-init.cfg`) e, no OpenRC, também cria gettys e serviços com `rc-update` e muda `INIT=` no `os-release`. A entrada do GRUB sem essa opção sempre inicia o SysVinit, então dá para voltar a qualquer momento. O `clover-apt-guard` bloqueia o systemd e permite OpenRC e runit.
@@ -16,7 +17,7 @@
   - firmware para Wi-Fi Intel, Realtek, Atheros, MediaTek e Broadcom (`firmware-mediatek` incluído); `lm-sensors` para temperaturas e ventoinhas.
 - **MacBooks:** o hook `/etc/initramfs-tools/hooks/clover-hardware` coloca `applespi`, `spi-pxa2xx-platform`, `spi-pxa2xx-pci`, `applesmc`, `hid-apple`, `bcm5974` e `apple-gmux` no initramfs (só quando existem no kernel), além dos módulos KMS de Intel, AMD e NVIDIA. O arquivo `/etc/modprobe.d/clover-macbook.conf` define `hid_apple fnmode=2` para as teclas de mídia. Wi-Fi Broadcom usa `firmware-brcm80211` e, nos modelos que precisam do `wl`, a ação Broadcom da Central Clover (`broadcom-sta-dkms`).
 - **Backports:** `excalibur-backports` com `/etc/apt/preferences.d/99-backports` (`Pin-Priority: 100`, só se você pedir).
-- **Sem telemetria, sem snap e sem Flatpak pré-instalado** (o remoto Flathub fica disponível quando você quiser).
+- **Sem telemetria, sem snap e sem Flatpak pré-instalado** (o remoto Flathub fica disponível quando você quiser; a loja usa o APT por padrão).
 
 ## Desktop e ferramentas (Python + GTK 3, tema nativo)
 
@@ -50,7 +51,7 @@ Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito 
 - **Logo:** `clover-logo.png` nos tamanhos de ícone do hicolor e em pixmaps, e no Calamares. O SDDM é o Breeze original, sem tema próprio; só o fundo (`theme.conf.user`) é o papel de parede padrão do Clover.
 - **Menu iniciar (Kickoff, Kicker e Dashboard):** o pacote patcheia o Breeze e o Breeze Dark originais com `dpkg-divert`. Os SVGs `start-here-kde`, `start-here-kde-plasma`, `start-here-kde-symbolic`, `start-here-kde-plasma-symbolic` e `start-here-symbolic` são retirados do caminho, e os mesmos nomes viram PNG apontando para `clover-logo.png`. Os ícones dos applets em `applets/256` (`org.kde.plasma.kickoff`, `kicker`, `kickofflegacy` e `kickerdash`) também viram PNG do `clover-logo.png`. Assim os três menus usam sempre o PNG, nunca o SVG nem o ícone simbólico do KDE. O `clover-logo`, o `clover-logo-symbolic`, o `clover-tux` e os `distributor-logo` também entram em `breeze/apps/48` e `breeze-dark/apps/48`. Não existe mais tema de ícones Clover/CloverDark: o Breeze é o tema padrão.
 - **Ícones de ferramentas e logos:** `clover-logo`, `clover-tux`, `distributor-logo` e os seis ícones das ferramentas ficam no `hicolor` (tamanhos de 22 a 512) e em pixmaps.
-- **Ícones das ferramentas:** cada ferramenta tem o seu (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) na área de trabalho, no menu de aplicativos e na janela.
+- **Ícones das ferramentas:** cada ferramenta tem o seu (`clover-center`, `clover-help`, `clover-rescue`, `clover-install`, `clover-doctor`, `clover-services`) na área de trabalho, no menu de aplicativos e na janela. A loja KDE Discover tem o atalho `clover-store.desktop` (Clover Store) na área de trabalho, criado pelo `clover-desktop-sync`.
 - **SVGs do logo:** `clover-logo.svg` e `distributor-logo.svg` contêm o `clover-logo.png`; `clover-tux.svg` contém o `clover-tux.png`. O PNG entra em base64 dentro de um `<image>`, então o SVG sempre mostra a arte certa.
 - **SVGs simbólicos:** `clover-logo-symbolic.svg` e `distributor-logo-symbolic.svg` usam `currentColor` e `ColorScheme-Text` (padrão do Breeze), para a cor mudar sozinha no tema claro e no escuro.
 - **Papel de parede padrão:** a foto da comunidade `clover-eduardo-bresciani-N-S75zDzW2c.jpg` (Eduardo Bresciani, 1920x1080) no desktop do Plasma (tema global Breeze, `Image=Clover`) e na tela de login do SDDM com o tema Breeze (`theme.conf.user`).
@@ -60,10 +61,11 @@ Cada família tem um tema GTK 3 em `/usr/share/themes`. O KDE continua do jeito 
 ## Ações de hardware, software e configurações
 
 - **Hardware:** drivers NVIDIA (backports), pilha gráfica (Mesa, Vulkan, VA-API), firmware extra (Intel, Realtek, Atheros, MediaTek, Broadcom), Wi-Fi Broadcom, kernel atual (backports), kernel LTS (6.12), zram (lz4, 75%), TRIM, bateria com TLP, teste de webcam e microfone.
-- **Software:** LibreOffice Fresh, codecs de mídia, Flatpak com Flathub, Steam e Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`.
+- **Software:** loja de aplicativos (KDE Discover), LibreOffice Fresh, codecs de mídia, Flatpak com Flathub e o backend Flatpak do Discover, Steam e Lutris, `clover-gaming`, `clover-extras`, `clover-devel`, `clover-design`.
 - **Sistema:** atualização, conserto do APT e dpkg, limpeza, regenerar GRUB, Timeshift e repositório do Clover.
 - **Rede:** configurações de rede, Bluetooth (BlueZ e Blueman), impressoras e scanners (CUPS e SANE), firewall simples (UFW), Flatpak.
 - **Configurações:** idioma e região, teclado, mouse e touchpad, tela, som, usuários, data e hora, energia e bateria, acessibilidade, aplicativos padrão, estilo do desktop e informações do hardware (KInfoCenter).
+- **Loja e diagnóstico:** o `clover-doctor` também confere se a loja (Discover) está instalada.
 - **Ferramentas:** serviços, init, diagnóstico, recuperação, ajuda, instalador, logs e sobre.
 
 ## Metapacotes e repositório

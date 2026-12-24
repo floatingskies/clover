@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Clover Store
+Name[pt_BR]=Loja do Clover
+Comment=Install, remove and update apps (KDE Discover).
+Exec=plasma-discover
+Icon=plasmadiscover
+Terminal=false
+Categories=System;PackageManager;
+StartupNotify=true

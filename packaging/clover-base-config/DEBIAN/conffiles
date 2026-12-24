@@ -11,6 +11,7 @@
 /etc/skel/Desktop/central-clover.desktop
 /etc/skel/Desktop/clover-help.desktop
 /etc/skel/Desktop/clover-install.desktop
+/etc/skel/Desktop/clover-store.desktop
 /etc/issue
 /etc/issue.net
 /etc/motd

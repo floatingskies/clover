@@ -133,6 +133,9 @@ xdg-desktop-portal-kde
 # kde-spectacle: captura de tela; kde-config-sddm: configurar SDDM (tema Breeze)
 kde-spectacle
 kde-config-sddm
+# plasma-discover: loja de aplicativos do KDE (APT via PackageKit; sem snap e
+# sem Flatpak por padrao). O backend Flatpak entra junto com o Flatpak.
+plasma-discover
 kwalletmanager
 kdeconnect
 dolphin-plugins

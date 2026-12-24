@@ -7,6 +7,7 @@ O sistema continua perto do Devuan. O `apt`, os repositórios do Devuan e as fer
 ## O que vem nele
 
 - **KDE Plasma 6**, leve e pronto para usar. Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc e os outros aplicativos do dia a dia estão lá. O visual é o Breeze original.
+- **Loja de aplicativos: KDE Discover.** Buscar, instalar, remover e atualizar programas pelos repositórios do Clover, Devuan e Debian (APT). Atalho na área de trabalho (Clover Store), na Central Clover e no menu de aplicativos. Apps do Flatpak também aparecem na loja depois que você ativa o Flatpak + Flathub.
 - **Init à sua escolha.** Duas ISOs: SysVinit (padrão) e OpenRC. Depois de instalar, `clover-init set openrc` ou `clover-init set runit` troca o init e cria uma entrada no GRUB para ele. A entrada normal do GRUB sempre inicia o SysVinit, então não há risco de ficar sem boot.
 - **Central Clover** (`central-clover`). Uma janela para hardware, software e sistema: drivers NVIDIA, pilha gráfica, firmware, Wi-Fi Broadcom, escolha de kernel, zram, TRIM, bateria, LibreOffice, codecs, Flatpak, Steam, atualização e mais. Cada ação mostra o comando antes de rodar e grava log em `/var/log/clover/`.
 - **Mais leve em computadores antigos.** Ajustado para PCs e notebooks de 10 a 15 anos: zram com lz4, ajustes de memória, watchdog desligado, Baloo desligado e uma entrada de boot com `nomodeset` para placas antigas. O kernel LTS fica no GRUB.

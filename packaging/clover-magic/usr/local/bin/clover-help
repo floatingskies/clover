@@ -139,7 +139,14 @@ Network service: /etc/init.d/network-manager (SysVinit).
 """),
     ("apps", "Programs and repositories", """Install programs
 
-Easiest: Clover Control Center.
+Software store: KDE Discover is installed. Open the application menu > Discover,
+the Clover Store icon on the desktop, or Clover Control Center > Software >
+App store (Discover). Search, install, remove and update apps. Discover uses
+APT (the Clover, Devuan and Debian repositories) and asks for the admin
+password when needed. Flatpak apps also appear in Discover after you enable
+Flatpak + Flathub (Clover Control Center > Network > Flatpak + Flathub).
+
+Easiest for drivers, firmware and whole sets of apps: Clover Control Center.
 In the terminal (system repositories):
   sudo apt update
   sudo apt install PACKAGE_NAME
@@ -168,7 +175,8 @@ Security and fixes:
   sudo apt upgrade
   sudo apt autoremove --purge
 
-Or Clover Control Center > System > Update the system, or:
+Or Clover Control Center > System > Update the system, or KDE Discover
+(Updates page), or:
   clover-update
 
 The signed Clover repository is already installed:

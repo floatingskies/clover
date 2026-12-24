@@ -2,7 +2,7 @@
 
 | Versão | Nome | Situação | Novidades |
 |---|---|---|---|
-| **27** | **Alfa** | **Atual** | Base completa, escolha do init (`clover-init`: SysVinit, OpenRC ou runit; ISOs separadas SysVinit e OpenRC), ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, temas GTK (Raspberry, Clover, Pop; claro e escuro), papéis de parede da comunidade em pacote extra, ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
+| **27** | **Alfa** | **Atual** | Base completa, escolha do init (`clover-init`: SysVinit, OpenRC ou runit; ISOs separadas SysVinit e OpenRC), loja KDE Discover (APT; Flatpak opcional), ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, temas GTK (Raspberry, Clover, Pop; claro e escuro), papéis de parede da comunidade em pacote extra, ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
 | 28 | Beta | Próxima | A planejar |
 
 ## 27 "Alfa"
@@ -13,6 +13,7 @@
 - Central Clover, Ajuda, Boas-vindas, Serviços e Recuperação em Python + GTK 3, com o tema GTK nativo.
 - KDE Plasma 6 original: Breeze e Breeze Dark do próprio KDE, SDDM original com tema Breeze. As mudanças no KDE são o logo `clover-logo.png` nos menus Kickoff, Kicker e Dashboard (os SVGs `start-here*` e os ícones dos applets do Breeze saem do caminho) e o papel de parede padrão (foto da comunidade Eduardo Bresciani) no desktop e na tela de login do SDDM (Breeze e Breeze Dark originais patcheados com `dpkg-divert`).
 - Base diária do KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão.
+- Loja de aplicativos: KDE Discover (`plasma-discover`, APT via PackageKit; `plasma-discover-backend-flatpak` junto com a ação Flatpak + Flathub). Atalho Clover Store na área de trabalho, ação na Central Clover e nas Boas-vindas, tópico na Ajuda e verificação no `clover-doctor`.
 - Base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`.
 - Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE (cores, Plasma e ícones).
 - Escolha do init: duas ISOs separadas (`clover-sysvinit-amd64.iso` e `clover-openrc-amd64.iso`) e `clover-init status | list | set sysvinit|openrc|runit`.

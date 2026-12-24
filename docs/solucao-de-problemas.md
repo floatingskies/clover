@@ -23,6 +23,7 @@
 | O autologin não entra no Plasma | Sessão Wayland em vez de X11 | Ajuste `Session=` em `/etc/sddm.conf.d/10-clover.conf` |
 | O desktop não abre a Central Clover | `.desktop` sem permissão de execução | `chmod +x ~/Desktop/central-clover.desktop` |
 | O zram não está ativo | Serviço parado ou kernel sem zram | `sudo /etc/init.d/zramswap start` e `clover-doctor --text` |
+| A loja (KDE Discover) não mostra pacotes ou falha ao instalar | Cache do PackageKit ou listas do APT desatualizadas | `sudo pkill packagekitd` e abra a loja de novo; rode `sudo apt update` |
 | Dúvida sobre comandos ou serviços | Não se aplica | Abra o `clover-help` ou o `clover-doctor` |
 
 ## Instalação no disco

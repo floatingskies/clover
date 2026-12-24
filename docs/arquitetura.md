@@ -52,12 +52,13 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4 ou zstd) e marcador de boot; o `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBook (teclado SPI, touchpad, SMC, gmux) e GPUs Intel, AMD e NVIDIA no initramfs; `hid_apple fnmode=2`. A etapa 02 regenera os initrds depois dos pacotes locais.
-- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=breeze`, o Breeze original), o autostart das boas-vindas e ícones da área de trabalho. KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
+- `/etc/skel/`: só um `.config/kdeglobals` mínimo (só `[Icons] Theme=breeze`, o Breeze original), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue` e `clover-install`). KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc`, `appletsrc`, esquema de cores ou perfil do Konsole.
 - `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
 
 ### `clover-magic`
 
-- `/usr/local/bin/`: `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (escolha do init), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`.
+- `/usr/local/bin/`: `central-clover` (inclui a ação App store (Discover)), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (escolha do init), `clover-look` (temas), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`.
+- A loja é o KDE Discover (`plasma-discover`, do APT via PackageKit), com o atalho `clover-store.desktop` na área de trabalho. O backend Flatpak entra pela ação Flatpak + Flathub.
 - `/usr/share/applications/*.desktop`.
 - Dependências: `zenity`, `konsole`, `bash`, `python3`, `python3-gi`, `gir1.2-gtk-3.0`, `coreutils`, `apt`. Recomenda: `polkitd`, `kdialog`.
 

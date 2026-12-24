@@ -263,6 +263,17 @@ ACTIONS = [
     },
     # ------------------------------ Software ------------------------------
     {
+        "id": "store",
+        "title": "App store (Discover)",
+        "desc": "Opens KDE Discover: search, install, remove and update apps from the Clover, Devuan and Debian repositories (APT). Flatpak apps also appear when Flatpak is enabled.",
+        "cat": "software",
+        "icon": "system-software-install",
+        "badge": "Store",
+        "pkgs": ["plasma-discover"],
+        "cmd": "plasma-discover",
+        "user": True,
+    },
+    {
         "id": "codecs",
         "title": "Multimedia codecs",
         "desc": "Video, audio and streaming: ffmpeg, VLC and GStreamer plugins (bad/ugly/libav/alsa).",
@@ -539,12 +550,12 @@ ACTIONS = [
     {
         "id": "flatpak",
         "title": "Flatpak + Flathub",
-        "desc": "Installs Flatpak and enables the Flathub repository. Clover does not include Flatpak by default.",
+        "desc": "Installs Flatpak, enables the Flathub repository and adds the Discover Flatpak backend, so Flatpak apps appear in KDE Discover. Clover does not include Flatpak by default.",
         "cat": "network",
         "icon": "system-software-install",
         "badge": "Optional",
-        "pkgs": ["flatpak"],
-        "cmd": "apt-get update && apt-get install -y flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
+        "pkgs": ["flatpak", "plasma-discover-backend-flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak plasma-discover-backend-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
     },
     {
         "id": "flatpak-update",
@@ -688,7 +699,7 @@ ACTIONS = [
 ]
 
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["update", "init", "doctor", "office", "kernel", "theme-clover", "zram", "rescue"]
+SHORTCUT_IDS = ["store", "update", "init", "doctor", "office", "kernel", "theme-clover", "zram", "rescue"]
 
 
 # ---------------------------------------------------------------------------

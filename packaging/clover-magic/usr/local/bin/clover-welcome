@@ -58,6 +58,13 @@ def base_actions():
             "primary": True,
         },
         {
+            "id": "store",
+            "title": "App store (KDE Discover)",
+            "desc": "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.",
+            "exec": ["/usr/bin/plasma-discover"],
+            "icon": "system-software-install",
+        },
+        {
             "id": "help",
             "title": "Clover Help",
             "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.",
