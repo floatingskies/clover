@@ -32,7 +32,7 @@ while [ $# -gt 0 ]; do
         *) echo "Unknown argument: $1" >&2; exit 2 ;;
     esac
 done
-[ -z "$ISO_PATH" ] && ISO_PATH="$REPO_ROOT/dist/clover-amd64.iso"
+[ -z "$ISO_PATH" ] && ISO_PATH="$REPO_ROOT/dist/clover-sysvinit-amd64.iso"
 MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
 
 FAILS=0
@@ -610,6 +610,61 @@ if bash packaging/clover-magic/usr/local/bin/clover-init status >"$TMP/initst" 2
 else
     fail "clover-init missing or without init freedom support"
 fi
+
+# --- OpenRC as an alternative init with separate ISOs (SysVinit + OpenRC) ---
+if printf '%s\n' "$INIT_OPENRC" | grep -q 'rc-update add agetty.tty1..6 default' \
+    && grep -q 'rc-update add' packaging/clover-magic/usr/local/bin/clover-init; then
+    ok "clover-init: OpenRC setup adds gettys/services via rc-update and selects openrc-init"
+else
+    fail "clover-init OpenRC setup incomplete (rc-update/agetty/openrc-init)"
+fi
+if grep -q 'CLOVER_INIT' scripts/build.sh \
+    && grep -q 'CLOVER_INIT' scripts/02-chroot-setup.sh \
+    && grep -q 'CLOVER_INIT' scripts/03-build-iso.sh; then
+    ok "build: CLOVER_INIT (sysvinit|openrc) accepted by build.sh, 02-chroot-setup.sh and 03-build-iso.sh"
+else
+    fail "CLOVER_INIT missing in build scripts"
+fi
+if grep -q 'init=/sbin/openrc-init rw' scripts/03-build-iso.sh \
+    && grep -q 'SysVinit fallback' scripts/03-build-iso.sh \
+    && grep -q 'clover-${CLOVER_INIT}-amd64.iso' scripts/03-build-iso.sh; then
+    ok "03-build-iso.sh: OpenRC grub entry, SysVinit fallback entry and separate ISO names"
+else
+    fail "03-build-iso.sh OpenRC/separate-ISO support incomplete"
+fi
+if grep -q 'apt-get install -y --no-install-recommends openrc' scripts/02-chroot-setup.sh \
+    && grep -q 'rc-update add' scripts/02-chroot-setup.sh \
+    && grep -q 'agetty.tty' scripts/02-chroot-setup.sh; then
+    ok "02-chroot-setup.sh: installs openrc, configures gettys and OpenRC runlevels for the OpenRC ISO"
+else
+    fail "02-chroot-setup.sh OpenRC variant setup incomplete"
+fi
+if grep -q 'openrc-init' scripts/smoke-iso.sh \
+    && grep -q 'init=/sbin/openrc-init rw' scripts/smoke-iso.sh \
+    && grep -q 'clover-sysvinit-amd64.iso' scripts/smoke-iso.sh; then
+    ok "smoke-iso.sh: detects OpenRC ISO, boots with openrc-init and expects PID1=openrc-init"
+else
+    fail "smoke-iso.sh does not handle the OpenRC ISO correctly"
+fi
+if grep -q 'build-sysvinit' Makefile && grep -q 'build-openrc' Makefile \
+    && grep -q 'build-all' Makefile && grep -q 'CLOVER_INIT' Makefile; then
+    ok "Makefile: build-sysvinit, build-openrc and build-all targets with separate ISO names"
+else
+    fail "Makefile lacks SysVinit/OpenRC build targets"
+fi
+if grep -q 'for init in sysvinit openrc' .github/workflows/build-iso.yml \
+    && grep -q 'clover-\*-amd64.iso' .github/workflows/build-iso.yml; then
+    ok "CI: builds and publishes the SysVinit and OpenRC ISOs separately"
+else
+    fail "CI workflow does not build both init ISOs"
+fi
+if grep -q 'clover-init.conf' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'rc-update add' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'SELECTED_INIT' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
+    ok "calamares post-install: enables OpenRC services/gettys when the ISO is OpenRC"
+else
+    fail "calamares post-install does not follow the selected init"
+fi
 if grep -q 'openrc' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
     && grep -q 'runit' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
     && grep -q 'systemd' packaging/clover-apt-guard/usr/lib/clover/apt-guard; then
@@ -923,6 +978,22 @@ else
         else
             fail "GRUB without the expected live parameters"
         fi
+        case "$(basename "$ISO_PATH")" in
+            *openrc*)
+                if [ -f "$TMP/grub.cfg" ] && grep -q 'init=/sbin/openrc-init rw' "$TMP/grub.cfg" && grep -q 'SysVinit fallback' "$TMP/grub.cfg"; then
+                    ok "GRUB (OpenRC ISO): init=/sbin/openrc-init rw + SysVinit fallback entry"
+                else
+                    fail "GRUB (OpenRC ISO) without openrc-init parameter or SysVinit fallback entry"
+                fi
+                ;;
+            *)
+                if [ -f "$TMP/grub.cfg" ] && ! grep -q 'init=/sbin/openrc-init' "$TMP/grub.cfg"; then
+                    ok "GRUB (SysVinit ISO): boots SysVinit without init= override"
+                else
+                    fail "GRUB (SysVinit ISO) should not pass init=/sbin/openrc-init"
+                fi
+                ;;
+        esac
     else
         warn "xorriso absent; ISO structural checks skipped."
     fi
@@ -931,7 +1002,9 @@ else
     else
         fail "SHA256SUMS missing next to the ISO"
     fi
-    for arte in packages.manifest backports.policy; do
+    ISO_VARIANT="sysvinit"
+    case "$(basename "$ISO_PATH")" in *openrc*) ISO_VARIANT="openrc" ;; esac
+    for arte in "packages-${ISO_VARIANT}.manifest" "backports-${ISO_VARIANT}.policy"; do
         [ -s "$(dirname "$ISO_PATH")/$arte" ] && ok "artifact present: $arte" || fail "artifact missing: $arte"
     done
 fi

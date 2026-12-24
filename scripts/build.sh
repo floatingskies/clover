@@ -12,6 +12,7 @@
 #   CLOVER_SQUASH_COMP=zstd    zstd | xz
 #   CLOVER_ZSTD_LEVEL=19       nível de compressão zstd
 #   CLOVER_MAX_ISO_MB=2050     limite rígido de tamanho da ISO
+#   CLOVER_INIT=sysvinit       sysvinit | openrc (ISOs separadas)
 # ---------------------------------------------------------------------------
 set -Eeuo pipefail
 
@@ -21,6 +22,11 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 export CLOVER_WORK="${CLOVER_WORK:-/tmp/clover-build}"
 export CLOVER_DIST="${CLOVER_DIST:-$REPO_ROOT/dist}"
 export CLOVER_MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
+export CLOVER_INIT="${CLOVER_INIT:-sysvinit}"
+case "$CLOVER_INIT" in
+    sysvinit|openrc) ;;
+    *) echo "ERRO: CLOVER_INIT inválido: $CLOVER_INIT (use sysvinit ou openrc)" >&2; exit 2 ;;
+esac
 CHROOT_DIR="$CLOVER_WORK/chroot"
 LOG_DIR="$CLOVER_WORK/logs"
 
@@ -82,7 +88,7 @@ run_step "$SCRIPT_DIR/03-build-iso.sh"
 SAFE_UMOUNT
 T1=$(date +%s)
 
-ISO_FILE="$CLOVER_DIST/${CLOVER_ISO_NAME:-clover-amd64.iso}"
+ISO_FILE="$CLOVER_DIST/${CLOVER_ISO_NAME:-clover-${CLOVER_INIT}-amd64.iso}"
 log "Build concluído em $((T1 - T0))s"
 if [ -f "$ISO_FILE" ]; then
     log "ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"

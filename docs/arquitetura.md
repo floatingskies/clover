@@ -32,7 +32,7 @@
 │   ├── make-local-pkgs.sh              # constrói os .deb locais a partir de packaging/
 │   ├── build.sh                        # orquestrador (root, trap de umount seguro)
 │   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
-│   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador SysVinit
+│   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador (SysVinit ou OpenRC)
 │   ├── build-repo.sh                   # monta e assina o repositório APT
 │   └── rebuild-upstream.sh             # recompila upstream com patches (+cloverN)
 ├── docs/                               # esta documentação
@@ -64,7 +64,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 - Depende de `calamares`, `bash`, `rsync`; conflita/substitui `calamares-settings-debian`.
 - `/etc/calamares/settings.conf` + módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`) + branding em `/etc/calamares/branding/clover/`.
-- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação para SysVinit (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d`, regenera o GRUB).
+- `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove resíduos do live, autologin, sudoers do live, reativa serviços com `update-rc.d` ou `rc-update add` conforme `/etc/clover-init.conf`, regenera o GRUB).
 
 ### `clover-wallpapers` (extra da comunidade)
 
@@ -119,10 +119,11 @@ Antes do `mksquashfs` (etapas 02 e 03):
 
 | Artefato | Onde | Conteúdo |
 |----------|------|----------|
-| `clover-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI |
-| `SHA256SUMS` | `dist/` | ISO + `packages.manifest` + `backports.policy` |
-| `packages.manifest` | `dist/` e `/.disk/` na ISO | pacotes instalados, versões, arquitetura |
-| `backports.policy` | `dist/` e `/.disk/` na ISO | fontes, pinning 100 e regras |
+| `clover-sysvinit-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com SysVinit (padrão) |
+| `clover-openrc-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com OpenRC (fallback SysVinit no menu) |
+| `SHA256SUMS` | `dist/` | todas as ISOs + `packages-<init>.manifest` + `backports-<init>.policy` |
+| `packages-<init>.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões, arquitetura |
+| `backports-<init>.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
 | repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
 
 ## Identidade visual

@@ -211,7 +211,8 @@ In the terminal:
 
 Write the ISO to a USB stick:
   lsblk                      # check the USB stick name (e.g. sdb)
-  sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync
+  sudo dd if=clover-sysvinit-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync   # SysVinit
+  sudo dd if=clover-openrc-amd64.iso   of=/dev/sdX bs=4M status=progress oflag=sync   # OpenRC
 
 The ISO boots on BIOS and on UEFI.
 """),

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **Live/Install ISO** | `clover-amd64.iso` (hybrid BIOS+UEFI, limit 2050 MB) |
+| **Live/Install ISOs** | `clover-sysvinit-amd64.iso` (default) and `clover-openrc-amd64.iso` — separate hybrid BIOS+UEFI ISOs, limit 2050 MB each |
 | **APT repository** | `https://floatingskies.github.io/clover/debian` (`excalibur main`, signed) |
 | **Init** | SysVinit by default; OpenRC and runit selectable with `clover-init` (init freedom) |
 | **Desktop** | KDE Plasma 6 (no PIM suite, no snap, no telemetry) |
@@ -12,7 +12,7 @@
 
 ## Highlights
 
-- **Init freedom:** SysVinit (PID 1 = `/sbin/init`) by default. `clover-init set openrc` or `clover-init set runit` installs the init and writes a GRUB kernel parameter for the next boot. The GRUB entry without the parameter always boots SysVinit, so a bad choice never locks you out. systemd is never installed or required, and `clover-apt-guard` keeps it out.
+- **Init freedom:** two separate ISOs: **SysVinit** (`clover-sysvinit-amd64.iso`, default, PID 1 = `/sbin/init`) and **OpenRC** (`clover-openrc-amd64.iso`, PID 1 = `openrc-init`, with a SysVinit fallback menu entry). On an installed system, `clover-init set openrc` or `clover-init set runit` installs the init and writes a GRUB kernel parameter for the next boot. The GRUB entry without the parameter always boots SysVinit, so a bad choice never locks you out. systemd is never installed or required, and `clover-apt-guard` keeps it out.
 - **Universal and easy:** English-neutral defaults (US keyboard, UTC, `en_US.UTF-8`), locale and keyboard selectable in the installer and in Settings. Tools are written in **Python + GTK 3** and use the **native GTK theme** (no custom CSS), with a text/CLI mode for every tool (`--text`, `--dry-run`).
 - **Clover Control Center (`central-clover`):**
   - categories: Home, Hardware, Software, Appearance, System, Network, Settings, Tools;
@@ -40,7 +40,9 @@
 ```bash
 sudo apt-get install -y ca-certificates curl wget xz-utils gpgv dpkg-dev \
     xorriso squashfs-tools zstd mtools dosfstools grub-pc-bin grub-efi-amd64-bin fdisk parted
-sudo make build          # validates the repo and builds dist/clover-amd64.iso
+sudo make build          # validates the repo and builds dist/clover-sysvinit-amd64.iso
+sudo make build-openrc   # builds the separate OpenRC ISO (dist/clover-openrc-amd64.iso)
+sudo make build-all      # builds both ISOs
 make verify              # lint, .deb, policies, themes, tool dry-runs and ISO smoke test
 make smoke-iso           # boot in QEMU up to the init marker (CLOVER_BOOT_OK)
 ```

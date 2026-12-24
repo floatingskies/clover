@@ -15,7 +15,7 @@
 - base diária KDE: Dolphin, Konsole, Kate, Spectacle (`kde-spectacle`), Gwenview, Okular, Ark, KCalc, KFind, KWallet, KDE Connect, `kde-config-sddm`, miniaturas e impressão;
 - base Debian/Devuan: `apt-listchanges`, `intel-microcode` e `amd64-microcode`;
 - temas: Raspberry / Raspberry Dark (Pixel style), Clover / Clover Dark (Mint-Y style), Pop / Pop Dark (Pop!_OS style), só GTK 3; `clover-look` usa Breeze/Breeze Dark upstream e o tema de ícones Clover;
-- init freedom: `clover-init status | list | set sysvinit|openrc|runit`;
+- init freedom: duas ISOs separadas (`clover-sysvinit-amd64.iso` e `clover-openrc-amd64.iso`) e `clover-init status | list | set sysvinit|openrc|runit`;
 - logo: `clover-logo.png` + dynamic symbolic SVG; wallpapers da comunidade: pacote extra `clover-wallpapers` (`clover-main.jpg` + 20 fotos Unsplash).
 
 ## How to prepare the next version (28 Beta)

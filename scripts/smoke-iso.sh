@@ -12,7 +12,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ISO="${1:-$REPO_ROOT/dist/clover-amd64.iso}"
+ISO="${1:-$REPO_ROOT/dist/clover-sysvinit-amd64.iso}"
 TIMEOUT="${2:-300}"
 
 log() { printf '\033[1;34m[clover-smoke]\033[0m %s\n' "$*"; }
@@ -38,11 +38,16 @@ xorriso -osirrox on -indev "$ISO" \
     || die "Não foi possível extrair kernel/initrd da ISO."
 
 SERIAL="$TMP/serial.log"
+BOOT_INIT=""
+EXPECT_PID1="init"
+case "$(basename "$ISO")" in
+    *openrc*) BOOT_INIT=" init=/sbin/openrc-init rw"; EXPECT_PID1="openrc-init" ;;
+esac
 ARGS=(
     -m 2048 -smp 2 -display none -no-reboot
     -cdrom "$ISO"
     -kernel "$TMP/vmlinuz" -initrd "$TMP/initrd.img"
-    -append "boot=live components username=clover console=ttyS0,115200n8 nosplash"
+    -append "boot=live components username=clover console=ttyS0,115200n8 nosplash${BOOT_INIT}"
     -serial "file:$SERIAL"
     -monitor none
 )
@@ -83,11 +88,11 @@ case "$RESULT" in
     ok)
         MARKER="$(grep -a 'CLOVER_BOOT_OK' "$SERIAL" | tr -d '\000\r' | tail -1)"
         echo "$MARKER"
-        if echo "$MARKER" | grep -q 'init=init'; then
-            log "OK: userspace SysVinit subiu (PID 1 = init) e o marcador de boot foi gravado."
+        if echo "$MARKER" | grep -q "init=${EXPECT_PID1}"; then
+            log "OK: userspace subiu (PID 1 = ${EXPECT_PID1}) e o marcador de boot foi gravado."
             exit 0
         fi
-        die "Boot chegou ao marcador, mas o PID 1 não é o SysVinit: $MARKER"
+        die "Boot chegou ao marcador, mas o PID 1 não é ${EXPECT_PID1}: $MARKER"
         ;;
     panic) die "Kernel panic detectado no boot." ;;
     fail-marker) die "Marcador de falha detectado (systemd como PID 1?)." ;;

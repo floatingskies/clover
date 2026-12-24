@@ -19,8 +19,15 @@ WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 ISO_DIR="$WORK_DIR/iso"
 DIST_DIR="${CLOVER_DIST:-$REPO_ROOT/dist}"
-ISO_NAME="${CLOVER_ISO_NAME:-clover-amd64.iso}"
+CLOVER_INIT="${CLOVER_INIT:-sysvinit}"
+case "$CLOVER_INIT" in
+    sysvinit|openrc) ;;
+    *) echo "ERRO: CLOVER_INIT inválido: $CLOVER_INIT (use sysvinit ou openrc)" >&2; exit 2 ;;
+esac
+ISO_NAME="${CLOVER_ISO_NAME:-clover-${CLOVER_INIT}-amd64.iso}"
 ISO_PATH="$DIST_DIR/$ISO_NAME"
+MANIFEST_NAME="packages-${CLOVER_INIT}.manifest"
+POLICY_NAME="backports-${CLOVER_INIT}.policy"
 
 # Compressão: zstd nível 19 (pode trocar para xz com BCJ x86 se preferir).
 SQUASH_COMP="${CLOVER_SQUASH_COMP:-zstd}"
@@ -94,15 +101,15 @@ mkdir -p "$ISO_DIR/live" "$ISO_DIR/boot/grub" "$ISO_DIR/.disk" "$DIST_DIR"
 # --- Manifest de pacotes instalados (dentro e fora da ISO) ---
 log "Gerando packages.manifest..."
 chroot "$CHROOT_DIR" dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n' \
-    | LC_ALL=C sort > "$DIST_DIR/packages.manifest"
-cp "$DIST_DIR/packages.manifest" "$ISO_DIR/.disk/packages.manifest"
-log "Manifest: $(wc -l < "$DIST_DIR/packages.manifest") pacotes."
+    | LC_ALL=C sort > "$DIST_DIR/$MANIFEST_NAME"
+cp "$DIST_DIR/$MANIFEST_NAME" "$ISO_DIR/.disk/packages.manifest"
+log "Manifest ($CLOVER_INIT): $(wc -l < "$DIST_DIR/$MANIFEST_NAME") pacotes."
 
 # --- Política de backports (documentada e verificável) ---
 log "Gerando backports.policy..."
 {
     echo "# Clover (clover) - Política de repositórios e backports"
-    echo "# Base: Devuan Excalibur (Debian 13 Trixie), SysVinit, sem systemd"
+    echo "# Base: Devuan Excalibur (Debian 13 Trixie), init=${CLOVER_INIT}, sem systemd"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo
     echo "## Pinning (/etc/apt/preferences.d/99-backports) - prioridade 100 (opt-in)"
@@ -119,8 +126,8 @@ log "Gerando backports.policy..."
     echo "- Instalação sob demanda: apt -t excalibur-backports install <pacote>"
     echo "- Proibido: testing/sid, fontes sem verificação de assinatura, executar scripts baixados direto na shell."
     echo "- Backports é o equivalente Devuan do trixie-backports (Trixie sem systemd)."
-} > "$DIST_DIR/backports.policy"
-cp "$DIST_DIR/backports.policy" "$ISO_DIR/.disk/backports.policy"
+} > "$DIST_DIR/$POLICY_NAME"
+cp "$DIST_DIR/$POLICY_NAME" "$ISO_DIR/.disk/backports.policy"
 
 # --- SquashFS ---
 log "Gerando SquashFS ($SQUASH_COMP) — isso pode demorar..."
@@ -139,32 +146,53 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Clover GNU/Linux 27 (Alfa) - Devuan Excalibur (Debian 13) - init freedom - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+printf 'Clover GNU/Linux 27 (Alfa) - Devuan Excalibur (Debian 13) - init %s - KDE Plasma 6\n' "$CLOVER_INIT" > "$ISO_DIR/.disk/info"
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
-cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
-# Clover GNU/Linux - Live ISO boot menu
-# Base: Devuan Excalibur (Debian Trixie) com SysVinit (sem systemd).
-# live-config-sysvinit cria o usuário live "clover" durante o boot.
+# Variante sysvinit: boot normal com SysVinit (PID 1 = /sbin/init).
+# Variante openrc: boot com init=/sbin/openrc-init rw; as entradas
+# "SysVinit fallback" não passam init= e sempre entram com SysVinit.
+if [ "$CLOVER_INIT" = "openrc" ]; then
+    LIVE_INIT=" init=/sbin/openrc-init rw"
+    LIVE_NOTE="openrc-init (com SysVinit como fallback nas entradas extras)"
+else
+    LIVE_INIT=""
+    LIVE_NOTE="SysVinit (live-config-sysvinit)"
+fi
+cat > "$ISO_DIR/boot/grub/grub.cfg" <<EOF
+# Clover GNU/Linux - Live ISO boot menu (init: ${CLOVER_INIT})
+# Base: Devuan Excalibur (Debian Trixie), sem systemd.
+# Init desta ISO: ${LIVE_NOTE}.
 set default=0
 set timeout=5
 insmod all_video
 
-menuentry "Clover GNU/Linux Live - start" --class clover --class linux {
-    linux /live/vmlinuz boot=live components username=clover quiet splash
+menuentry "Clover GNU/Linux Live (${CLOVER_INIT}) - start" --class clover --class linux {
+    linux /live/vmlinuz boot=live components username=clover quiet splash${LIVE_INIT}
     initrd /live/initrd.img
 }
 
 menuentry "Clover Live - compatibility mode (nomodeset)" --class linux {
-    linux /live/vmlinuz boot=live components username=clover nomodeset
+    linux /live/vmlinuz boot=live components username=clover nomodeset${LIVE_INIT}
     initrd /live/initrd.img
 }
 
 menuentry "Clover Live - serial diagnosis (console=ttyS0)" --class linux {
-    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash
+    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash${LIVE_INIT}
     initrd /live/initrd.img
 }
+EOF
+if [ "$CLOVER_INIT" = "openrc" ]; then
+    cat >> "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
+
+menuentry "Clover Live - SysVinit fallback" --class clover --class linux {
+    linux /live/vmlinuz boot=live components username=clover quiet splash
+    initrd /live/initrd.img
+}
+EOF
+fi
+cat >> "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
 
 menuentry "Restart" {
     reboot
@@ -185,9 +213,9 @@ grub-mkrescue \
     "$ISO_DIR" \
     -- -volid "CLOVER" -compliance "iso_9660_level=3"
 
-# --- Checksums de todos os artefatos ---
+# --- Checksums de todos os artefatos (inclui as duas ISOs quando presentes) ---
 log "Gerando SHA256SUMS..."
-( cd "$DIST_DIR" && sha256sum "$ISO_NAME" packages.manifest backports.policy > SHA256SUMS )
+( cd "$DIST_DIR" && find . -maxdepth 1 -type f \( -name '*.iso' -o -name '*.manifest' -o -name '*.policy' \) -printf '%f\n' | LC_ALL=C sort | xargs -r sha256sum > SHA256SUMS )
 
 # --- Verificação de tamanho ---
 SIZE_BYTES=$(stat -c %s "$ISO_PATH")

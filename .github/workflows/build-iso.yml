@@ -48,10 +48,10 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   # -------------------------------------------------------------------------
-  # 2. Build da ISO híbrida (BIOS+UEFI), manifest, política e SHA256SUMS
+  # 2. Build das ISOs híbridas (BIOS+UEFI): SysVinit e OpenRC separadas
   # -------------------------------------------------------------------------
   build-iso:
-    name: Build ISO amd64 (Devuan Excalibur / Trixie, SysVinit)
+    name: Build ISOs amd64 (Devuan Excalibur / Trixie, SysVinit + OpenRC)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -68,7 +68,7 @@ jobs:
             grub-pc-bin grub-efi-amd64-bin grub-common \
             dpkg-dev python3-yaml
 
-      - name: Construir ISO
+      - name: Construir ISOs separadas (SysVinit e OpenRC)
         env:
           CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
           CLOVER_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
@@ -76,30 +76,45 @@ jobs:
           CLOVER_DIST: ${{ github.workspace }}/dist
           CLOVER_MAX_ISO_MB: "2050"
         run: |
-          sudo -E env CLOVER_WORK="$CLOVER_WORK" CLOVER_DIST="$CLOVER_DIST" \
-            CLOVER_SQUASH_COMP="$CLOVER_SQUASH_COMP" \
-            CLOVER_ZSTD_LEVEL="$CLOVER_ZSTD_LEVEL" \
-            CLOVER_MAX_ISO_MB="$CLOVER_MAX_ISO_MB" \
-            bash scripts/build.sh
+          for init in sysvinit openrc; do
+            sudo -E env CLOVER_WORK="$CLOVER_WORK" CLOVER_DIST="$CLOVER_DIST" \
+              CLOVER_SQUASH_COMP="$CLOVER_SQUASH_COMP" \
+              CLOVER_ZSTD_LEVEL="$CLOVER_ZSTD_LEVEL" \
+              CLOVER_MAX_ISO_MB="$CLOVER_MAX_ISO_MB" \
+              CLOVER_INIT="$init" \
+              bash scripts/build.sh
+          done
 
       - name: Verificar tamanho (<= 2050 MB) e SHA256SUMS
-        run: make check-size MAX_ISO_MB=2050
+        run: |
+          for init in sysvinit openrc; do
+            make check-size MAX_ISO_MB=2050 CLOVER_INIT="$init"
+          done
 
-      - name: Smoke test estrutural da ISO (BIOS+UEFI, kernel, initrd, squashfs)
-        run: bash scripts/verify-repo.sh --iso dist/clover-amd64.iso
+      - name: Smoke test estrutural das ISOs (BIOS+UEFI, kernel, initrd, squashfs)
+        run: |
+          for init in sysvinit openrc; do
+            bash scripts/verify-repo.sh --iso "dist/clover-$init-amd64.iso"
+          done
 
       - name: Resumo do build
         if: always()
         run: |
           {
-            echo "## Clover ISO build"
+            echo "## Clover ISOs build"
             echo ""
-            if [ -f "dist/clover-amd64.iso" ]; then
+            if ls dist/clover-*-amd64.iso >/dev/null 2>&1; then
               ls -lh dist/
               echo ""
-              echo "SHA256: \`$(awk '/clover-amd64.iso/ {print $1}' dist/SHA256SUMS)\`"
-              echo ""
-              echo "Pacotes instalados: \`$(wc -l < dist/packages.manifest)\`"
+              for init in sysvinit openrc; do
+                iso="clover-$init-amd64.iso"
+                if [ -f "dist/$iso" ]; then
+                  echo "### $init"
+                  echo "- ISO: \`$iso\`"
+                  echo "- SHA256: \`$(awk -v f="$iso" '$2==f {print $1}' dist/SHA256SUMS)\`"
+                  echo "- Pacotes instalados: \`$(wc -l < "dist/packages-$init.manifest")\`"
+                fi
+              done
             else
               echo "Nenhuma ISO gerada. Veja os logs das etapas acima."
             fi
@@ -114,15 +129,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Publicar ISO e artefatos
+      - name: Publicar ISOs e artefatos
         uses: actions/upload-artifact@v4
         with:
           name: clover-iso
           path: |
-            dist/clover-amd64.iso
+            dist/clover-*-amd64.iso
             dist/SHA256SUMS
-            dist/packages.manifest
-            dist/backports.policy
+            dist/packages-*.manifest
+            dist/backports-*.policy
           if-no-files-found: error
           retention-days: 30
 
@@ -131,20 +146,20 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/clover-amd64.iso
+            dist/clover-*-amd64.iso
             dist/SHA256SUMS
-            dist/packages.manifest
-            dist/backports.policy
+            dist/packages-*.manifest
+            dist/backports-*.policy
           generate_release_notes: true
 
   # -------------------------------------------------------------------------
-  # 3. Smoke test de boot em QEMU (opcional): espera CLOVER_BOOT_OK (SysVinit)
+  # 3. Smoke test de boot em QEMU (opcional): espera CLOVER_BOOT_OK (SysVinit e OpenRC)
   # -------------------------------------------------------------------------
   smoke-iso:
     name: Smoke boot em QEMU (KVM)
     needs: build-iso
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -160,5 +175,8 @@ jobs:
           name: clover-iso
           path: dist
 
-      - name: Smoke boot em QEMU (espera marcador SysVinit)
-        run: bash scripts/smoke-iso.sh dist/clover-amd64.iso 300
+      - name: Smoke boot em QEMU (SysVinit e OpenRC)
+        run: |
+          for init in sysvinit openrc; do
+            bash scripts/smoke-iso.sh "dist/clover-$init-amd64.iso" 300
+          done

@@ -9,12 +9,12 @@ Jobs:
 1. **verify** (`ubuntu-24.04`): instala `shellcheck`, `python3-yaml`, `dpkg-dev` e roda `scripts/verify-repo.sh --no-iso`.
 2. **build-iso** (depende de verify):
    - instala `curl`, `wget`, `xz-utils`, `gpgv`, `xorriso`, `squashfs-tools`, `zstd`, `mtools`, `dosfstools`, `grub-pc-bin`, `grub-efi-amd64-bin`, `grub-common`, `dpkg-dev`, `python3-yaml`;
-   - roda `scripts/build.sh` com `CLOVER_MAX_ISO_MB=2050`;
-   - `make check-size MAX_ISO_MB=2050` (tamanho + `SHA256SUMS`);
-   - `verify-repo.sh --iso dist/clover-amd64.iso`;
-   - publica artefatos: `clover-amd64.iso`, `SHA256SUMS`, `packages.manifest`, `backports.policy`; logs em `build-logs`;
-   - em tags `v*`, cria GitHub Release com os 4 arquivos.
-3. **smoke-iso** (depende de build-iso): instala `qemu-system-x86` e `xorriso`, baixa a ISO e roda `scripts/smoke-iso.sh dist/clover-amd64.iso 300` (espera `CLOVER_BOOT_OK init=init`).
+   - roda `scripts/build.sh` duas vezes, com `CLOVER_INIT=sysvinit` e `CLOVER_INIT=openrc`, sempre com `CLOVER_MAX_ISO_MB=2050`;
+   - `make check-size MAX_ISO_MB=2050 CLOVER_INIT=<init>` para cada ISO (tamanho + `SHA256SUMS` com os dois arquivos);
+   - `verify-repo.sh --iso dist/clover-sysvinit-amd64.iso` e `--iso dist/clover-openrc-amd64.iso`;
+   - publica artefatos: `clover-sysvinit-amd64.iso`, `clover-openrc-amd64.iso`, `SHA256SUMS`, `packages-sysvinit.manifest`, `packages-openrc.manifest`, `backports-sysvinit.policy`, `backports-openrc.policy`; logs em `build-logs`;
+   - em tags `v*`, cria GitHub Release com todos esses arquivos.
+3. **smoke-iso** (depende de build-iso): instala `qemu-system-x86` e `xorriso`, baixa as duas ISOs e roda `scripts/smoke-iso.sh` em `clover-sysvinit-amd64.iso` (espera `CLOVER_BOOT_OK init=init`) e em `clover-openrc-amd64.iso` (espera `CLOVER_BOOT_OK init=openrc-init`).
 
 ## `.github/workflows/build-repo.yml`
 

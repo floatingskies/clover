@@ -110,6 +110,11 @@ case "$CMD" in
             else
                 echo "write $GRUB_CFG: GRUB_CMDLINE_LINUX_DEFAULT=\"\$GRUB_CMDLINE_LINUX_DEFAULT init=$BIN\""
             fi
+            if [ "$TARGET" = "openrc" ]; then
+                echo "rc-update add agetty.tty1..6 default"
+                echo "rc-update add udev elogind dbus network-manager sddm zramswap clover-bootcheck live-config cron cups default"
+            fi
+            echo "update os-release: INIT=$TARGET"
             echo "update-grub"
             exit 0
         fi
@@ -138,6 +143,27 @@ case "$CMD" in
 GRUB_CMDLINE_LINUX_DEFAULT="\${GRUB_CMDLINE_LINUX_DEFAULT} init=$BIN"
 EOF
         fi
+        # OpenRC: gettys (tty1..6) e servicos essenciais no runlevel default.
+        if [ "$TARGET" = "openrc" ] && command -v rc-update >/dev/null 2>&1; then
+            for r in sysinit boot; do mkdir -p "/etc/runlevels/$r"; done
+            for s in root sysfs devfs udev; do
+                [ -x "/etc/init.d/$s" ] && rc-update add "$s" sysinit >/dev/null 2>&1 || true
+            done
+            for s in bootmisc hostname hwclock localmount modules mtab swap sysctl urandom zramswap; do
+                [ -x "/etc/init.d/$s" ] && rc-update add "$s" boot >/dev/null 2>&1 || true
+            done
+            for n in 1 2 3 4 5 6; do
+                [ -x /etc/init.d/agetty ] && ln -sf agetty "/etc/init.d/agetty.tty$n"
+                rc-update add "agetty.tty$n" default >/dev/null 2>&1 || true
+            done
+            for s in elogind dbus network-manager sddm clover-bootcheck live-config cron cups; do
+                [ -x "/etc/init.d/$s" ] && rc-update add "$s" default >/dev/null 2>&1 || true
+            done
+        fi
+        # Keep os-release INIT= aligned with the selected init.
+        for osr in /etc/os-release /usr/lib/os-release; do
+            [ -f "$osr" ] && sed -i "s/^INIT=.*/INIT=$TARGET/" "$osr" 2>/dev/null || true
+        done
         if [ -x /usr/sbin/update-grub ]; then
             update-grub >/dev/null 2>&1 || true
         fi
