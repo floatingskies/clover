@@ -117,6 +117,11 @@ ark
 okular
 kcalc
 kfind
+gwenview
+kde-spectacle
+kio-extras
+kde-config-gtk-style
+p7zip-full
 # fastfetch: info do sistema no terminal. O rebuild +kurani1 (do repositório APT)
 # traz a logo do Kurani (kurani-logo.txt) em azul-marinho.
 fastfetch

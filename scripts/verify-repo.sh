@@ -452,7 +452,7 @@ if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run >"$TMP/
     else
         ok "central-kurani --dry-run sem comandos proibidos"
     fi
-    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim paleta-gato-preto paleta-aqua paleta-catppuccin-mocha paleta-catppuccin-latte paleta-tokyo-night paleta-tokyo-night-day aptfix grub timeshift update clean doctor services rescue help install logs about; do
+    for a in nvidia broadcom firmware codecs zram flatpak flatpak-update jogos gaming office kernel lts extras dev design trim paleta-gato-preto paleta-aqua paleta-catppuccin-mocha paleta-catppuccin-latte paleta-tokyo-night paleta-tokyo-night-day aptfix repo grub timeshift update clean doctor services rescue help install logs about; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "ação dry-run presente: $a"; else fail "ação dry-run ausente: $a"; fi
     done
     if python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run office 2>/dev/null | grep -q 'libreoffice-writer'; then
@@ -634,6 +634,38 @@ EOF
 else
     fail "kurani-look ausente"
 fi
+# Repositorio do Kurani pre-instalado no ISO e no sistema instalado
+if grep -q 'kurani-archive-keyring_\*\.deb /tmp/kurani-repo_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares' scripts/02-chroot-setup.sh \
+    && grep -q '/etc/apt/sources.list.d/kurani.list' scripts/02-chroot-setup.sh \
+    && grep -q 'signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg' scripts/02-chroot-setup.sh \
+    && grep -q 'floatingskies.github.io/kurani-next/debian' packaging/kurani-repo/etc/apt/sources.list.d/kurani.list \
+    && [ -s packaging/kurani-archive-keyring/usr/share/keyrings/kurani-archive-keyring.gpg ] \
+    && [ -x packaging/kurani-repo/DEBIAN/postinst ] && grep -q 'apt-get update' packaging/kurani-repo/DEBIAN/postinst \
+    && [ -s packaging/kurani-repo/DEBIAN/conffiles ] && grep -q '^/etc/apt/sources.list.d/kurani.list$' packaging/kurani-repo/DEBIAN/conffiles; then
+    ok "repositório Kurani pré-instalado no ISO e no sistema (kurani-repo + kurani-archive-keyring, lista assinada, pin 600 e pós-instalação que atualiza índices)"
+else
+    fail "repositório Kurani não está pré-instalado no ISO/sistema ou falta chave/lista/pin"
+fi
+if [ -x packaging/kurani-magic/usr/local/bin/kurani-update ] \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '^apt-get update$' \
+    && bash packaging/kurani-magic/usr/local/bin/kurani-update --dry-run 2>/dev/null | grep -q '/etc/apt/sources.list.d/kurani.list' \
+    && grep -q 'kurani-update' packaging/kurani-base-config/etc/motd \
+    && grep -q 'kurani-update' packaging/kurani-magic/usr/local/bin/kurani-help; then
+    ok "kurani-update: atualização pelos repositórios oficiais (com reparo do repo Kurani), citado no motd e na Ajuda"
+else
+    fail "kurani-update ausente ou sem modo --dry-run"
+fi
+if grep -q '"id": "repo"' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && grep -q 'kurani-archive-keyring kurani-repo' packaging/kurani-magic/usr/local/bin/central-kurani \
+    && python3 packaging/kurani-magic/usr/local/bin/central-kurani --dry-run 2>/dev/null | grep -q '^repo '; then
+    ok "Central: ação 'Repositório Kurani' reinstala chave/lista assinada e atualiza índices"
+else
+    fail "Central sem ação de repositório Kurani"
+fi
+for util in gwenview kde-spectacle kio-extras kde-config-gtk-style p7zip-full; do
+    grep -qx "$util" config/packages.list && ok "utilitário no ISO: $util" || fail "utilitário ausente do ISO: $util"
+done
 # Boas-vindas (Python/Qt6), ícones dinâmicos (Live x instalado) e pt-BR primeiro
 if [ -x packaging/kurani-magic/usr/local/bin/kurani-welcome ] \
     && head -1 packaging/kurani-magic/usr/local/bin/kurani-welcome | grep -q python \

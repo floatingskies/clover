@@ -113,15 +113,29 @@ log "Instalando kurani-base-config, kurani-magic e kurani-calamares via dpkg -i.
 # por um script"); sem isso o dpkg abre prompt interativo e o dpkg -i falha.
 # Com a opção, a versão nova do Kurani é usada sem perguntar.
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg --force-confnew -i /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb /tmp/kurani-calamares_*.deb' \
+in_chroot sh -c 'dpkg --force-confnew -i /tmp/kurani-archive-keyring_*.deb /tmp/kurani-repo_*.deb /tmp/kurani-base-config_*.deb /tmp/kurani-magic_*.deb /tmp/kurani-calamares_*.deb' \
     || die "Falha ao instalar os pacotes locais do Kurani (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
-for p in kurani-base-config kurani-magic kurani-calamares; do
+for p in kurani-archive-keyring kurani-repo kurani-base-config kurani-magic kurani-calamares; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
 rm -f "$CHROOT_DIR"/tmp/kurani-*.deb
+
+# --- Repositorio APT do Kurani pre-instalado no ISO e no sistema instalado ---
+log "Validando o repositorio APT do Kurani (lista + chave assinada)..."
+[ -s "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" ] \
+    || die "Repositorio do Kurani ausente (/etc/apt/sources.list.d/kurani.list) no ISO."
+[ -s "$CHROOT_DIR/usr/share/keyrings/kurani-archive-keyring.gpg" ] \
+    || die "Chave do repositorio do Kurani ausente no ISO."
+grep -q 'signed-by=/usr/share/keyrings/kurani-archive-keyring.gpg' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
+    || die "kurani.list sem signed-by da chave do Kurani."
+grep -q 'floatingskies.github.io/kurani-next/debian' "$CHROOT_DIR/etc/apt/sources.list.d/kurani.list" \
+    || die "kurani.list sem a URL do repositorio oficial."
+[ -s "$CHROOT_DIR/etc/apt/preferences.d/99-kurani-repo" ] \
+    || die "Pinning do repositorio do Kurani ausente no ISO."
+log "Repositorio do Kurani pre-instalado: /etc/apt/sources.list.d/kurani.list + chave + pin 600."
 
 # --- Confirma a ausência de systemd e a presença do SysVinit ---
 log "Verificando init: SysVinit presente, systemd ausente..."

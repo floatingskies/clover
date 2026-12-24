@@ -374,6 +374,16 @@ ACTIONS = [
         "cmd": "apt-get update && dpkg --configure -a && apt-get install -f -y && apt-get autoremove --purge -y && echo \"APT e dpkg verificados.\"",
     },
     {
+        "id": "repo",
+        "title": "Repositório Kurani (APT assinado)",
+        "desc": "Garante o repositório oficial do Kurani (/etc/apt/sources.list.d/kurani.list + chave assinada) e atualiza os índices. Útil para atualizações e para quem veio de versões antigas.",
+        "cat": "sistema",
+        "icon": "system-software-install",
+        "badge": "Repositório",
+        "pkgs": [],
+        "cmd": "apt-get update && apt-get install -y --reinstall kurani-archive-keyring kurani-repo && apt-get update && echo \"Repositório Kurani pronto. Use Atualizar o sistema para receber as novidades.\"",
+    },
+    {
         "id": "clean",
         "title": "Limpar caches e órfãos",
         "desc": "Remove pacotes órfãos, cache do APT, listas antigas e temporários. Libera espaço sem risco.",

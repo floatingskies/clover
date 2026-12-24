@@ -13,6 +13,6 @@
  - Recuperacao:        kurani-rescue
  - Servicos (SysVinit): gerenciar servicos pelo menu da Central Kurani
  - Ajuda:              kurani-help
- - Repositorio APT:    /etc/apt/sources.list.d/kurani.list (assinado)
+ - Repositorio APT:    /etc/apt/sources.list.d/kurani.list (ja pre-instalado e assinado)
 
- Atualize com: sudo apt update && sudo apt upgrade
+ Atualize com: kurani-update   (ou: sudo apt update && sudo apt upgrade)

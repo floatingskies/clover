@@ -113,7 +113,11 @@ utilitários KDE.</p>
 <pre>sudo apt update
 sudo apt upgrade
 sudo apt autoremove --purge</pre>
-<p>Ou use a Central Kurani &gt; Sistema &gt; <b>Atualizar o sistema</b>.</p>
+<p>Ou use a Central Kurani &gt; Sistema &gt; <b>Atualizar o sistema</b>, ou o
+comando <code>kurani-update</code> (que também garante o repositório oficial do
+Kurani). O repositório já vem pré-instalado e assinado no ISO e no sistema
+instalado: <code>/etc/apt/sources.list.d/kurani.list</code> +
+<code>/usr/share/keyrings/kurani-archive-keyring.gpg</code>.</p>
 <p>Kernel mais novo (backports do Excalibur, opcional):</p>
 <pre>sudo apt update
 sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
