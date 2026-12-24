@@ -238,7 +238,7 @@ mapfile -t PKGS < <(grep -vE '^\s*(#|$)' config/packages.list | sed 's/#.*//' | 
 BAD=()
 for p in "${PKGS[@]}"; do echo "$p" | grep -qE "$FORBIDDEN" && BAD+=("$p"); done
 if [ "${#BAD[@]}" -gt 0 ]; then fail "packages.list has forbidden packages: ${BAD[*]}"; else ok "packages.list without systemd/snapd/flatpak/PIM suite ($(( ${#PKGS[@]} )) packages)"; fi
-for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter plasma-discover breeze-gtk-theme; do
+for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter plasma-discover breeze-gtk-theme kscreen powerdevil bluedevil kde-config-updates kgamma kde-config-gtk-style-preview; do
     printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list includes $need" || fail "packages.list missing $need"
 done
 printf '%s\n' "${PKGS[@]}" | grep -qx 'python3-pyqt6' && fail "packages.list still has python3-pyqt6 (tools now use GTK 3)" || ok "packages.list: no PyQt6 (tools use GTK 3)"
@@ -567,7 +567,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam brasil trabalho financas apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power accessibility default-apps look hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store flatpak flatpak-update jogos gaming office kernel lts extras dev design trim battery webcam brasil trabalho financas apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark aptfix repo grub timeshift clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall users clock power update-settings gamma accessibility default-apps look hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -802,6 +802,23 @@ if grep -qx 'kde-plasma-desktop' config/packages.list \
     ok "vanilla KDE daily base (Spectacle, SDDM settings, KWallet, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
 else
     fail "KDE daily base or Debian/Devuan base improvements missing in packages.list"
+fi
+if grep -qx 'kscreen' config/packages.list \
+    && grep -qx 'powerdevil' config/packages.list \
+    && grep -qx 'bluedevil' config/packages.list \
+    && grep -qx 'kde-config-updates' config/packages.list \
+    && grep -qx 'kgamma' config/packages.list \
+    && grep -qx 'kde-config-gtk-style-preview' config/packages.list \
+    && grep -q 'systemsettings kcm_kscreen' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'systemsettings kcm_powerdevilprofilesconfig' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q 'systemsettings kcm_powerdevil"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'systemsettings kcm_updates' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'systemsettings kcm_kgamma' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'plasma-firewall' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'kde-config-flatpak' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "KCMs: kscreen (monitors), powerdevil (power/battery), bluedevil (Bluetooth), kde-config-updates, kgamma and GTK preview in ISO; actions use kcm_kscreen/kcm_powerdevilprofilesconfig/kcm_updates/kcm_kgamma; Flatpak and Firewall KCMs come with their actions"
+else
+    fail "KCMs missing in packages.list or action pointing to a wrong module name"
 fi
 if grep -qx 'breeze-gtk-theme' config/packages.list \
     && [ -s packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini ] \

@@ -83,7 +83,12 @@ Open Clover Control Center > Settings. Each entry opens the right page:
   - Language and region
   - Keyboard
   - Mouse and touchpad
-  - Display and monitors
+  - Display and monitors (kscreen)
+  - Monitor color and gamma (kgamma)
+  - Power and battery (powerdevil)
+  - Software update settings (kde-config-updates)
+  - Bluetooth (bluedevil; enable Bluetooth first in the Control Center)
+  - Flatpak permissions and Firewall (after enabling Flatpak/UFW in the Control Center)
   - Sound and microphone
   - Network settings (Wi-Fi, wired, VPN)
   - Users and accounts

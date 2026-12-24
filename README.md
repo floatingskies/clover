@@ -6,7 +6,7 @@ O sistema continua perto do Devuan. O `apt`, os repositórios do Devuan e as fer
 
 ## O que vem nele
 
-- **KDE Plasma 6**, leve e pronto para usar. Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc e os outros aplicativos do dia a dia estão lá. O visual é o Breeze original.
+- **KDE Plasma 6**, leve e pronto para usar. Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc e os outros aplicativos do dia a dia estão lá. O visual é o Breeze original. As Configurações do Sistema têm todos os módulos: monitores (`kscreen`), energia e bateria (`powerdevil`), Bluetooth (`bluedevil`), atualizações, cor dos monitores, Flatpak e firewall.
 - **Loja de aplicativos: KDE Discover.** Buscar, instalar, remover e atualizar programas pelos repositórios do Clover, Devuan e Debian (APT). Atalho na área de trabalho (Clover Store), na Central Clover e no menu de aplicativos. Apps do Flatpak também aparecem na loja depois que você ativa o Flatpak + Flathub.
 - **Brasil no dia a dia.** Metapacotes no repositório: `clover-brasil` (kit completo), `clover-trabalho` (LibreOffice em português e fontes compatíveis com Word) e `clover-financas` (HomeBank, KeePassXC, PDF Arranger, OCR em português e Simple Scan). O Firefox ESR já vem com o pasta de favoritos Brasil (gov.br, Meu INSS, Receita Federal, Carteira de Trabalho Digital, Correios e os principais bancos). Apps fora do Debian (ONLYOFFICE e Zoom) entram por Flatpak em um clique.
 - **Init à sua escolha.** Duas ISOs: SysVinit (padrão) e OpenRC. Depois de instalar, `clover-init set openrc` ou `clover-init set runit` troca o init e cria uma entrada no GRUB para ele. A entrada normal do GRUB sempre inicia o SysVinit, então não há risco de ficar sem boot.

@@ -138,6 +138,16 @@ kde-config-sddm
 plasma-discover
 # breeze-gtk-theme: tema Breeze para GTK 2/3. Os apps GTK seguem o KDE Breeze.
 breeze-gtk-theme
+# Modulos do Sistema (KCM) que o kde-plasma-desktop so recomenda e por isso
+# faltavam com --no-install-recommends: monitores (kscreen), energia/bateria
+# (powerdevil), Bluetooth (bluedevil), atualizacoes (kde-config-updates),
+# gamma/cor dos monitores (kgamma) e previa dos temas GTK.
+kscreen
+powerdevil
+bluedevil
+kde-config-updates
+kgamma
+kde-config-gtk-style-preview
 kwalletmanager
 kdeconnect
 dolphin-plugins
