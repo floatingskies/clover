@@ -605,6 +605,16 @@ else
     fail "Calamares bootloader incomplete (grub-install/grub-mkconfig not in ISO packages)"
 fi
 
+if grep -q 'btrfs' packaging/clover-calamares/etc/calamares/modules/partition.conf \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'btrfs-progs' \
+    && printf '%s\n' "${PKGS[@]}" | grep -qx 'xfsprogs' \
+    && grep -q 'btrfs-progs' packaging/clover-calamares/DEBIAN/control \
+    && grep -q 'xfsprogs' packaging/clover-calamares/DEBIAN/control; then
+    ok "Calamares filesystems: btrfs-progs and xfsprogs in ISO and clover-calamares deps (btrfs/xfs partition creation works)"
+else
+    fail "Calamares offers btrfs/xfs but btrfs-progs/xfsprogs are missing from ISO/deps"
+fi
+
 # --- Clover logo in Start menus (Kickoff, Kicker, Dashboard): Breeze patched ---
 IT="packaging/clover-base-config/usr/share/icons/breeze"
 ITD="packaging/clover-base-config/usr/share/icons/breeze-dark"

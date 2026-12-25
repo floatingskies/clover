@@ -37,6 +37,9 @@ rsync
 parted
 dosfstools
 e2fsprogs
+# Ferramentas dos sistemas de arquivos oferecidos pelo Calamares (partition.conf).
+btrfs-progs
+xfsprogs
 mtools
 os-prober
 pciutils

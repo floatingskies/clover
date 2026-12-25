@@ -3,7 +3,7 @@ Version: 26.12.1
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: calamares, squashfs-tools, bash, rsync
+Depends: calamares, squashfs-tools, btrfs-progs, xfsprogs, e2fsprogs, dosfstools, bash, rsync
 Conflicts: calamares-settings-debian
 Replaces: calamares-settings-debian
 Section: admin
