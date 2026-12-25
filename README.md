@@ -2,12 +2,12 @@
 
 Clover é um sistema de mesa feito para quem quer usar o computador no dia a dia sem brigar com o sistema. A base é o **Devuan Excalibur** (Debian 13 sem `systemd`) com **KDE Plasma 6**, mantendo o `apt`, os repositórios do Devuan e as ferramentas do Debian a funcionar como esperado.
 
-A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora.
+A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora. O Clover é uma distro profissional e divertida, feita para a comunidade de hardware livre e software livre: roda bem em PCs antigos e atuais, usa padrões abertos e mantém o controle nas suas mãos.
 
 ## O que importa no uso diário
 
-- **KDE Plasma 6 pronto a usar:** Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc e restantes utilitários do dia a dia, com Configurações do Sistema completas (`kscreen`, `powerdevil`, `bluedevil`, atualizações, cor de monitor, Flatpak e firewall).
-- **Tema Clover Breath por padrão:** cores originais do Manjaro Breath, ícones Breeze com o logo do Clover nos menus Iniciar, decoração Breeze, tema GTK Breath e papel de parede Bamboo (Manjaro Breath) no desktop, no SDDM, no GRUB e no splash. O `clover-look` alterna entre Clover Breath (claro/escuro) e os temas extras Breeze, Clover, Raspberry e Pop. A base é o Devuan Excalibur estável, com backports opcionais (prioridade 100).
+- **KDE Plasma 6 pronto a usar:** Dolphin (com lixeira, rede, MTP/SFTP e miniaturas), Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc, monitor do sistema, impressoras e scanners (CUPS, Print Manager, Simple Scan, SANE e Avahi). As Configurações do Sistema cobrem monitores, energia, Bluetooth, discos SMART, Thunderbolt, firewall (UFW), tarefas agendadas (cron), tablet, atualizações, cor de monitor, Flatpak e menu. BlueZ e firmware Bluetooth, firmware de áudio SOF e GPU AMD, emoji Noto, touchpads Synaptics, NTFS e portal XDG completam a base enxuta.
+- **Tema Clover Breath por padrão:** cores originais do Manjaro Breath, ícones Breeze com o logo do Clover nos menus Iniciar, decoração Breeze, tema GTK Breath, splash padrão do KDE Clover Breath e papel de parede Bamboo (Manjaro Breath) no desktop e no SDDM. O GRUB 2 usa o Bamboo bem mais escuro, só com o logo e o nome Clover GNU/Linux. O `clover-look` alterna entre Clover Breath (claro/escuro) e os temas extras Breeze, Clover, Raspberry e Pop. A base é o Devuan Excalibur estável, com backports opcionais (prioridade 100).
 - **Loja de aplicações funcional:** o KDE Discover usa o catálogo AppStream do Debian Trixie ajustado para o Devuan (`clover-store-catalog`) e suporta Flatpak/Flathub quando ativado.
 - **Sessão X11 (`kwin-x11`):** o SDDM expõe apenas a sessão `plasmax11`; sessões Wayland são removidas com `dpkg-divert`.
 - **Trabalho e documentos offline:** a ação *Work and documents* da Central Clover instala LibreOffice (com inglês e pacote de português), fontes compatíveis com Word (Carlito, Caladea e Liberation), HomeBank, KeePassXC, PDF Arranger, `qpdf`, `ocrmypdf` com Tesseract, Simple Scan e utilitários Poppler. O Firefox ESR inclui a pasta inicial *Work & Study*, e extras como ONLYOFFICE e Zoom entram por Flatpak.
@@ -20,7 +20,7 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 
 Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `yogurt` e `yogurt-gui`.
 
-**Versão atual:** `26.12.3 "Alfredo"` (esquema `AA.MM.x`: ano/mês + hotpatch; próximo hotpatch: `26.12.4`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.7` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.8`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 

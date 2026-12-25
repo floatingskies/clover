@@ -98,6 +98,8 @@ def print_text():
     print()
     for a in actions():
         print(f"{a['id']} | {a['title']} | {a['cmd']}")
+    print(tr("Tabs: Explore, Installed, Sources and GitHub/GitLab; sidebar with categories and grouped backends; list/grid view; app icons.",
+             "Abas: Explorar, Instalados, Fontes e GitHub/GitLab; barra lateral com categorias e backends agrupados; visão em lista/grade; ícones dos apps."))
     print(tr("Search, inspect, install, remove, update and upgrade packages from all sources in one window. "
              "Build .deb packages from GitHub/GitLab releases and install them with APT/yogurt.",
              "Busque, veja detalhes, instale, remova, atualize e melhore pacotes de todas as fontes em uma janela. "
@@ -122,42 +124,188 @@ def run_action(title, command):
     return False
 
 
-def safe_icon(name):
-    try:
-        import gi
-        gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
-        theme = Gtk.IconTheme.get_default()
-        if theme and theme.has_icon(name):
-            return name
-    except Exception:
-        pass
-    return "package-x-generic"
-
-
 def run_gui(initial_search=None):
     try:
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("Gdk", "3.0")
-        from gi.repository import Gdk, GLib, Gtk
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
     except Exception:
         return None
 
-    state = {
-        "mode": "explore",
-        "seq": 0,
-        "current": None,
-        "sources": {sid: True for sid in core.SOURCES},
-        "busy": 0,
+    theme = Gtk.IconTheme.get_default()
+
+    def theme_has(name):
+        try:
+            return bool(name and theme and theme.has_icon(name))
+        except Exception:
+            return False
+
+    known_icons = {
+        "firefox": "firefox-esr", "firefox-esr": "firefox-esr",
+        "chromium": "chromium", "chromium-browser": "chromium",
+        "google-chrome": "google-chrome", "brave-browser": "brave-browser",
+        "thunderbird": "thunderbird", "vlc": "vlc", "mpv": "mpv",
+        "gimp": "gimp", "inkscape": "inkscape", "krita": "krita", "blender": "blender",
+        "libreoffice": "libreoffice-startcenter", "libreoffice-writer": "libreoffice-writer",
+        "libreoffice-calc": "libreoffice-calc", "libreoffice-impress": "libreoffice-impress",
+        "libreoffice-draw": "libreoffice-draw", "code": "code", "codium": "codium",
+        "vscodium": "codium", "vim": "vim", "neovim": "nvim", "emacs": "emacs",
+        "git": "git", "python3": "python", "nodejs": "nodejs", "steam": "steam",
+        "lutris": "lutris", "discord": "discord", "telegram-desktop": "telegram",
+        "telegram": "telegram", "spotify": "spotify", "obs-studio": "obs",
+        "kdenlive": "kdenlive", "audacity": "audacity", "handbrake": "handbrake",
+        "yt-dlp": "yt-dlp", "ffmpeg": "ffmpeg", "homebank": "homebank",
+        "keepassxc": "keepassxc", "onlyoffice": "onlyoffice",
+        "plasma-discover": "plasma-discover", "discover": "plasma-discover",
+        "dolphin": "system-file-manager", "konsole": "utilities-terminal",
+        "kate": "kate", "okular": "okular", "gwenview": "gwenview",
+        "spectacle": "spectacle", "ark": "ark", "kcalc": "kcalc",
+        "systemsettings": "systemsettings", "htop": "htop", "fastfetch": "fastfetch",
+        "neofetch": "neofetch", "gparted": "gparted", "transmission": "transmission",
+        "qbittorrent": "qbittorrent",
     }
+    flatpak_icons = {
+        "org.mozilla.firefox": "firefox-esr", "org.videolan.vlc": "vlc",
+        "com.valvesoftware.steam": "steam", "net.lutris.lutris": "lutris",
+        "org.gimp.gimp": "gimp", "org.inkscape.inkscape": "inkscape",
+        "org.kde.krita": "krita", "org.blender.blender": "blender",
+        "com.spotify.client": "spotify", "org.telegram.desktop": "telegram",
+        "com.discordapp.discord": "discord", "md.obsidian.obsidian": "obsidian",
+        "org.libreoffice.libreoffice": "libreoffice-startcenter",
+        "org.kde.kdenlive": "kdenlive", "com.obsproject.studio": "obs",
+        "com.visualstudio.code": "code", "org.gnome.calculator": "org.gnome.Calculator",
+        "org.gnome.nautilus": "org.gnome.Nautilus", "org.gnome.gedit": "org.gnome.TextEditor",
+    }
+    desktop_cache = {"map": None}
+
+    def desktop_icons():
+        if desktop_cache["map"] is not None:
+            return desktop_cache["map"]
+        mapping = {}
+        dirs = [
+            "/usr/share/applications", "/usr/local/share/applications",
+            os.path.expanduser("~/.local/share/applications"),
+            "/var/lib/flatpak/exports/share/applications",
+            os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+            "/opt/am/desktop-directories",
+        ]
+        for d in dirs:
+            try:
+                entries = sorted(os.listdir(d))
+            except OSError:
+                continue
+            for fn in entries:
+                if not fn.endswith(".desktop"):
+                    continue
+                try:
+                    txt = Path(d, fn).read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                icon = exec_line = flatpak_id = ""
+                for line in txt.splitlines():
+                    if line.startswith("Icon="):
+                        icon = line.split("=", 1)[1].strip()
+                    elif line.startswith("Exec="):
+                        rest = line.split("=", 1)[1].strip()
+                        exec_line = rest.split()[0].strip('"') if rest else ""
+                    elif line.startswith("X-Flatpak="):
+                        flatpak_id = line.split("=", 1)[1].strip()
+                if not icon:
+                    continue
+                keys = [fn[:-8], fn[:-8].lower(), flatpak_id]
+                if exec_line:
+                    keys.append(os.path.basename(exec_line))
+                for key in keys:
+                    if key and key not in mapping:
+                        mapping[key] = icon
+        desktop_cache["map"] = mapping
+        return mapping
+
+    def resolve_icon(name, source="", summary="", fields=None):
+        fields = fields or {}
+        icon = str(fields.get("Icon") or "").strip()
+        if icon and ((os.path.isabs(icon) and os.path.isfile(icon)) or theme_has(icon)):
+            return icon
+        low = str(name or "").lower()
+        dmap = desktop_icons()
+        keys = [name, low]
+        if source == "flatpak" and "." in low:
+            parts = low.split(".")
+            keys += [".".join(parts[-2:]), parts[-1]]
+        for key in keys:
+            cand = dmap.get(key) or dmap.get((key or "").lower())
+            if cand and (theme_has(cand) or os.path.isfile(cand)):
+                return cand
+        for key in keys:
+            cand = known_icons.get(key) or flatpak_icons.get(key)
+            if cand and theme_has(cand):
+                return cand
+        cat = core.category_for_package(name, source, summary, fields)
+        cat_icon = {cid: ic for cid, _en, _pt, ic in core.CATEGORIES}.get(cat, "package-x-generic")
+        return cat_icon if theme_has(cat_icon) else "package-x-generic"
+
+    pix_cache = {}
+
+    def icon_pixbuf(token, size):
+        key = (token, size)
+        if key in pix_cache:
+            return pix_cache[key]
+        pix = None
+        try:
+            if token and os.path.isabs(token) and os.path.isfile(token):
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(token, size, size, True)
+            elif theme_has(token):
+                pix = theme.load_icon(token, size, 0)
+            elif theme_has("package-x-generic"):
+                pix = theme.load_icon("package-x-generic", size, 0)
+        except Exception:
+            pix = None
+        pix_cache[key] = pix
+        return pix
+
+    def make_icon(token, size):
+        pix = icon_pixbuf(token, size)
+        if pix is not None:
+            return Gtk.Image.new_from_pixbuf(pix)
+        return Gtk.Image.new_from_icon_name("package-x-generic", Gtk.IconSize.MENU)
+
     source_labels = {
         "apt": "APT",
         "flatpak": "Flatpak",
         "brew": "Homebrew",
         "am": "AM",
     }
-    source_icons = {sid: safe_icon(core.SOURCE_ICONS.get(sid, "package-x-generic")) for sid in core.SOURCES}
+    source_icons = {sid: core.SOURCE_ICONS.get(sid, "package-x-generic") for sid in core.SOURCES}
+
+    state = {
+        "page": "explore",
+        "view": "grid",
+        "category": "all",
+        "current": None,
+        "sources": {sid: True for sid in core.SOURCES},
+        "seq": 0,
+        "seq_inst": 0,
+        "seq_info": 0,
+        "busy": 0,
+        "installed_loaded": False,
+        "base_rows": {"explore": [], "installed": []},
+        "syncing": False,
+        "syncing_view": False,
+    }
+
+    def lang_pt():
+        return tr("a", "b") == "b"
+
+    def ctext(en, pt):
+        return pt if lang_pt() else en
+
+    def category_title(cid):
+        for c, en, pt, _ic in core.CATEGORIES:
+            if c == cid:
+                return pt if lang_pt() else en
+        return cid
 
     def show_message(text, kind=Gtk.MessageType.INFO):
         dlg = Gtk.MessageDialog(transient_for=win, modal=True, message_type=kind,
@@ -180,13 +328,139 @@ def run_gui(initial_search=None):
     def set_status(text):
         status_label.set_text(text)
 
-    def fill_rows(rows):
-        store.clear()
+    def detail_reset(message=None):
+        state["current"] = None
+        state["seq_info"] += 1
+        detail_title.set_text(ctext("Select a package", "Selecione um pacote"))
+        detail_sub.set_text("")
+        detail_body.set_text(message or ctext(
+            "Pick a package from the grid or list to see its icon, version, source, category and actions.\n\n"
+            "You can search in APT, Flatpak, Homebrew and AM at the same time.",
+            "Escolha um pacote na grade ou na lista para ver ícone, versão, fonte, categoria e ações.\n\n"
+            "Você pode buscar no APT, Flatpak, Homebrew e AM ao mesmo tempo."))
+        set_detail_icon("package-x-generic")
+        install_btn.set_sensitive(False)
+        remove_btn.set_sensitive(False)
+
+    def set_detail_icon(token, size=56):
+        pix = icon_pixbuf(token, size)
+        if pix is not None:
+            detail_icon.set_from_pixbuf(pix)
+        else:
+            detail_icon.set_from_icon_name("package-x-generic", Gtk.IconSize.DIALOG)
+            detail_icon.set_pixel_size(size)
+
+    def pkg_icon(pkg):
+        fields = pkg.extra.get("fields") if isinstance(pkg.extra, dict) else {}
+        return resolve_icon(pkg.name, pkg.source, pkg.summary, fields or {})
+
+    def pkg_display(pkg):
+        if isinstance(pkg.extra, dict) and pkg.extra.get("title"):
+            return str(pkg.extra["title"])
+        return pkg.name
+
+    def filtered_rows(page_id):
+        rows = state["base_rows"].get(page_id, [])
+        cat = state["category"]
+        if cat == "all":
+            return list(rows)
+        return [p for p in rows if core.package_category(p) == cat]
+
+    def update_category_counts():
+        page = state["page"] if state["page"] in ("explore", "installed") else "explore"
+        rows = state["base_rows"].get(page, [])
+        counts = {"all": len(rows)}
         for p in rows:
-            icon = source_icons.get(p.source, safe_icon("package-x-generic"))
-            status = tr("Installed", "Instalado") if p.installed else ""
-            store.append([icon, p.name, source_labels.get(p.source, p.source), p.version or "",
-                          status, p.summary or "", p.ref])
+            cid = core.package_category(p)
+            counts[cid] = counts.get(cid, 0) + 1
+        for cid, lbl in category_count_labels.items():
+            lbl.set_text(str(counts.get(cid, 0)))
+
+    def fill_browser(page_id, rows, placeholder=""):
+        br = browsers[page_id]
+        br["packages"] = {p.ref: p for p in rows}
+        br["store"].clear()
+        for ch in br["flow"].get_children():
+            br["flow"].remove(ch)
+        if not rows:
+            empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            empty.set_valign(Gtk.Align.CENTER)
+            empty.set_halign(Gtk.Align.CENTER)
+            empty.set_margin_top(36)
+            eic = make_icon("system-search-symbolic" if theme_has("system-search-symbolic") else "system-search", 48)
+            empty.pack_start(eic, False, False, 0)
+            lbl = Gtk.Label(label=placeholder or ctext("No packages found.", "Nenhum pacote encontrado."))
+            lbl.set_line_wrap(True)
+            lbl.set_justify(Gtk.Justification.CENTER)
+            lbl.get_style_context().add_class("dim-label")
+            empty.pack_start(lbl, False, False, 0)
+            fc = Gtk.FlowBoxChild()
+            fc.add(empty)
+            br["flow"].add(fc)
+            br["flow"].show_all()
+            return
+        for p in rows:
+            icon = pkg_icon(p)
+            title = pkg_display(p)
+            status = ctext("Installed", "Instalado") if p.installed else ""
+            src = source_labels.get(p.source, p.source)
+            br["store"].append([
+                icon_pixbuf(icon, 24), title, src, p.version or "", status,
+                p.summary or "", p.ref,
+            ])
+            btn = Gtk.Button()
+            btn.set_relief(Gtk.ReliefStyle.NONE)
+            btn.set_tooltip_text(f"{p.ref}\n{ctext('Click to see details; double-click to install.', 'Clique para ver detalhes; clique duas vezes para instalar.')}")
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            card.set_border_width(10)
+            ic = make_icon(icon, 52)
+            ic.set_halign(Gtk.Align.START)
+            card.pack_start(ic, False, False, 0)
+            nm = Gtk.Label()
+            nm.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
+            nm.set_xalign(0)
+            nm.set_line_wrap(True)
+            nm.set_lines(2)
+            nm.set_ellipsize(3)  # Pango.EllipsizeMode.END
+            nm.set_max_width_chars(20)
+            card.pack_start(nm, False, False, 0)
+            sm = Gtk.Label(label=p.summary or "")
+            sm.set_xalign(0)
+            sm.set_line_wrap(True)
+            sm.set_lines(2)
+            sm.set_ellipsize(3)
+            sm.set_max_width_chars(22)
+            sm.get_style_context().add_class("dim-label")
+            card.pack_start(sm, True, True, 0)
+            foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            badge = Gtk.Label(label=src)
+            badge.get_style_context().add_class("dim-label")
+            foot.pack_start(badge, False, False, 0)
+            if p.installed:
+                ok_ic = Gtk.Image.new_from_icon_name("emblem-ok-symbolic", Gtk.IconSize.MENU)
+                ok_ic.set_tooltip_text(status)
+                foot.pack_end(ok_ic, False, False, 0)
+            card.pack_start(foot, False, False, 0)
+            btn.add(card)
+            btn.set_size_request(168, 156)
+            btn.connect("clicked", lambda _b, pkg=p: select_package(pkg))
+            btn.connect("button-press-event", lambda _b, ev, pkg=p: on_card_press(ev, pkg))
+            fc = Gtk.FlowBoxChild()
+            fc.add(btn)
+            br["flow"].add(fc)
+        br["flow"].show_all()
+
+    def apply_rows(page_id):
+        rows = filtered_rows(page_id)
+        placeholder = ctext(
+            "Type a package name and press Enter, or pick a category/backend on the sidebar.",
+            "Digite o nome de um pacote e pressione Enter, ou escolha uma categoria/backend na barra lateral.")
+        if page_id == "installed":
+            placeholder = ctext("No installed packages in this category/backend.",
+                                "Nenhum pacote instalado nesta categoria/backend.")
+        fill_browser(page_id, rows, placeholder)
+        update_category_counts()
+        return rows
 
     def on_search_finished(seq, rows, error_text):
         if seq != state["seq"]:
@@ -195,148 +469,32 @@ def run_gui(initial_search=None):
         if error_text:
             set_status(error_text)
             return False
-        fill_rows(rows)
+        state["base_rows"]["explore"] = rows
+        shown = apply_rows("explore")
         if rows:
-            set_status(tr("Results: ", "Resultados: ") + str(len(rows)))
+            set_status(ctext("Results: ", "Resultados: ") + f"{len(shown)} / {len(rows)}")
         else:
-            set_status(tr("No packages found. Try another term or check the source boxes.",
-                          "Nenhum pacote encontrado. Tente outro termo ou confira as fontes."))
-            detail_title.set_text(tr("No package selected", "Nenhum pacote selecionado"))
-            detail_sub.set_text("")
-            detail_body.set_text(tr("Search packages in APT, Flatpak, Homebrew and AM, or open 'Installed' to see what is on the system.",
-                                    "Busque pacotes no APT, Flatpak, Homebrew e AM, ou abra 'Instalados' para ver o que está no sistema."))
-            detail_icon.set_from_icon_name(safe_icon("package-x-generic"), Gtk.IconSize.DIALOG)
-            install_btn.set_sensitive(False)
-            remove_btn.set_sensitive(False)
+            set_status(ctext("No packages found. Try another term or check the source boxes.",
+                             "Nenhum pacote encontrado. Tente outro termo ou confira as fontes."))
+            detail_reset()
         return False
 
-    def do_search(terms=None):
-        if terms is None:
-            terms = search_entry.get_text().strip().split()
-        if not terms:
-            return
-        state["seq"] += 1
-        seq = state["seq"]
-        state["mode"] = "explore"
-        sources = selected_sources()
-        busy(True)
-        set_status(tr("Searching all sources...", "Buscando em todas as fontes..."))
-        detail_title.set_text(tr("Searching...", "Buscando..."))
-        detail_sub.set_text("")
-        detail_body.set_text(tr("APT, Flatpak, Homebrew and AM are searched together. Each result shows its source prefix (apt:, flatpak:, brew:, am:).",
-                                "APT, Flatpak, Homebrew e AM são buscados juntos. Cada resultado mostra o prefixo da fonte (apt:, flatpak:, brew:, am:)."))
-        install_btn.set_sensitive(False)
-        remove_btn.set_sensitive(False)
-
-        def worker():
-            try:
-                rows = core.search_packages(terms, sources or None)
-                GLib.idle_add(on_search_finished, seq, rows, None)
-            except Exception as exc:
-                GLib.idle_add(on_search_finished, seq, [], str(exc))
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def on_installed_finished(seq, rows):
-        if seq != state["seq"]:
-            return False
-        busy(False)
-        fill_rows(rows)
-        set_status(tr("Installed packages: ", "Pacotes instalados: ") + str(len(rows)))
-        if not rows:
-            detail_title.set_text(tr("No installed packages", "Nenhum pacote instalado"))
-            detail_body.set_text(tr("No package sources are available or no packages are installed.",
-                                    "Nenhuma fonte disponível ou nenhum pacote instalado."))
-        return False
-
-    def do_installed():
-        state["seq"] += 1
-        seq = state["seq"]
-        state["mode"] = "installed"
-        sources = selected_sources()
-        busy(True)
-        set_status(tr("Loading installed packages...", "Carregando pacotes instalados..."))
-        install_btn.set_sensitive(False)
-        remove_btn.set_sensitive(False)
-
-        def worker():
-            try:
-                rows = core.list_installed(sources or None)
-            except Exception:
-                rows = []
-            GLib.idle_add(on_installed_finished, seq, rows)
-
-        threading.Thread(target=worker, daemon=True).start()
-
-    def on_info_finished(seq, ref, data, error):
-        if seq != state["seq"] or state.get("current") != ref:
-            return False
-        if error or not data:
-            detail_body.set_text(error or tr("Could not load package details.", "Não foi possível carregar os detalhes."))
-            return False
-        src = data.get("source", "?")
-        installed = bool(data.get("installed"))
-        detail_icon.set_from_icon_name(source_icons.get(src, safe_icon("package-x-generic")), Gtk.IconSize.DIALOG)
-        detail_title.set_text(data.get("name", ref))
-        sub = f"{source_labels.get(src, src)}"
-        if data.get("version"):
-            sub += "  •  " + str(data["version"])
-        if installed:
-            sub += "  •  " + tr("Installed", "Instalado")
-        detail_sub.set_text(sub)
-        lines = []
-        summary = data.get("summary")
-        if summary:
-            lines.append(summary)
-        text = data.get("description")
-        if text and text != summary:
-            if lines:
-                lines.append("")
-            lines.append(text)
-        fields = data.get("fields") or {}
-        extra = []
-        for key in ("Homepage", "Origin", "Branch", "Arch", "Installation", "Installed-Size", "Section", "Depends"):
-            if fields.get(key):
-                label = key
-                if key == "Installed-Size":
-                    label = tr("Installed size (KiB)", "Tamanho instalado (KiB)")
-                extra.append(f"{label}: {fields[key]}")
-        if extra:
-            if lines:
-                lines.append("")
-            lines.extend(extra)
-        if data.get("local"):
-            lines.append("")
-            lines.append(tr("Local package file: ", "Arquivo local: ") + data["local"])
-        detail_body.set_text("\n".join(lines) if lines else tr("No description available.", "Sem descrição."))
-        if src == "apt" and data.get("local"):
-            install_btn.set_sensitive(True)
-            remove_btn.set_sensitive(False)
-        else:
-            install_btn.set_sensitive(not installed)
-            remove_btn.set_sensitive(installed)
-        return False
-
-    def on_select(_selection=None):
-        model, it = tree.get_selection().get_selected()
-        if it is None:
-            state["current"] = None
-            detail_title.set_text(tr("Select a package", "Selecione um pacote"))
-            detail_sub.set_text("")
-            detail_body.set_text(tr("Select a package to see its details, version, source and actions.",
-                                    "Selecione um pacote para ver detalhes, versão, fonte e ações."))
-            detail_icon.set_from_icon_name(safe_icon("package-x-generic"), Gtk.IconSize.DIALOG)
-            install_btn.set_sensitive(False)
-            remove_btn.set_sensitive(False)
-            return
-        ref = model[it][6]
+    def select_package(pkg):
+        ref = pkg.ref
+        icon = pkg_icon(pkg)
         state["current"] = ref
-        state["seq"] += 1
-        seq = state["seq"]
-        detail_title.set_text(model[it][1])
-        detail_sub.set_text(model[it][2] + ("  •  " + model[it][3] if model[it][3] else ""))
-        detail_body.set_text(tr("Loading details...", "Carregando detalhes..."))
-        detail_icon.set_from_icon_name(model[it][0], Gtk.IconSize.DIALOG)
+        state["seq_info"] += 1
+        seq = state["seq_info"]
+        detail_title.set_markup(f"<b>{GLib.markup_escape_text(pkg_display(pkg))}</b>")
+        sub = source_labels.get(pkg.source, pkg.source)
+        if pkg.version:
+            sub += "  •  " + str(pkg.version)
+        if pkg.installed:
+            sub += "  •  " + ctext("Installed", "Instalado")
+        sub += "  •  " + category_title(core.package_category(pkg))
+        detail_sub.set_text(sub)
+        detail_body.set_text(pkg.summary or ctext("Loading details...", "Carregando detalhes..."))
+        set_detail_icon(icon)
         install_btn.set_sensitive(False)
         remove_btn.set_sensitive(False)
 
@@ -349,281 +507,654 @@ def run_gui(initial_search=None):
 
         threading.Thread(target=worker, daemon=True).start()
 
+    def on_tree_select(store, page_id):
+        br = browsers[page_id]
+        model, it = br["tree"].get_selection().get_selected()
+        if it is None:
+            return
+        pkg = br["packages"].get(model[it][6])
+        if pkg:
+            select_package(pkg)
+
+    def on_tree_activated(tree, path, _col, page_id):
+        br = browsers[page_id]
+        it = br["store"].get_iter(path)
+        if it is None:
+            return
+        pkg = br["packages"].get(br["store"][it][6])
+        if pkg:
+            select_package(pkg)
+            on_install_pkg(pkg)
+
+    def on_card_press(event, pkg):
+        try:
+            if event.type == Gdk.EventType._2BUTTON_PRESS:
+                select_package(pkg)
+                on_install_pkg(pkg)
+                return True
+        except Exception:
+            pass
+        return False
+
+    def on_info_finished(seq, ref, data, error):
+        if seq != state["seq_info"] or state.get("current") != ref:
+            return False
+        if error or not data:
+            detail_body.set_text(error or ctext("Could not load package details.", "Não foi possível carregar os detalhes."))
+            return False
+        src = data.get("source", "?")
+        installed = bool(data.get("installed"))
+        fields = data.get("fields") or {}
+        icon = resolve_icon(data.get("name", ref), src, data.get("summary", ""), fields)
+        set_detail_icon(icon)
+        detail_title.set_markup(f"<b>{GLib.markup_escape_text(str(data.get('name', ref)))}</b>")
+        sub = f"{source_labels.get(src, src)}"
+        if data.get("version"):
+            sub += "  •  " + str(data["version"])
+        if installed:
+            sub += "  •  " + ctext("Installed", "Instalado")
+        cat = core.package_category(data)
+        sub += "  •  " + category_title(cat)
+        detail_sub.set_text(sub)
+        lines = []
+        summary = data.get("summary")
+        if summary:
+            lines.append(str(summary))
+        text = data.get("description")
+        if text and text != summary:
+            if lines:
+                lines.append("")
+            lines.append(str(text))
+        extra = []
+        for key in ("Homepage", "Origin", "Branch", "Arch", "Installation", "Installed-Size", "Section", "Depends", "AppImage"):
+            if fields.get(key):
+                label = key
+                if key == "Installed-Size":
+                    label = ctext("Installed size (KiB)", "Tamanho instalado (KiB)")
+                extra.append(f"{label}: {fields[key]}")
+        if extra:
+            if lines:
+                lines.append("")
+            lines.extend(extra)
+        if data.get("local"):
+            lines.append("")
+            lines.append(ctext("Local package file: ", "Arquivo local: ") + data["local"])
+        detail_body.set_text("\n".join(lines) if lines else ctext("No description available.", "Sem descrição."))
+        if src == "apt" and data.get("local"):
+            install_btn.set_sensitive(True)
+            remove_btn.set_sensitive(False)
+        else:
+            install_btn.set_sensitive(not installed)
+            remove_btn.set_sensitive(installed)
+        return False
+
+    def do_search(terms=None):
+        if terms is None:
+            terms = search_entry.get_text().strip().split()
+        if not terms:
+            set_status(ctext("Type a package name and press Enter.", "Digite o nome de um pacote e pressione Enter."))
+            return
+        state["seq"] += 1
+        seq = state["seq"]
+        sources = selected_sources()
+        if stack.get_visible_child_name() != "explore":
+            stack.set_visible_child_name("explore")
+        busy(True)
+        set_status(ctext("Searching all sources...", "Buscando em todas as fontes..."))
+        detail_reset(ctext(
+            "APT, Flatpak, Homebrew and AM are searched together. Each result shows its source badge and app icon.",
+            "APT, Flatpak, Homebrew e AM são buscados juntos. Cada resultado mostra o selo da fonte e o ícone do app."))
+
+        def worker():
+            try:
+                rows = core.search_packages(terms, sources or None)
+                GLib.idle_add(on_search_finished, seq, rows, None)
+            except Exception as exc:
+                GLib.idle_add(on_search_finished, seq, [], str(exc))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def on_installed_finished(seq, rows):
+        if seq != state["seq_inst"]:
+            return False
+        state["installed_loaded"] = True
+        busy(False)
+        state["base_rows"]["installed"] = rows
+        shown = apply_rows("installed")
+        if state["page"] == "installed":
+            set_status(ctext("Installed packages: ", "Pacotes instalados: ") + f"{len(shown)} / {len(rows)}")
+        return False
+
+    def do_installed():
+        state["seq_inst"] += 1
+        seq = state["seq_inst"]
+        sources = selected_sources()
+        busy(True)
+        if state["page"] == "installed":
+            set_status(ctext("Loading installed packages...", "Carregando pacotes instalados..."))
+        install_btn.set_sensitive(False)
+        remove_btn.set_sensitive(False)
+
+        def worker():
+            try:
+                rows = core.list_installed(sources or None)
+            except Exception:
+                rows = []
+            GLib.idle_add(on_installed_finished, seq, rows)
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def do_action(title, command):
         if run_action(title, command):
-            set_status(tr("Opened in terminal: ", "Aberto no terminal: ") + command)
+            set_status(ctext("Opened in terminal: ", "Aberto no terminal: ") + command)
         else:
-            show_message(tr("Cannot open the terminal helper (clover-magic-cmd). The package manager needs it to run admin commands.",
-                            "Não foi possível abrir o terminal auxiliar (clover-magic-cmd). O gerenciador precisa dele para comandos de administrador."),
-                         Gtk.MessageType.ERROR)
+            show_message(ctext(
+                "Cannot open the terminal helper (clover-magic-cmd). The package manager needs it to run admin commands.",
+                "Não foi possível abrir o terminal auxiliar (clover-magic-cmd). O gerenciador precisa dele para comandos de administrador."),
+                Gtk.MessageType.ERROR)
 
     def on_update():
-        do_action("Yogurt - " + tr("Update package sources", "Atualizar fontes de pacotes"), f"{YOGURT} update")
+        do_action("Yogurt - " + ctext("Update package sources", "Atualizar fontes de pacotes"), f"{YOGURT} update")
 
     def on_upgrade():
-        do_action("Yogurt - " + tr("Upgrade all packages", "Atualizar todos os pacotes"), f"{YOGURT} upgrade")
+        do_action("Yogurt - " + ctext("Upgrade all packages", "Atualizar todos os pacotes"), f"{YOGURT} upgrade")
 
     def on_clean():
-        do_action("Yogurt - " + tr("Clean caches and unused apps", "Limpar caches e apps sem uso"), f"{YOGURT} clean")
+        do_action("Yogurt - " + ctext("Clean caches and unused apps", "Limpar caches e apps sem uso"), f"{YOGURT} clean")
+
+    def on_install_pkg(pkg):
+        if pkg is None:
+            return
+        do_action("Yogurt - " + ctext("Install ", "Instalar ") + pkg.ref, f"{YOGURT} install {shlex.quote(pkg.ref)}")
+
+    def on_remove_pkg(pkg):
+        if pkg is None:
+            return
+        do_action("Yogurt - " + ctext("Remove ", "Remover ") + pkg.ref, f"{YOGURT} remove {shlex.quote(pkg.ref)}")
+
+    def current_pkg():
+        ref = state.get("current")
+        if not ref:
+            return None
+        for page in ("explore", "installed"):
+            pkg = browsers[page]["packages"].get(ref)
+            if pkg:
+                return pkg
+        return None
 
     def on_install():
-        model, it = tree.get_selection().get_selected()
-        if it is None:
-            return
-        ref = model[it][6]
-        do_action("Yogurt - " + tr("Install ", "Instalar ") + ref, f"{YOGURT} install {shlex.quote(ref)}")
+        pkg = current_pkg()
+        if pkg:
+            on_install_pkg(pkg)
 
     def on_remove():
-        model, it = tree.get_selection().get_selected()
-        if it is None:
-            return
-        ref = model[it][6]
-        do_action("Yogurt - " + tr("Remove ", "Remover ") + ref, f"{YOGURT} remove {shlex.quote(ref)}")
+        pkg = current_pkg()
+        if pkg:
+            on_remove_pkg(pkg)
 
-    def on_build_repo():
-        dlg = Gtk.Dialog(title=tr("Install from GitHub/GitLab", "Instalar do GitHub/GitLab"), transient_for=win, modal=True)
-        dlg.add_button(tr("Cancel", "Cancelar"), Gtk.ResponseType.CANCEL)
-        dlg.add_button(tr("Build and install", "Gerar e instalar"), Gtk.ResponseType.OK)
-        dlg.set_default_size(560, 220)
-        box = dlg.get_content_area()
-        box.set_spacing(8)
-        box.set_border_width(12)
-        intro = Gtk.Label()
-        intro.set_line_wrap(True)
-        intro.set_xalign(0)
-        intro.set_text(tr("Enter a GitHub or GitLab repository URL (or gh:owner/repo / gl:group/repo). Yogurt downloads the latest compatible Linux release asset, builds a .deb binary package and installs it with APT.",
-                          "Digite uma URL de repositório GitHub ou GitLab (ou gh:owner/repo / gl:grupo/repo). O Yogurt baixa o binário Linux compatível da última release, gera um pacote .deb e instala com APT."))
-        box.pack_start(intro, False, False, 0)
-        entry = Gtk.Entry()
-        entry.set_placeholder_text("https://github.com/owner/repo  •  https://gitlab.com/group/project")
-        entry.set_activates_default(True)
-        box.pack_start(entry, False, False, 0)
-        build_only = Gtk.CheckButton(label=tr("Build the .deb only (do not install now)", "Apenas gerar o .deb (não instalar agora)"))
-        box.pack_start(build_only, False, False, 0)
-        hint = Gtk.Label()
-        hint.set_line_wrap(True)
-        hint.set_xalign(0)
-        hint.set_text(tr("Built packages go to the terminal log and ~/.local/share/yogurt/packages. Compatible assets: Linux ELF binaries, AppImage, .deb and binary tar/zip archives.",
-                         "Os pacotes gerados ficam no log do terminal e em ~/.local/share/yogurt/packages. Arquivos compatíveis: binários ELF Linux, AppImage, .deb e arquivos tar/zip binários."))
-        box.pack_start(hint, False, False, 0)
-        dlg.show_all()
-        if dlg.run() == Gtk.ResponseType.OK:
-            url = entry.get_text().strip()
-            if url:
-                if build_only.get_active():
-                    do_action("Yogurt - " + tr("Build package from ", "Gerar pacote de ") + url, f"{YOGURT} build {shlex.quote(url)}")
-                else:
-                    do_action("Yogurt - " + tr("Install from GitHub/GitLab: ", "Instalar do GitHub/GitLab: ") + url,
-                              f"{YOGURT} install {shlex.quote(url)}")
-        dlg.destroy()
+    def set_view(view):
+        state["view"] = "list" if view == "list" else "grid"
+        state["syncing_view"] = True
+        list_btn.set_active(state["view"] == "list")
+        grid_btn.set_active(state["view"] == "grid")
+        state["syncing_view"] = False
+        for br in browsers.values():
+            br["view_stack"].set_visible_child_name(state["view"])
+
+    def on_view_toggled(btn, view):
+        if state.get("syncing_view"):
+            return
+        if not btn.get_active():
+            if state["view"] == view:
+                set_view(view)
+            return
+        set_view(view)
+
+    def on_category(_lb, row):
+        if row is None:
+            return
+        state["category"] = row.cat_id
+        if state["page"] == "installed":
+            shown = apply_rows("installed")
+            set_status(ctext("Installed packages in category: ", "Pacotes instalados na categoria: ") + str(len(shown)))
+        else:
+            if state["base_rows"]["explore"]:
+                shown = apply_rows("explore")
+                set_status(ctext("Results in category: ", "Resultados na categoria: ") + str(len(shown)))
+            else:
+                apply_rows("installed")
+
+    def sync_source_checks(sid, active):
+        state["syncing"] = True
+        for cb in (source_checks.get(sid), backend_checks.get(sid)):
+            if cb is not None and cb.get_active() != active:
+                cb.set_active(active)
+        state["syncing"] = False
 
     def on_source_toggle(sid, button):
-        state["sources"][sid] = button.get_active()
+        if state.get("syncing"):
+            return
+        active = bool(button.get_active())
+        state["sources"][sid] = active
+        sync_source_checks(sid, active)
         if search_entry.get_text().strip():
             do_search()
-        elif state["mode"] == "installed":
+        if state["installed_loaded"]:
             do_installed()
 
-    def on_mode_explore(_button):
-        state["mode"] = "explore"
-        search_entry.grab_focus()
-        if search_entry.get_text().strip():
-            do_search()
-        else:
-            status_label.set_text(tr("Type a package name and press Enter. Sources: APT, Flatpak, Homebrew and AM.",
-                                     "Digite o nome de um pacote e pressione Enter. Fontes: APT, Flatpak, Homebrew e AM."))
+    def on_page_changed(*_args):
+        name = stack.get_visible_child_name() or "explore"
+        state["page"] = name
+        is_pkg = name in ("explore", "installed")
+        toolbar.set_visible(is_pkg)
+        detail.set_visible(is_pkg)
+        if name == "installed":
+            if not state["installed_loaded"]:
+                do_installed()
+            else:
+                shown = apply_rows("installed")
+                set_status(ctext("Installed packages: ", "Pacotes instalados: ") + f"{len(shown)} / {len(state['base_rows']['installed'])}")
+        elif name == "explore":
+            update_category_counts()
+            if state["base_rows"]["explore"]:
+                shown = apply_rows("explore")
+                set_status(ctext("Results: ", "Resultados: ") + str(len(shown)))
 
-    def on_mode_installed(_button):
-        do_installed()
+    def make_browser(page_id):
+        view_stack = Gtk.Stack()
+        view_stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        store = Gtk.ListStore(GdkPixbuf.Pixbuf, str, str, str, str, str, str)
+        tree = Gtk.TreeView(model=store)
+        tree.set_headers_clickable(False)
+        icon_col = Gtk.TreeViewColumn("", Gtk.CellRendererPixbuf(), pixbuf=0)
+        icon_col.set_fixed_width(38)
+        tree.append_column(icon_col)
+        columns = [
+            (ctext("Package", "Pacote"), 1, True, 180),
+            (ctext("Source", "Fonte"), 2, False, 82),
+            (ctext("Version", "Versão"), 3, False, 100),
+            (ctext("Status", "Estado"), 4, False, 86),
+            (ctext("Summary", "Resumo"), 5, True, 260),
+        ]
+        for title, idx, expand, minw in columns:
+            renderer = Gtk.CellRendererText()
+            if idx == 1:
+                renderer.set_property("weight", 600)
+            col = Gtk.TreeViewColumn(title, renderer, text=idx)
+            col.set_resizable(True)
+            col.set_expand(expand)
+            col.set_min_width(minw)
+            tree.append_column(col)
+        tree.get_selection().connect("changed", lambda _sel, s=store, pid=page_id: on_tree_select(s, pid))
+        tree.connect("row-activated", lambda _t, path, _c, pid=page_id: on_tree_activated(_t, path, _c, pid))
+        sw_list = Gtk.ScrolledWindow()
+        sw_list.set_hexpand(True)
+        sw_list.set_vexpand(True)
+        sw_list.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        sw_list.add(tree)
 
-    win = Gtk.Window(title=f"{APP_NAME} — {tr('Package Manager', 'Gerenciador de Pacotes')}")
-    for icon_path in ("/usr/share/pixmaps/clover-logo.png",
-                      "/usr/share/icons/hicolor/512x512/apps/clover-logo.png"):
-        if os.path.isfile(icon_path):
-            try:
-                win.set_icon_from_file(icon_path)
-            except Exception:
-                pass
-            break
-    win.set_default_size(1060, 680)
+        flow = Gtk.FlowBox()
+        flow.set_selection_mode(Gtk.SelectionMode.NONE)
+        flow.set_homogeneous(True)
+        flow.set_min_children_per_line(1)
+        flow.set_max_children_per_line(5)
+        flow.set_row_spacing(10)
+        flow.set_column_spacing(10)
+        flow.set_valign(Gtk.Align.START)
+        flow.set_halign(Gtk.Align.FILL)
+        sw_grid = Gtk.ScrolledWindow()
+        sw_grid.set_hexpand(True)
+        sw_grid.set_vexpand(True)
+        sw_grid.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        sw_grid.add(flow)
+
+        view_stack.add_named(sw_grid, "grid")
+        view_stack.add_named(sw_list, "list")
+        view_stack.set_visible_child_name(state["view"])
+        return {"view_stack": view_stack, "tree": tree, "store": store, "flow": flow, "packages": {}}
+
+    # ---- window / header ----
+    win = Gtk.Window(title=f"{APP_NAME} — {ctext('Package Manager', 'Gerenciador de Pacotes')}")
+    try:
+        win.set_icon_name("system-software-install")
+    except Exception:
+        pass
+    win.set_default_size(1180, 740)
+    win.set_size_request(940, 580)
+
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)
-    header.set_subtitle(tr("APT · Flatpak · Homebrew · AM · GitHub/GitLab", "APT · Flatpak · Homebrew · AM · GitHub/GitLab"))
+    header.set_subtitle("APT · Flatpak · Homebrew · AM · GitHub/GitLab")
     win.set_titlebar(header)
 
+    stack = Gtk.Stack()
+    stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+    stack_switcher = Gtk.StackSwitcher()
+    stack_switcher.set_stack(stack)
+    header.set_custom_title(stack_switcher)
+
     header_update = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
-    header_update.set_tooltip_text(tr("Update package sources", "Atualizar fontes de pacotes"))
+    header_update.set_tooltip_text(ctext("Update package sources", "Atualizar fontes de pacotes"))
     header_update.connect("clicked", lambda _b: on_update())
     header.pack_start(header_update)
     header_upgrade = Gtk.Button.new_from_icon_name("software-update-available-symbolic", Gtk.IconSize.BUTTON)
-    header_upgrade.set_tooltip_text(tr("Upgrade all packages", "Atualizar todos os pacotes"))
+    header_upgrade.set_tooltip_text(ctext("Upgrade all packages", "Atualizar todos os pacotes"))
     header_upgrade.connect("clicked", lambda _b: on_upgrade())
     header.pack_end(header_upgrade)
-    header_repo = Gtk.Button.new_from_icon_name("document-save-symbolic", Gtk.IconSize.BUTTON)
-    header_repo.set_tooltip_text(tr("Install from GitHub/GitLab", "Instalar do GitHub/GitLab"))
-    header_repo.connect("clicked", lambda _b: on_build_repo())
-    header.pack_end(header_repo)
+    header_clean = Gtk.Button.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON)
+    header_clean.set_tooltip_text(ctext("Clean cache", "Limpar cache"))
+    header_clean.connect("clicked", lambda _b: on_clean())
+    header.pack_end(header_clean)
 
     outer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     win.add(outer)
 
-    # --- Left sidebar (Pamac/Shelly style navigation + source filters) ---
-    sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    sidebar.set_size_request(210, -1)
-    sidebar.set_border_width(10)
+    # ---- left sidebar ----
+    sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+    sidebar.set_size_request(226, -1)
+    sidebar.set_border_width(12)
     outer.pack_start(sidebar, False, False, 0)
 
-    side_title = Gtk.Label()
-    side_title.set_markup(f"<b>{APP_NAME}</b>")
-    side_title.set_xalign(0)
-    sidebar.pack_start(side_title, False, False, 0)
-    side_sub = Gtk.Label(label=tr("Package Manager", "Gerenciador de Pacotes"))
-    side_sub.set_xalign(0)
-    sidebar.pack_start(side_sub, False, False, 0)
+    brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    bic = make_icon("system-software-install", 28)
+    brand.pack_start(bic, False, False, 0)
+    bcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+    bt = Gtk.Label()
+    bt.set_markup(f"<span size='large' weight='bold'>{APP_NAME}</span>")
+    bt.set_xalign(0)
+    bs = Gtk.Label(label=f"v{APP_VERSION} · {ctext('Package Manager', 'Gerenciador de Pacotes')}")
+    bs.set_xalign(0)
+    bs.get_style_context().add_class("dim-label")
+    bcol.pack_start(bt, False, False, 0)
+    bcol.pack_start(bs, False, False, 0)
+    brand.pack_start(bcol, False, False, 0)
+    sidebar.pack_start(brand, False, False, 4)
     sidebar.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 2)
 
-    nav_explore = Gtk.Button(label=tr("Explore packages", "Explorar pacotes"))
-    nav_explore.set_image(Gtk.Image.new_from_icon_name("system-search", Gtk.IconSize.BUTTON))
-    nav_explore.set_always_show_image(True)
-    nav_explore.connect("clicked", on_mode_explore)
-    sidebar.pack_start(nav_explore, False, False, 0)
-    nav_installed = Gtk.Button(label=tr("Installed", "Instalados"))
-    nav_installed.set_image(Gtk.Image.new_from_icon_name("emblem-ok-symbolic", Gtk.IconSize.BUTTON))
-    nav_installed.set_always_show_image(True)
-    nav_installed.connect("clicked", on_mode_installed)
-    sidebar.pack_start(nav_installed, False, False, 0)
-    nav_repo = Gtk.Button(label=tr("Open a repository URL", "Abrir URL de repositório"))
-    nav_repo.set_image(Gtk.Image.new_from_icon_name("web-browser-symbolic", Gtk.IconSize.BUTTON))
-    nav_repo.set_always_show_image(True)
-    nav_repo.connect("clicked", lambda _b: on_build_repo())
-    sidebar.pack_start(nav_repo, False, False, 0)
+    cat_hdr = Gtk.Label()
+    cat_hdr.set_markup(f"<span size='small' weight='bold'>{GLib.markup_escape_text(ctext('CATEGORIES', 'CATEGORIAS'))}</span>")
+    cat_hdr.set_xalign(0)
+    cat_hdr.get_style_context().add_class("dim-label")
+    sidebar.pack_start(cat_hdr, False, False, 2)
+    category_list = Gtk.ListBox()
+    category_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    category_list.set_activate_on_single_click(True)
+    category_count_labels = {}
+    for cid, en, pt, icon in core.CATEGORIES:
+        row = Gtk.ListBoxRow()
+        hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        hb.set_border_width(6)
+        ic = make_icon(icon, 18)
+        hb.pack_start(ic, False, False, 0)
+        lbl = Gtk.Label(label=pt if lang_pt() else en)
+        lbl.set_xalign(0)
+        hb.pack_start(lbl, True, True, 0)
+        cnt = Gtk.Label(label="0")
+        cnt.get_style_context().add_class("dim-label")
+        hb.pack_end(cnt, False, False, 0)
+        row.add(hb)
+        row.cat_id = cid
+        category_list.add(row)
+        category_count_labels[cid] = cnt
+    category_list.connect("row-selected", on_category)
+    cat_scroll = Gtk.ScrolledWindow()
+    cat_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    cat_scroll.set_min_content_height(170)
+    cat_scroll.add(category_list)
+    sidebar.pack_start(cat_scroll, False, True, 0)
+    sidebar.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 2)
+
+    back_hdr = Gtk.Label()
+    back_hdr.set_markup(f"<span size='small' weight='bold'>{GLib.markup_escape_text(ctext('BACKENDS', 'BACKENDS'))}</span>")
+    back_hdr.set_xalign(0)
+    back_hdr.get_style_context().add_class("dim-label")
+    sidebar.pack_start(back_hdr, False, False, 2)
+
+    source_checks = {}
+    for _gid, gen, gpt, sids in core.BACKEND_GROUPS:
+        gl = Gtk.Label(label=gpt if lang_pt() else gen)
+        gl.set_xalign(0)
+        gl.set_margin_top(4)
+        gl.get_style_context().add_class("dim-label")
+        sidebar.pack_start(gl, False, False, 0)
+        for sid in sids:
+            backend = core.BACKENDS[sid]
+            cb = Gtk.CheckButton()
+            cb.set_active(True)
+            cb.set_tooltip_text(f"{source_labels.get(sid, sid)}: " + (backend.missing_hint() or ctext("available", "disponível")))
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            ic = make_icon(source_icons.get(sid, "package-x-generic"), 16)
+            box.pack_start(ic, False, False, 0)
+            lbl = Gtk.Label(label=source_labels.get(sid, sid))
+            lbl.set_xalign(0)
+            box.pack_start(lbl, True, True, 0)
+            st = Gtk.Label(label="●" if backend.available() else "○")
+            st.get_style_context().add_class("dim-label")
+            st.set_tooltip_text(ctext("available", "disponível") if backend.available() else ctext("not installed", "não instalado"))
+            box.pack_end(st, False, False, 0)
+            cb.add(box)
+            cb.connect("toggled", lambda b, s=sid: on_source_toggle(s, b))
+            sidebar.pack_start(cb, False, False, 0)
+            source_checks[sid] = cb
 
     sidebar.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 4)
-    src_title = Gtk.Label()
-    src_title.set_markup(f"<b>{tr('Sources', 'Fontes')}</b>")
-    src_title.set_xalign(0)
-    sidebar.pack_start(src_title, False, False, 0)
-    source_checks = {}
-    for sid in core.SOURCES:
-        backend = core.BACKENDS[sid]
-        label = source_labels[sid]
-        if not backend.available():
-            label += "  (" + tr("not installed", "não instalado") + ")"
-        cb = Gtk.CheckButton(label=label)
-        cb.set_active(True)
-        cb.set_tooltip_text(backend.label + (": " + backend.missing_hint() if not backend.available() else ""))
-        cb.connect("toggled", lambda b, s=sid: on_source_toggle(s, b))
-        sidebar.pack_start(cb, False, False, 0)
-        source_checks[sid] = cb
+    for label_en, label_pt, icon_name, cb in (
+        ("Update sources", "Atualizar fontes", "view-refresh-symbolic", lambda *_: on_update()),
+        ("Upgrade all", "Atualizar tudo", "software-update-available-symbolic", lambda *_: on_upgrade()),
+        ("Clean cache", "Limpar cache", "user-trash-symbolic", lambda *_: on_clean()),
+    ):
+        b = Gtk.Button(label=ctext(label_en, label_pt))
+        bi = make_icon(icon_name, 16)
+        b.set_image(bi)
+        b.set_always_show_image(True)
+        b.connect("clicked", cb)
+        sidebar.pack_start(b, False, False, 0)
 
-    sidebar.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 6)
-    side_update = Gtk.Button(label=tr("Update package sources", "Atualizar fontes de pacotes"))
-    side_update.set_image(Gtk.Image.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON))
-    side_update.set_always_show_image(True)
-    side_update.connect("clicked", lambda _b: on_update())
-    sidebar.pack_start(side_update, False, False, 0)
-    side_upgrade = Gtk.Button(label=tr("Upgrade all packages", "Atualizar todos os pacotes"))
-    side_upgrade.set_image(Gtk.Image.new_from_icon_name("software-update-available-symbolic", Gtk.IconSize.BUTTON))
-    side_upgrade.set_always_show_image(True)
-    side_upgrade.connect("clicked", lambda _b: on_upgrade())
-    sidebar.pack_start(side_upgrade, False, False, 0)
-    side_clean = Gtk.Button(label=tr("Clean cache", "Limpar cache"))
-    side_clean.set_image(Gtk.Image.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON))
-    side_clean.set_always_show_image(True)
-    side_clean.connect("clicked", lambda _b: on_clean())
-    sidebar.pack_start(side_clean, False, False, 0)
+    outer.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
 
-    sidebar.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 6)
-    repo_title = Gtk.Label()
-    repo_title.set_markup(f"<b>{tr('GitHub / GitLab', 'GitHub / GitLab')}</b>")
-    repo_title.set_xalign(0)
-    sidebar.pack_start(repo_title, False, False, 0)
-    repo_hint = Gtk.Label()
-    repo_hint.set_line_wrap(True)
-    repo_hint.set_max_width_chars(24)
-    repo_hint.set_xalign(0)
-    repo_hint.set_text(tr("Turn compatible releases into .deb packages and install them with APT.",
-                          "Transforme releases compatíveis em pacotes .deb e instale com APT."))
-    sidebar.pack_start(repo_hint, False, False, 0)
-    repo_btn = Gtk.Button(label=tr("Install from URL...", "Instalar de URL..."))
-    repo_btn.set_image(Gtk.Image.new_from_icon_name("insert-link-symbolic", Gtk.IconSize.BUTTON))
-    repo_btn.set_always_show_image(True)
-    repo_btn.connect("clicked", lambda _b: on_build_repo())
-    sidebar.pack_start(repo_btn, False, False, 0)
-
-    # --- Main area ---
-    main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    main.set_border_width(10)
+    # ---- main area ----
+    main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
     outer.pack_start(main, True, True, 0)
 
-    search_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-    main.pack_start(search_bar, False, False, 0)
+    toolbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    toolbar.set_border_width(10)
+    main.pack_start(toolbar, False, False, 0)
     search_entry = Gtk.SearchEntry()
-    search_entry.set_placeholder_text(tr("Search packages in APT, Flatpak, Homebrew and AM...",
-                                         "Buscar pacotes no APT, Flatpak, Homebrew e AM..."))
+    search_entry.set_placeholder_text(ctext("Search packages in APT, Flatpak, Homebrew and AM...",
+                                            "Buscar pacotes no APT, Flatpak, Homebrew e AM..."))
     search_entry.connect("activate", lambda _e: do_search())
-    search_bar.pack_start(search_entry, True, True, 0)
-    search_btn = Gtk.Button(label=tr("Search", "Buscar"))
-    search_btn.set_image(Gtk.Image.new_from_icon_name("system-search-symbolic", Gtk.IconSize.BUTTON))
+    toolbar.pack_start(search_entry, True, True, 0)
+    search_btn = Gtk.Button(label=ctext("Search", "Buscar"))
+    search_btn.set_image(make_icon("system-search-symbolic" if theme_has("system-search-symbolic") else "system-search", 16))
     search_btn.set_always_show_image(True)
+    search_btn.get_style_context().add_class("suggested-action")
     search_btn.connect("clicked", lambda _b: do_search())
-    search_bar.pack_start(search_btn, False, False, 0)
-    clear_btn = Gtk.Button(label=tr("Clear", "Limpar"))
-    clear_btn.connect("clicked", lambda _b: (search_entry.set_text(""), on_mode_explore(None)))
-    search_bar.pack_start(clear_btn, False, False, 0)
+    toolbar.pack_start(search_btn, False, False, 0)
+    clear_btn = Gtk.Button.new_from_icon_name("edit-clear-symbolic", Gtk.IconSize.BUTTON)
+    clear_btn.set_tooltip_text(ctext("Clear search", "Limpar busca"))
 
-    paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
-    main.pack_start(paned, True, True, 0)
+    def on_clear():
+        search_entry.set_text("")
+        state["base_rows"]["explore"] = []
+        apply_rows("explore")
+        set_status(ctext("Ready. Search packages or open Installed.",
+                         "Pronto. Busque pacotes ou abra Instalados."))
+        detail_reset()
 
-    # Package list
-    list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-    paned.pack1(list_box, True, False)
-    store = Gtk.ListStore(str, str, str, str, str, str, str)
-    tree = Gtk.TreeView(model=store)
-    tree.set_headers_clickable(False)
-    columns = [
-        (tr("Package", "Pacote"), 1, True, 170),
-        (tr("Source", "Fonte"), 2, False, 80),
-        (tr("Version", "Versão"), 3, False, 100),
-        (tr("Status", "Estado"), 4, False, 80),
-        (tr("Summary", "Resumo"), 5, True, 280),
-    ]
-    icon_renderer = Gtk.CellRendererPixbuf()
-    icon_col = Gtk.TreeViewColumn("", icon_renderer, icon_name=0)
-    icon_col.set_fixed_width(30)
-    tree.append_column(icon_col)
-    for title, idx, expand, minw in columns:
-        renderer = Gtk.CellRendererText()
-        if idx == 1:
-            renderer.set_property("weight", 600)
-        col = Gtk.TreeViewColumn(title, renderer, text=idx)
-        col.set_resizable(True)
-        col.set_expand(expand)
-        col.set_min_width(minw)
-        tree.append_column(col)
-    tree.get_selection().connect("changed", on_select)
-    tree.connect("row-activated", lambda _t, _p, _c: on_install())
-    sw = Gtk.ScrolledWindow()
-    sw.set_hexpand(True)
-    sw.set_vexpand(True)
-    sw.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-    sw.add(tree)
-    list_box.pack_start(sw, True, True, 0)
+    clear_btn.connect("clicked", lambda _b: on_clear())
+    toolbar.pack_start(clear_btn, False, False, 0)
+    view_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+    view_box.get_style_context().add_class("linked")
+    list_btn = Gtk.ToggleButton()
+    list_btn.set_image(Gtk.Image.new_from_icon_name("view-list-symbolic", Gtk.IconSize.BUTTON))
+    list_btn.set_tooltip_text(ctext("List view", "Visão em lista"))
+    list_btn.connect("toggled", on_view_toggled, "list")
+    view_box.pack_start(list_btn, False, False, 0)
+    grid_btn = Gtk.ToggleButton()
+    grid_btn.set_image(Gtk.Image.new_from_icon_name("view-grid-symbolic", Gtk.IconSize.BUTTON))
+    grid_btn.set_tooltip_text(ctext("Grid view", "Visão em grade"))
+    grid_btn.set_active(True)
+    grid_btn.connect("toggled", on_view_toggled, "grid")
+    view_box.pack_start(grid_btn, False, False, 0)
+    toolbar.pack_end(view_box, False, False, 0)
 
-    # Details pane (right)
+    body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+    main.pack_start(body, True, True, 0)
+
+    browsers = {"explore": make_browser("explore"), "installed": make_browser("installed")}
+    stack.add_titled(browsers["explore"]["view_stack"], "explore", ctext("Explore", "Explorar"))
+    stack.add_titled(browsers["installed"]["view_stack"], "installed", ctext("Installed", "Instalados"))
+
+    # ---- backends page ----
+    sources_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    sources_page.set_border_width(18)
+    s_title = Gtk.Label()
+    s_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(ctext('Package backends', 'Backends de pacotes'))}</span>")
+    s_title.set_xalign(0)
+    sources_page.pack_start(s_title, False, False, 0)
+    s_desc = Gtk.Label(label=ctext(
+        "Backends are grouped by package type. Turn a backend on or off to include it in searches and installed lists.",
+        "Os backends são agrupados por tipo de pacote. Ative ou desative um backend para incluí-lo nas buscas e na lista de instalados."))
+    s_desc.set_xalign(0)
+    s_desc.set_line_wrap(True)
+    s_desc.get_style_context().add_class("dim-label")
+    sources_page.pack_start(s_desc, False, False, 0)
+    s_flow = Gtk.FlowBox()
+    s_flow.set_selection_mode(Gtk.SelectionMode.NONE)
+    s_flow.set_homogeneous(True)
+    s_flow.set_min_children_per_line(1)
+    s_flow.set_max_children_per_line(2)
+    s_flow.set_row_spacing(10)
+    s_flow.set_column_spacing(10)
+    s_flow.set_valign(Gtk.Align.START)
+    backend_checks = {}
+    for _gid, gen, gpt, sids in core.BACKEND_GROUPS:
+        for sid in sids:
+            backend = core.BACKENDS[sid]
+            frame = Gtk.Frame()
+            frame.set_shadow_type(Gtk.ShadowType.IN)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            box.set_border_width(14)
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            ic = make_icon(source_icons.get(sid, "package-x-generic"), 36)
+            top.pack_start(ic, False, False, 0)
+            tcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            nm = Gtk.Label()
+            nm.set_markup(f"<b>{GLib.markup_escape_text(source_labels.get(sid, sid))}</b>")
+            nm.set_xalign(0)
+            grp = Gtk.Label(label=gpt if lang_pt() else gen)
+            grp.set_xalign(0)
+            grp.get_style_context().add_class("dim-label")
+            tcol.pack_start(nm, False, False, 0)
+            tcol.pack_start(grp, False, False, 0)
+            top.pack_start(tcol, True, True, 0)
+            state_icon = "emblem-ok-symbolic" if backend.available() else "dialog-warning-symbolic"
+            sic = Gtk.Image.new_from_icon_name(state_icon, Gtk.IconSize.MENU)
+            sic.set_tooltip_text(ctext("available", "disponível") if backend.available() else ctext("not installed", "não instalado"))
+            top.pack_end(sic, False, False, 0)
+            box.pack_start(top, False, False, 0)
+            dinfo = core.BACKEND_INFO.get(sid, ("", ""))
+            dl = Gtk.Label(label=dinfo[1] if lang_pt() else dinfo[0])
+            dl.set_xalign(0)
+            dl.set_line_wrap(True)
+            dl.get_style_context().add_class("dim-label")
+            box.pack_start(dl, False, False, 0)
+            hint = backend.missing_hint() or ctext("Available on this system.", "Disponível neste sistema.")
+            hl = Gtk.Label(label=hint)
+            hl.set_xalign(0)
+            hl.set_line_wrap(True)
+            hl.get_style_context().add_class("dim-label")
+            box.pack_start(hl, False, False, 0)
+            cb = Gtk.CheckButton(label=ctext("Include in searches and installed lists", "Incluir nas buscas e na lista de instalados"))
+            cb.set_active(True)
+            cb.connect("toggled", lambda b, s=sid: on_source_toggle(s, b))
+            backend_checks[sid] = cb
+            box.pack_start(cb, False, False, 0)
+            frame.add(box)
+            fc = Gtk.FlowBoxChild()
+            fc.add(frame)
+            s_flow.add(fc)
+    s_scroll = Gtk.ScrolledWindow()
+    s_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    s_scroll.set_vexpand(True)
+    s_scroll.add(s_flow)
+    sources_page.pack_start(s_scroll, True, True, 0)
+    stack.add_titled(sources_page, "sources", ctext("Sources", "Fontes"))
+
+    # ---- GitHub/GitLab page ----
+    build_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    build_page.set_border_width(20)
+    b_title = Gtk.Label()
+    b_title.set_markup(f"<span size='x-large' weight='bold'>GitHub / GitLab</span>")
+    b_title.set_xalign(0)
+    build_page.pack_start(b_title, False, False, 0)
+    b_desc = Gtk.Label(label=ctext(
+        "Turn a compatible GitHub or GitLab release asset into a .deb package and install it with APT/yogurt.",
+        "Transforme um arquivo compatível de release GitHub ou GitLab em um pacote .deb e instale com APT/yogurt."))
+    b_desc.set_xalign(0)
+    b_desc.set_line_wrap(True)
+    b_desc.get_style_context().add_class("dim-label")
+    build_page.pack_start(b_desc, False, False, 0)
+    b_frame = Gtk.Frame()
+    b_frame.set_shadow_type(Gtk.ShadowType.IN)
+    b_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+    b_box.set_border_width(16)
+    b_lbl = Gtk.Label(label=ctext("Repository URL or gh:owner/repo / gl:group/repo", "URL do repositório ou gh:owner/repo / gl:grupo/repo"))
+    b_lbl.set_xalign(0)
+    b_box.pack_start(b_lbl, False, False, 0)
+    build_entry = Gtk.Entry()
+    build_entry.set_placeholder_text("https://github.com/owner/repo  •  https://gitlab.com/group/project")
+    b_box.pack_start(build_entry, False, False, 0)
+    build_only = Gtk.CheckButton(label=ctext("Build the .deb only (do not install now)", "Apenas gerar o .deb (não instalar agora)"))
+    b_box.pack_start(build_only, False, False, 0)
+    b_hint = Gtk.Label(label=ctext(
+        "Built packages go to ~/.local/share/yogurt/packages and the terminal log. Compatible assets: Linux ELF binaries, AppImage, .deb and binary tar/zip archives.",
+        "Os pacotes gerados ficam em ~/.local/share/yogurt/packages e no log do terminal. Arquivos compatíveis: binários ELF Linux, AppImage, .deb e arquivos tar/zip binários."))
+    b_hint.set_xalign(0)
+    b_hint.set_line_wrap(True)
+    b_hint.get_style_context().add_class("dim-label")
+    b_box.pack_start(b_hint, False, False, 0)
+
+    def on_build_install(_b=None):
+        url = build_entry.get_text().strip()
+        if not url:
+            set_status(ctext("Enter a GitHub or GitLab repository URL.", "Digite uma URL de repositório GitHub ou GitLab."))
+            return
+        if build_only.get_active():
+            do_action("Yogurt - " + ctext("Build package from ", "Gerar pacote de ") + url, f"{YOGURT} build {shlex.quote(url)}")
+        else:
+            do_action("Yogurt - " + ctext("Install from GitHub/GitLab: ", "Instalar do GitHub/GitLab: ") + url,
+                      f"{YOGURT} install {shlex.quote(url)}")
+
+    build_entry.connect("activate", on_build_install)
+    b_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    build_btn = Gtk.Button(label=ctext("Build and install", "Gerar e instalar"))
+    build_btn.set_image(make_icon("document-save-symbolic" if theme_has("document-save-symbolic") else "document-save", 16))
+    build_btn.set_always_show_image(True)
+    build_btn.get_style_context().add_class("suggested-action")
+    build_btn.connect("clicked", on_build_install)
+    b_actions.pack_start(build_btn, False, False, 0)
+    b_box.pack_start(b_actions, False, False, 0)
+    b_frame.add(b_box)
+    build_page.pack_start(b_frame, False, False, 0)
+    stack.add_titled(build_page, "build", "GitHub/GitLab")
+
+    body.pack_start(stack, True, True, 0)
+
+    # ---- details pane ----
     detail = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    detail.set_size_request(330, -1)
-    detail.set_border_width(8)
-    paned.pack2(detail, False, False)
+    detail.set_size_request(340, -1)
+    detail.set_border_width(12)
+    body.pack_start(detail, False, False, 0)
     detail_head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
     detail.pack_start(detail_head, False, False, 0)
-    detail_icon = Gtk.Image.new_from_icon_name(safe_icon("package-x-generic"), Gtk.IconSize.DIALOG)
+    detail_icon = Gtk.Image.new_from_icon_name("package-x-generic", Gtk.IconSize.DIALOG)
     detail_icon.set_pixel_size(56)
     detail_head.pack_start(detail_icon, False, False, 0)
     title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
     detail_head.pack_start(title_box, True, True, 0)
-    detail_title = Gtk.Label(label=tr("Select a package", "Selecione um pacote"))
+    detail_title = Gtk.Label(label=ctext("Select a package", "Selecione um pacote"))
     detail_title.set_xalign(0)
     detail_title.set_line_wrap(True)
     detail_title.set_max_width_chars(28)
@@ -632,6 +1163,7 @@ def run_gui(initial_search=None):
     detail_sub.set_xalign(0)
     detail_sub.set_line_wrap(True)
     detail_sub.set_max_width_chars(32)
+    detail_sub.get_style_context().add_class("dim-label")
     title_box.pack_start(detail_sub, False, False, 0)
     detail.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 2)
     detail_scroll = Gtk.ScrolledWindow()
@@ -641,40 +1173,47 @@ def run_gui(initial_search=None):
     detail_body.set_line_wrap(True)
     detail_body.set_xalign(0)
     detail_body.set_yalign(0)
-    detail_body.set_max_width_chars(40)
-    detail_body.set_text(tr("Select a package to see its details, version, source and actions.\n\nYou can search all sources at once. Results use source prefixes:\n  apt:name  •  flatpak:id  •  brew:name  •  am:name",
-                            "Selecione um pacote para ver detalhes, versão, fonte e ações.\n\nVocê pode buscar em todas as fontes de uma vez. Os resultados usam prefixos de fonte:\n  apt:nome  •  flatpak:id  •  brew:nome  •  am:nome"))
+    detail_body.set_max_width_chars(42)
     detail_scroll.add(detail_body)
     detail.pack_start(detail_scroll, True, True, 0)
     detail_actions = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
     detail.pack_start(detail_actions, False, False, 0)
-    install_btn = Gtk.Button(label=tr("Install", "Instalar"))
-    install_btn.set_image(Gtk.Image.new_from_icon_name("system-software-install", Gtk.IconSize.BUTTON))
+    install_btn = Gtk.Button(label=ctext("Install", "Instalar"))
+    install_btn.set_image(make_icon("system-software-install", 16))
     install_btn.set_always_show_image(True)
+    install_btn.get_style_context().add_class("suggested-action")
     install_btn.set_sensitive(False)
     install_btn.connect("clicked", lambda _b: on_install())
     detail_actions.pack_start(install_btn, True, True, 0)
-    remove_btn = Gtk.Button(label=tr("Remove", "Remover"))
-    remove_btn.set_image(Gtk.Image.new_from_icon_name("edit-delete", Gtk.IconSize.BUTTON))
+    remove_btn = Gtk.Button(label=ctext("Remove", "Remover"))
+    remove_btn.set_image(make_icon("edit-delete", 16))
     remove_btn.set_always_show_image(True)
     remove_btn.set_sensitive(False)
     remove_btn.connect("clicked", lambda _b: on_remove())
     detail_actions.pack_start(remove_btn, True, True, 0)
 
+    # ---- status bar ----
     status_bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    status_bar.set_border_width(8)
     main.pack_start(status_bar, False, False, 0)
     spinner = Gtk.Spinner()
     spinner.hide()
     status_bar.pack_start(spinner, False, False, 0)
-    status_label = Gtk.Label(label=tr("Ready.", "Pronto."))
+    status_label = Gtk.Label(label=ctext("Ready.", "Pronto."))
     status_label.set_xalign(0)
     status_bar.pack_start(status_label, True, True, 0)
-    source_summary = Gtk.Label(label=tr("Unified parser: APT • Flatpak • Homebrew • AM", "Parser unificado: APT • Flatpak • Homebrew • AM"))
+    source_summary = Gtk.Label(label=ctext("APT • Flatpak • Homebrew • AM", "APT • Flatpak • Homebrew • AM"))
     source_summary.set_xalign(1)
+    source_summary.get_style_context().add_class("dim-label")
     status_bar.pack_end(source_summary, False, False, 0)
 
+    stack.connect("notify::visible-child", on_page_changed)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    set_view(state["view"])
+    category_list.select_row(category_list.get_row_at_index(0))
+    detail_reset()
+    on_page_changed()
     search_entry.grab_focus()
     if initial_search:
         search_entry.set_text(initial_search)

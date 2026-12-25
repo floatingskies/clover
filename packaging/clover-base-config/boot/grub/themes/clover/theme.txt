@@ -1,5 +1,4 @@
-# Clover GNU/Linux - Manjaro-style GRUB theme with the Clover assets
-# Edited Bamboo wallpaper (Manjaro Breath), Breath teal selection, Zilla Slab and Clover logo.
+# Clover GNU/Linux - GRUB theme with a dark wallpaper, teal selection, Zilla Slab and Clover logo.
 title-text: ""
 desktop-image: "background.jpg"
 desktop-color: "#0a1822"
@@ -32,16 +31,6 @@ message-bg-color: "#0b1822"
     text = "Clover GNU/Linux"
     font = "Zilla Slab Bold 24"
     color = "#ffffff"
-}
-
-+ label {
-    top = 9%
-    left = 13%
-    width = 70%
-    align = "left"
-    text = "26.12.3 (Alfredo)  -  Bamboo  -  Breath  -  SysVinit"
-    font = "Zilla Slab Regular 14"
-    color = "#c7e8e2"
 }
 
 + boot_menu {

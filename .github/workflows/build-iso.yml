@@ -142,9 +142,9 @@ jobs:
         run: |
           source VERSION
           {
-            echo "## Clover GNU/Linux ${CLOVER_RELEASE_NAME}"
+            echo "## Clover GNU/Linux ${CLOVER_VERSION}"
             echo ""
-            echo "- Versão: ${CLOVER_RELEASE_NAME}"
+            echo "- Versão: ${CLOVER_VERSION}"
             echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo ""

@@ -8,6 +8,7 @@
 /etc/sysctl.d/99-clover.conf
 /etc/xdg/baloofilerc
 /etc/xdg/kdeglobals
+/etc/xdg/ksplashrc
 /etc/skel/.config/autostart/clover-welcome.desktop
 /etc/skel/Desktop/central-clover.desktop
 /etc/skel/Desktop/clover-help.desktop

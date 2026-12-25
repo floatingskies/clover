@@ -59,6 +59,11 @@ APP_NAME = core.APP_NAME
 APP_VERSION = core.APP_VERSION
 tr = core.tr
 YogurtError = core.YogurtError
+paint = core.paint
+BOLD, DIM = core.BOLD, core.DIM
+RED, GREEN, YELLOW = core.RED, core.GREEN, core.YELLOW
+BLUE, MAGENTA, CYAN = core.BLUE, core.MAGENTA, core.CYAN
+SOURCE_COLORS = {"apt": BLUE, "flatpak": CYAN, "brew": GREEN, "am": MAGENTA}
 
 
 def looks_like_repo(ref):
@@ -78,6 +83,7 @@ def parse_options(argv):
         "tag": None,
         "output": None,
         "arch": None,
+        "no_color": False,
     }
     rest = []
     i = 0
@@ -102,7 +108,9 @@ def parse_options(argv):
             opts["output"] = arg.split("=", 1)[1]
         elif arg.startswith("--arch="):
             opts["arch"] = arg.split("=", 1)[1]
-        elif arg in ("--yes", "-y", "--no-color"):
+        elif arg == "--no-color":
+            opts["no_color"] = True
+        elif arg in ("--yes", "-y"):
             pass
         elif arg in ("-h", "--help"):
             opts["help"] = True
@@ -116,15 +124,17 @@ def parse_options(argv):
 
 
 def cmd_text():
-    print(f"{APP_NAME} {APP_VERSION} - {tr('unified package manager (APT, Flatpak, Homebrew, AM)', 'gerenciador de pacotes unificado (APT, Flatpak, Homebrew, AM)')}")
+    print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN) + paint(" - " + tr('unified package manager (APT, Flatpak, Homebrew, AM)', 'gerenciador de pacotes unificado (APT, Flatpak, Homebrew, AM)'), DIM))
     print()
-    print(tr("Package sources:", "Fontes de pacotes:"))
+    print(paint(tr("Package sources:", "Fontes de pacotes:"), BOLD, YELLOW))
     for sid in core.SOURCES:
         backend = core.BACKENDS[sid]
-        mark = tr("available", "disponível") if backend.available() else tr("not installed", "não instalado")
-        print(f"  {sid:<8} {backend.label:<9} [{mark}]")
+        avail = backend.available()
+        mark = tr("available", "disponível") if avail else tr("not installed", "não instalado")
+        state = paint(f"[{mark}]", GREEN if avail else DIM)
+        print("  " + paint(f"{sid:<8}", SOURCE_COLORS.get(sid, CYAN)) + paint(f"{backend.label:<9}", BOLD) + state)
     print()
-    print(tr("Commands:", "Comandos:"))
+    print(paint(tr("Commands:", "Comandos:"), BOLD, YELLOW))
     rows = [
         ("search <term>", "search all sources (or --source)", "buscar em todas as fontes (ou --source)"),
         ("info <package>", "show package details (source:name supported)", "mostrar detalhes (aceita fonte:nome)"),
@@ -141,31 +151,43 @@ def cmd_text():
         ("doctor", "check package sources and database", "verificar fontes e banco de pacotes"),
     ]
     for cmd, en, pt in rows:
-        print(f"  yogurt {cmd:<24} {tr(en, pt)}")
+        print("  " + paint(f"yogurt {cmd:<24}", CYAN) + " " + paint(tr(en, pt), DIM))
     print()
-    print(tr("Examples:", "Exemplos:"))
-    print("  yogurt search video")
-    print("  yogurt --source flatpak search video")
-    print("  yogurt info flatpak:org.videolan.VLC")
-    print("  yogurt install mpv                      # APT exact name")
-    print("  yogurt install brew:ripgrep             # Homebrew")
-    print("  yogurt install gh:owner/repo            # GitHub release -> .deb")
-    print("  yogurt install https://gitlab.com/group/project")
-    print("  yogurt build gh:owner/repo --output ~/Packages")
-    print("  yogurt --dry-run upgrade")
+    print(paint(tr("Examples:", "Exemplos:"), BOLD, YELLOW))
+    for ex, note in (
+        ("yogurt search video", ""),
+        ("yogurt --source flatpak search video", ""),
+        ("yogurt info flatpak:org.videolan.VLC", ""),
+        ("yogurt install mpv", "APT exact name"),
+        ("yogurt install brew:ripgrep", "Homebrew"),
+        ("yogurt install gh:owner/repo", "GitHub release -> .deb"),
+        ("yogurt install https://gitlab.com/group/project", ""),
+        ("yogurt build gh:owner/repo --output ~/Packages", ""),
+        ("yogurt --dry-run upgrade", ""),
+    ):
+        line = "  " + paint(ex, CYAN)
+        if note:
+            line += paint("  # " + note, DIM)
+        print(line)
     return 0
 
 
 def print_rows(rows, show_source=True):
     if not rows:
-        print(tr("No packages found.", "Nenhum pacote encontrado."))
+        print(paint(tr("No packages found.", "Nenhum pacote encontrado."), YELLOW))
         return 0
     for p in rows:
-        prefix = f"{p.source}:" if show_source else ""
-        mark = " [installed]" if p.installed else ""
-        ver = f" ({p.version})" if p.version else ""
-        summary = f" - {p.summary}" if p.summary else ""
-        print(f"{prefix}{p.name}{ver}{mark}{summary}")
+        line = ""
+        if show_source:
+            line += paint(f"{p.source}:", SOURCE_COLORS.get(p.source, CYAN), BOLD)
+        line += paint(p.name, BOLD)
+        if p.version:
+            line += paint(f" ({p.version})", DIM)
+        if p.installed:
+            line += " " + paint("[installed]", GREEN)
+        if p.summary:
+            line += paint(f" - {p.summary}", DIM)
+        print(line)
     return 0
 
 
@@ -174,35 +196,45 @@ def cmd_search(terms, opts):
     return print_rows(rows)
 
 
+def _label(text):
+    return paint(text, BOLD, CYAN) + paint(": ", DIM)
+
+
 def cmd_info(ref):
     if looks_like_repo(ref):
         return cmd_repos(ref)
     data = core.info_package(ref)
-    print(f"{tr('Source', 'Fonte')}: {data.get('source', '?')} ({core.SOURCE_LABELS.get(data.get('source'), '')})")
-    print(f"{tr('Package', 'Pacote')}: {data.get('name', '?')}")
-    print(f"{tr('Version', 'Versão')}: {data.get('version', '?')}")
-    print(f"{tr('Status', 'Estado')}: {tr('installed', 'instalado') if data.get('installed') else tr('not installed', 'não instalado')}")
+    src = data.get('source', '?')
+    print(_label(tr('Source', 'Fonte')) + paint(src, SOURCE_COLORS.get(src, CYAN), BOLD) +
+          paint(f" ({core.SOURCE_LABELS.get(src, '')})", DIM))
+    print(_label(tr('Package', 'Pacote')) + paint(data.get('name', '?'), BOLD))
+    print(_label(tr('Version', 'Versão')) + data.get('version', '?'))
+    installed = bool(data.get('installed'))
+    print(_label(tr('Status', 'Estado')) + paint(tr('installed', 'instalado') if installed else tr('not installed', 'não instalado'), GREEN if installed else YELLOW))
     fields = data.get("fields") or {}
     for key in ("Installed-Size", "Section", "Depends", "Origin", "Homepage", "Branch", "Arch", "Installation"):
         if fields.get(key):
             label = "Installed size (KiB)" if key == "Installed-Size" else key
-            print(f"{label}: {fields[key]}")
+            print(_label(label) + fields[key])
     desc = data.get("description") or data.get("summary") or ""
     if desc:
         print()
-        print(desc)
+        print(paint(desc, DIM))
     return 0
 
 
 def cmd_list(opts):
     rows = core.list_installed(opts["sources"] or None)
     if not rows:
-        print(tr("No installed packages found.", "Nenhum pacote instalado encontrado."))
+        print(paint(tr("No installed packages found.", "Nenhum pacote instalado encontrado."), YELLOW))
         return 0
     for p in rows:
-        suffix = f" ({p.version})" if p.version else ""
-        summary = f" - {p.summary}" if p.summary else ""
-        print(f"{p.source}:{p.name}{suffix}{summary}")
+        line = paint(f"{p.source}:", SOURCE_COLORS.get(p.source, CYAN), BOLD) + paint(p.name, BOLD)
+        if p.version:
+            line += paint(f" ({p.version})", DIM)
+        if p.summary:
+            line += paint(f" - {p.summary}", DIM)
+        print(line)
     return 0
 
 
@@ -224,12 +256,12 @@ def cmd_action(action, args, opts):
             for ref in refs:
                 if looks_like_repo(ref):
                     if opts["dry_run"]:
-                        print(f"yogurt build {ref}")
-                        print(f"apt-get install -y <{core.detect_repo(ref)['slug']} .deb>")
+                        print(paint(f"yogurt build {ref}", YELLOW))
+                        print(paint(f"apt-get install -y <{core.detect_repo(ref)['slug']} .deb>", YELLOW))
                         continue
                     result = core.build_from_repo(ref, output_dir=opts["output"], asset=opts["asset"],
                                                   tag=opts["tag"], arch=opts["arch"], log=print)
-                    print(tr("Built package: ", "Pacote gerado: ") + result["path"])
+                    print(paint(tr("✔ Built package: ", "✔ Pacote gerado: ") + result["path"], GREEN))
                     built.append(result["path"])
                 else:
                     built.append(ref)
@@ -246,7 +278,7 @@ def cmd_action(action, args, opts):
     else:
         raise YogurtError("Unknown action: " + action)
     if not commands:
-        print(tr("No package source is available for this action.", "Nenhuma fonte de pacotes disponível para esta ação."))
+        print(paint(tr("No package source is available for this action.", "Nenhuma fonte de pacotes disponível para esta ação."), YELLOW))
         return 1
     return core.run_commands(commands, dry_run=opts["dry_run"])
 
@@ -257,50 +289,63 @@ def cmd_build(url, opts):
                              "Uso: yogurt build <URL github|gitlab|gh:owner/repo|gl:grupo/repo>"))
     result = core.build_from_repo(url, output_dir=opts["output"], asset=opts["asset"],
                                   tag=opts["tag"], arch=opts["arch"], log=print)
-    print(tr("Package: ", "Pacote: ") + f"{result['package']} {result['version']} ({result['arch']})")
-    print(tr("File: ", "Arquivo: ") + result["path"])
+    print(_label(tr("Package", "Pacote")) + paint(f"{result['package']} {result['version']} ({result['arch']})", BOLD))
+    print(_label(tr("File", "Arquivo")) + paint(result["path"], YELLOW))
     if result.get("binaries"):
-        print(tr("Commands: ", "Comandos: ") + ", ".join(result["binaries"]))
-    print(tr("Install with: ", "Instale com: ") + f"sudo apt install {result['path']}  # or: yogurt install {result['path']}")
+        print(_label(tr("Commands", "Comandos")) + ", ".join(result["binaries"]))
+    print(_label(tr("Install with", "Instale com")) + paint(f"sudo apt install {result['path']}  # or: yogurt install {result['path']}", CYAN))
     return 0
 
 
 def cmd_repos(url):
     info = core.detect_repo(url)
     rel = core.fetch_release(url)
-    print(f"{tr('Repository', 'Repositório')}: {info['host']}:{info['project_path']}")
-    print(f"{tr('Release', 'Versão')}: {rel.tag} ({rel.name})")
-    print(f"{tr('URL', 'URL')}: {rel.web_url}")
-    print(tr("Assets:", "Arquivos:"))
+    print(_label(tr('Repository', 'Repositório')) + f"{info['host']}:{info['project_path']}")
+    print(_label(tr('Release', 'Versão')) + paint(rel.tag, BOLD) + paint(f" ({rel.name})", DIM))
+    print(_label(tr('URL', 'URL')) + paint(rel.web_url, CYAN))
+    print(paint(tr("Assets:", "Arquivos:"), BOLD, YELLOW))
     if not rel.assets:
-        print("  " + tr("none", "nenhum"))
+        print("  " + paint(tr("none", "nenhum"), DIM))
         return 0
     arch = core.current_deb_arch()
     for a in rel.assets:
         ok = core.asset_is_compatible(a.get("name", ""), arch)
         size = a.get("size") or 0
         size_s = f" ({size // 1024} KiB)" if size else ""
-        mark = " [compatible]" if ok else ""
-        print(f"  {a.get('name', '?')}{size_s}{mark}")
+        mark = paint(" [compatible]", GREEN) if ok else ""
+        print("  " + paint(a.get('name', '?'), BOLD) + paint(size_s, DIM) + mark)
     return 0
 
 
 def cmd_doctor():
     ok, lines = core.doctor_report()
     for line in lines:
-        print(line)
+        if line.startswith("[OK]"):
+            print(paint("[OK]", GREEN, BOLD) + line[4:])
+        elif line.startswith("[WARN]"):
+            print(paint("[WARN]", YELLOW, BOLD) + line[6:])
+        elif line.startswith("[SKIP]"):
+            print(paint("[SKIP]", DIM) + line[6:])
+        else:
+            print(line)
+    if not ok:
+        print(paint(tr("Some checks need attention.", "Alguns testes precisam de atenção."), YELLOW))
     return 0 if ok else 1
 
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
+    if "--no-color" in args:
+        core.set_color(False)
     if "--version" in args or "-v" in args:
-        print(f"{APP_NAME} {APP_VERSION}")
+        print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN))
         return 0
     if not args or args[0] in ("--text", "-h", "--help") or "--help" in args:
         return cmd_text()
     try:
         opts, rest = parse_options(args)
+        if opts.get("no_color"):
+            core.set_color(False)
         if opts.get("help") or not rest:
             return cmd_text()
         action = rest[0]
@@ -329,7 +374,7 @@ def main(argv=None):
             return cmd_doctor()
         raise YogurtError(tr("Unknown command: ", "Comando desconhecido: ") + action)
     except YogurtError as exc:
-        print(tr("Error: ", "Erro: ") + str(exc), file=sys.stderr)
+        print(paint(tr("✘ Error: ", "✘ Erro: ") + str(exc), RED), file=sys.stderr)
         return 1
 
 

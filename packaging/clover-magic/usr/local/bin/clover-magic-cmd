@@ -4,12 +4,14 @@
 # Teaching wrapper for Control Center actions.
 #   - Shows the EXACT command in a terminal before/during the run.
 #   - Supports --dry-run: only shows the command, runs nothing.
+#   - Supports --user: runs as the normal user (no sudo), for AM/AppImage.
 #   - Writes logs to /var/log/clover/central-clover.log (fallback
 #     ~/.local/state/clover/central-clover.log).
 #   - Dialogs use zenity (GTK 3, native theme; no custom styling).
 #
 # Usage:
 #   clover-magic-cmd "Action title" "shell command"
+#   clover-magic-cmd --user "Title" "command"   (no sudo)
 #   clover-magic-cmd --dry-run "Title" "command"
 #   clover-magic-cmd --text --dry-run "Title" "command"   (no GUI)
 # ---------------------------------------------------------------------------
@@ -17,10 +19,12 @@ set -u
 
 DRY_RUN=0
 TEXT_MODE=0
+AS_USER=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT_MODE=1; shift ;;
+        --user|--no-root) AS_USER=1; shift ;;
         --)        shift; break ;;
         *)         break ;;
     esac
@@ -35,7 +39,8 @@ fi
 
 LOG_DIR="/var/log/clover"
 LOG_FILE="$LOG_DIR/central-clover.log"
-USER_LOG="${XDG_STATE_HOME:-$HOME/.local/state}/clover/central-clover.log"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}"
+USER_LOG="$STATE_DIR/clover/central-clover.log"
 
 write_log() {
     local line
@@ -52,17 +57,20 @@ has_gui() {
     [ "$TEXT_MODE" -eq 0 ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v zenity >/dev/null 2>&1
 }
 
-EXPLANATION="Command that will run:
+EXPLANATION="Clover - $TITLE
 
     $CMD
 
-See it in the terminal: every line is a real Clover (Debian 13 base) command.
-Press ENTER to close the window when it finishes."
+The exact command is shown in the terminal. Press ENTER when it finishes."
 
 if [ "$DRY_RUN" -eq 1 ]; then
     write_log "dry-run" "shown only, not executed"
     if has_gui; then
-        zenity --info --title="Clover Control Center - $TITLE" --text="$EXPLANATION" --width=520 2>/dev/null || printf '%s\n' "$EXPLANATION"
+        zenity --info --title="Clover - $TITLE" --text="$EXPLANATION" --width=520 2>/dev/null || printf '%s\n' "$EXPLANATION"
+    elif [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+        printf '\033[1;36mClover\033[0m \033[1m%s\033[0m\n\n' "$TITLE"
+        printf '  \033[2m$\033[0m \033[1;33m%s\033[0m\n\n' "$CMD"
+        printf '\033[2mDry run: the command was not executed.\033[0m\n'
     else
         printf '%s\n' "$EXPLANATION"
     fi
@@ -71,8 +79,8 @@ fi
 
 RESP="run"
 if has_gui; then
-    CHOICE="$(zenity --list --radiolist --title="Clover Control Center - $TITLE" \
-        --text="$EXPLANATION" --width=540 --height=260 \
+    CHOICE="$(zenity --list --radiolist --title="Clover - $TITLE" \
+        --text="$EXPLANATION" --width=540 --height=250 \
         --column="" --column="Action" \
         TRUE "Run in terminal" FALSE "View command only" FALSE "Cancel" 2>/dev/null)" || CHOICE=""
     case "$CHOICE" in
@@ -86,6 +94,7 @@ RUNNER="$(mktemp /tmp/clover-cmd-XXXXXX.sh)"
 CMD_Q="$(printf '%q' "$CMD")"
 TITLE_Q="$(printf '%q' "$TITLE")"
 LOG_FILE_Q="$(printf '%q' "$LOG_FILE")"
+USER_LOG_Q="$(printf '%q' "$USER_LOG")"
 
 cat > "$RUNNER" <<EOF
 #!/usr/bin/env bash
@@ -93,40 +102,56 @@ cat > "$RUNNER" <<EOF
 set -u
 TITLE=${TITLE_Q}
 CMD=${CMD_Q}
-echo "=============================================================="
-echo " Clover - \$TITLE"
-echo "=============================================================="
-echo
-echo "Command (copy and study it):"
-echo
-echo "    \$CMD"
-echo
-echo "--------------------------------------------------------------"
+if [ -t 1 ] && [ -z "\${NO_COLOR:-}" ]; then
+    BOLD=\$'\033[1m'; DIM=\$'\033[2m'; CYAN=\$'\033[1;36m'
+    GREEN=\$'\033[1;32m'; RED=\$'\033[1;31m'; YELLOW=\$'\033[1;33m'; RESET=\$'\033[0m'
+else
+    BOLD=''; DIM=''; CYAN=''; GREEN=''; RED=''; YELLOW=''; RESET=''
+fi
+printf '%sClover%s %s%s%s\n' "\$CYAN" "\$RESET" "\$BOLD" "\$TITLE" "\$RESET"
+printf '%s\$%s %s\n\n' "\$DIM" "\$RESET" "\$CMD"
 EOF
 
 if [ "$RESP" = "run" ]; then
     write_log "exec" "run started in the terminal"
-    cat >> "$RUNNER" <<EOF
-echo "Running as root (sudo)..."
-echo
+    if [ "$AS_USER" -eq 1 ]; then
+        cat >> "$RUNNER" <<EOF
+printf '%sRunning as user (no sudo)...%s\n\n' "\$DIM" "\$RESET"
+bash -c "\$CMD"
+STATUS=\$?
+if [ "\$STATUS" -eq 0 ]; then
+    printf '\n%s✔ Done%s (exit code %s)\n' "\$GREEN" "\$RESET" "\$STATUS"
+else
+    printf '\n%s✘ Failed%s (exit code %s)\n' "\$RED" "\$RESET" "\$STATUS"
+fi
+mkdir -p "\$(dirname ${USER_LOG_Q})" 2>/dev/null || true
+printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" >> ${USER_LOG_Q} 2>/dev/null || true
+read -r -p "Press ENTER to close this window..." _ || true
+rm -f -- "\$0"
+exit "\$STATUS"
+EOF
+    else
+        cat >> "$RUNNER" <<EOF
+printf '%sRunning as root (sudo)...%s\n\n' "\$DIM" "\$RESET"
 sudo bash -c "\$CMD"
 STATUS=\$?
-echo
-echo "--------------------------------------------------------------"
-echo "Done. Exit code: \$STATUS"
-echo
+if [ "\$STATUS" -eq 0 ]; then
+    printf '\n%s✔ Done%s (exit code %s)\n' "\$GREEN" "\$RESET" "\$STATUS"
+else
+    printf '\n%s✘ Failed%s (exit code %s)\n' "\$RED" "\$RESET" "\$STATUS"
+fi
 sudo mkdir -p /var/log/clover 2>/dev/null || true
 printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" 2>/dev/null | sudo tee -a ${LOG_FILE_Q} >/dev/null 2>&1 || true
 read -r -p "Press ENTER to close this window..." _ || true
 rm -f -- "\$0"
-exit \$STATUS
+exit "\$STATUS"
 EOF
+    fi
 else
     write_log "view" "command shown only, not executed"
     cat >> "$RUNNER" <<'EOF'
-echo "View-only mode: the command was NOT executed."
-echo "To run it, open a terminal and run the command above with sudo."
-echo
+printf '%sView only:%s the command was NOT executed.\n' "$YELLOW" "$RESET"
+printf 'Copy the command above and run it with the right permission (sudo for admin actions).\n\n'
 read -r -p "Press ENTER to close this window..." _ || true
 rm -f -- "$0"
 exit 0

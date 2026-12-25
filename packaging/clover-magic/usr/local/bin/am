@@ -5,4 +5,9 @@
 # o nucleo do AM atualiza junto com o sistema; os apps AppImage continuam
 # atualizando normalmente com "am -u --apps".
 export AMSYNC="${AMSYNC:-1}"
+# AM must run as the normal user: it manages user AppImages and user data.
+# If it is started with sudo, drop back to the real user automatically.
+if [ "$(id -u)" = "0" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    exec sudo -u "$SUDO_USER" -H env AMSYNC="$AMSYNC" /opt/am/APP-MANAGER "$@"
+fi
 exec /opt/am/APP-MANAGER "$@"

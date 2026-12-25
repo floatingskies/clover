@@ -1,10 +1,10 @@
-   ____ _
-  / ___| | _____      __
- | |   | |/ _ \ \ /\ / /
- | |___| | (_) \ V  V /
-  \____|_|\___/ \_/\_/
+ ▄▄▄▄▄ ▄▄▄     ▄▄▄▄▄ ▄▄▄▄▄▄  ▄▄▄▄▄ ▄▄▄▄▄
+▒▄▀▀▀░ ░█░    ░▄▀▀█░ ░█ ░█░ ▒▄▀▀▀░ ░█▀▀▄░
+▓█▓    ▒█▒    ▒█░▒█▒ ▒█░ █▒ ▓█▀▀▒  ▒█▀▀▄▄
+██▄▄▄▓ ▓█▄▄▄▒ ▓█▄▄▀▓ ▓▀▄▄▀▓ ██▄▄▄▓ ▓█▓▓█▓
+▀▀▀▀▀▀ ▀▀▀▀▀▀ ▀▀▀▀▀   ▀▀▀▀  ▀▀▀▀▀▀ ▀▀▀▀▀▀
 
- Clover GNU/Linux 26.12.3 (Alfredo)
+ Clover GNU/Linux 26.12
  Easy for everyone - SysVinit (runit optional) + KDE Plasma 6
  Base: Devuan Excalibur (Debian 13 compatible)
 

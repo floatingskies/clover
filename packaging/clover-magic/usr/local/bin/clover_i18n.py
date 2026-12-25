@@ -2,9 +2,39 @@
 # -*- coding: utf-8 -*-
 """Clover GNU/Linux - traducao das ferramentas (en neutro padrao, pt-BR opcional)."""
 import os
+import sys
 from pathlib import Path
 
 SUPPORTED = ("en", "pt-BR")
+
+# ANSI colours for the CLI tools (only when the output is a terminal).
+RESET = "\033[0m"
+BOLD = "\033[1m"
+DIM = "\033[2m"
+RED = "\033[1;31m"
+GREEN = "\033[1;32m"
+YELLOW = "\033[1;33m"
+BLUE = "\033[1;34m"
+MAGENTA = "\033[1;35m"
+CYAN = "\033[1;36m"
+
+
+def color_enabled(stream=None):
+    stream = stream or sys.stdout
+    if os.environ.get("NO_COLOR") is not None or os.environ.get("CLOVER_NO_COLOR"):
+        return False
+    if os.environ.get("CLOVER_COLOR"):
+        return True
+    try:
+        return stream.isatty()
+    except Exception:
+        return False
+
+
+def paint(text, *codes, stream=None):
+    if not codes or not color_enabled(stream):
+        return str(text)
+    return "".join(codes) + str(text) + RESET
 
 
 def _config_file():
@@ -347,7 +377,7 @@ ACTION_PT = {
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
 HELP_PT = {
-    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.3 (Alfredo)
+    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
 Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e

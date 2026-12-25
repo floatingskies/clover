@@ -131,7 +131,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26\.12\.3$' "$ctl" && ok "$pkg: Version 26.12.3" || fail "$pkg: Version is not 26.12.3"
+        grep -q '^Version: 26\.12\.7$' "$ctl" && ok "$pkg: Version 26.12.7" || fail "$pkg: Version is not 26.12.7"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -260,9 +260,12 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12.3' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
+    && grep -q '^VERSION_ID="26.12"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.7"$' "$OSR" \
+    && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12.3 and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.7) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -495,6 +498,15 @@ if [ -s packaging/clover-base-config/etc/xdg/kdeglobals ] \
 else
     THEME_OK=0; fail "Quick Settings Clover Breath Light/Dark defaults missing (/etc/xdg/kdeglobals)"
 fi
+if [ -s packaging/clover-base-config/etc/xdg/ksplashrc ] \
+    && grep -q '^\[KSplash\]$' packaging/clover-base-config/etc/xdg/ksplashrc \
+    && grep -q '^Theme=org.clover.breath.desktop$' packaging/clover-base-config/etc/xdg/ksplashrc \
+    && grep -q '^Theme=org.clover.breath.desktop$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/defaults \
+    && grep -qx '/etc/xdg/ksplashrc' packaging/clover-base-config/DEBIAN/conffiles; then
+    ok "KDE splash: Clover Breath is the system default (/etc/xdg/ksplashrc)"
+else
+    THEME_OK=0; fail "KDE default splash is not Clover Breath (/etc/xdg/ksplashrc)"
+fi
 LOGO_OK=1
 for lf in packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/icons/manjaro.svgz \
     packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/icons/start.svgz \
@@ -559,8 +571,10 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackgroundCurrent:  "#35bfa4"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Clover GNU/Linux 26.12.3 (Alfredo)' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26\.12\.3$' "$BE/branding.desc" \
+    && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
+    && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
+    && ! grep -qi 'alfredo' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26\.12\.7$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -581,9 +595,9 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12.3 (Alfredo) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.7, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
-    fail "Calamares without 26.12.3 (Alfredo) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
+    fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/pixmaps/clover-logo.png \
     && cmp -s "$BE/clover-wordmark.png" packaging/clover-base-config/usr/share/pixmaps/clover-wordmark.png \
@@ -727,14 +741,14 @@ for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
         check_plain(f'{base}/{n}', 'light')
 dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
 assert 'Icon=preferences-system' in dk
-for icon in ('clover-center','clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
+for icon in ('clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_embedded(f'{base}/{icon}.svg', f'usr/share/icons/hicolor/512x512/apps/{icon}.png')
     for s in (22,32,48,64,128,256,512):
         assert (root/f'usr/share/icons/hicolor/{s}x{s}/apps/{icon}.png').is_file(), (icon, s)
 PYS
 then
-    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; symbolic SVGs stay dynamic (currentColor); 6 distinct tool icons"
+    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; symbolic SVGs stay dynamic (currentColor); 5 distinct tool icons (clover-center removed)"
 else
     fail "SVG logos missing or wrong (embedded PNG or dynamic symbolic)"
 fi
@@ -771,6 +785,11 @@ assert 'if is_installed_system():\n                acts = [a for a in acts if no
 assert 'class ActionCard(Gtk.Button)' in central
 assert 'self.cards = Gtk.FlowBox()' in central
 assert 'set_pixel_size(24)' in central
+assert 'class StatusTile(Gtk.Frame)' in central
+assert 'self.stats = Gtk.FlowBox()' in central
+assert 'set_icon_name("preferences-system")' in central
+assert 'clover-center' not in central
+assert 'Gtk.StackSwitcher' not in central
 for m in ('theme-breath','theme-breath-dark','theme-clover','theme-clover-dark','theme-raspberry','theme-raspberry-dark','theme-pop','theme-pop-dark'):
     blk=re.search(r'"id": "%s"(.*?)\n    \},' % re.escape(m), central, re.S)
     assert blk and '"user": True' in blk.group(1), m
@@ -800,6 +819,19 @@ if grep -qE 'zenity' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
     ok "clover-magic-cmd uses GTK dialogs (zenity), not kdialog"
 else
     fail "clover-magic-cmd still uses kdialog"
+fi
+if grep -q -- '--user' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q 'Running as user (no sudo)' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q 'Running as root (sudo)' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q '\033\[1;36m' packaging/clover-magic/usr/local/bin/clover-magic-cmd \
+    && grep -q 'def paint' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && grep -q 'paint' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'paint' packaging/clover-magic/usr/local/bin/clover-am \
+    && grep -q 'def paint' packaging/yogurt/usr/lib/clover/yogurt/yogurt_core.py \
+    && grep -q 'no-color' packaging/yogurt/usr/local/bin/yogurt; then
+    ok "CLI: colourful simple output in clover-magic-cmd, Control Center, clover-am and Yogurt; clover-magic-cmd --user runs without sudo"
+else
+    fail "CLI colours or clover-magic-cmd --user support missing"
 fi
 
 if HOME="$TMP/home" bash packaging/clover-magic/usr/local/bin/clover-doctor --text >"$TMP/doc" 2>&1; then :; fi
@@ -837,8 +869,11 @@ if python3 packaging/clover-magic/usr/local/bin/clover-am --text >"$TMP/amtxt" 2
     && grep -q 'am -y -u --apps' "$TMP/amdry" \
     && grep -q 'am -y -r am-gui' "$TMP/amdry" \
     && grep -q 'am-gui' "$TMP/amdry" \
+    && grep -q '"mode": "user"' packaging/clover-magic/usr/local/bin/clover-am \
+    && ! grep -q '"mode": "root"' packaging/clover-magic/usr/local/bin/clover-am \
+    && grep -q -- '--user' packaging/clover-magic/usr/local/bin/clover-am \
     && ! grep -qE 'systemctl|snap |curl.*\|' "$TMP/amdry"; then
-    ok "clover-am --text/--dry-run lists AM-GUI install, open, update apps, terminal and remove actions"
+    ok "clover-am --text/--dry-run lists AM-GUI install, open, update apps, terminal and remove actions (run as user, no sudo)"
 else
     fail "clover-am --text/--dry-run failed or lists wrong commands"
 fi
@@ -849,6 +884,7 @@ if [ -x packaging/clover-magic/opt/am/APP-MANAGER ] \
     && bash -n packaging/clover-magic/opt/am/APP-MANAGER \
     && sh -n packaging/clover-magic/usr/local/bin/am \
     && grep -q 'export AMSYNC="${AMSYNC:-1}"' packaging/clover-magic/usr/local/bin/am \
+    && grep -q 'SUDO_USER' packaging/clover-magic/usr/local/bin/am \
     && grep -q 'exec /opt/am/APP-MANAGER "$@"' packaging/clover-magic/usr/local/bin/am \
     && python3 - <<'PYAM'
 from pathlib import Path
@@ -875,8 +911,15 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && python3 -c 'import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]' "$YOG_CORE" packaging/yogurt/usr/local/bin/yogurt packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'gi.require_version("Gtk", "3.0")' packaging/yogurt/usr/local/bin/yogurt-gui \
     && ! grep -qE 'PyQt|CssProvider|set_style_sheet|set_css' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'Gtk.StackSwitcher' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'Gtk.FlowBox' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'view-grid-symbolic' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'view-list-symbolic' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'BACKEND_GROUPS' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'def resolve_icon' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.3' "$TMP/yogver" \
+    && grep -q '26.12.7' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -907,7 +950,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q '^yogurt ' "$TMP/yogcentral" \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run yogurt >"$TMP/yogcentral2" 2>&1 \
     && grep -q '^/usr/local/bin/yogurt-gui$' "$TMP/yogcentral2"; then
-    ok "Yogurt: unified CLI + GTK 3 GUI (Pamac/Shelly layout), source filters, desktop entry, yogurt package in clover-desktop/ISO/repo and Control Center action"
+    ok "Yogurt: unified CLI + GTK 3 GUI with tabs, sidebar categories, grouped backends, grid/list view, app icons and automatic categories; desktop entry, package and Control Center action"
 else
     fail "Yogurt CLI/GUI, packaging or Control Center integration incomplete"
 fi
@@ -1426,7 +1469,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^work' \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
     && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12.3'; then
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12'; then
     ok "clover-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -1465,6 +1508,18 @@ if grep -qx 'kscreen' config/packages.list \
 else
     fail "KCMs missing in packages.list or action pointing to a wrong module name"
 fi
+KURANI_OK=1
+for kp in systemsettings plasma-desktop plasma-workspace plasma-systemmonitor kmenuedit \
+    kde-config-tablet plasma-disks plasma-thunderbolt plasma-firewall ufw \
+    kde-config-cron cron bluez bluez-firmware gvfs gvfs-backends \
+    simple-scan sane-airscan sane-utils system-config-printer avahi-utils \
+    libnotify-bin libglib2.0-bin xdg-desktop-portal ntfs-3g \
+    xserver-xorg-input-synaptics fonts-noto-color-emoji firmware-sof-signed \
+    firmware-amd-graphics alsa-ucm-conf libspa-0.2-bluetooth; do
+    grep -qx "$kp" config/packages.list || { KURANI_OK=0; fail "packages.list missing Kurani-adapted piece: $kp"; }
+done
+[ "$KURANI_OK" -eq 1 ] && ok "KDE complete lean set: Kurani pieces adapted to Clover (systemsettings, system monitor, disks/Thunderbolt/firewall/cron/tablet KCMs, BlueZ, gvfs, printing/scanning, SOF/AMD firmware, emoji, Synaptics, NTFS, XDG portals, ALSA UCM/Bluetooth)" \
+    || fail "Kurani-adapted KDE/hardware packages missing in packages.list"
 bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breath >"$TMP/lookbreath" 2>/dev/null
 bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breath-dark >"$TMP/lookbreathdark" 2>/dev/null
 bash packaging/clover-magic/usr/local/bin/clover-look --dry-run breeze >"$TMP/lookbreeze" 2>/dev/null
@@ -1628,11 +1683,12 @@ done
 if grep -q 'clover-services.png' packaging/clover-magic/usr/local/bin/clover-services \
     && grep -q 'clover-rescue.png' packaging/clover-magic/usr/local/bin/clover-rescue \
     && grep -q 'clover-help.png' packaging/clover-magic/usr/local/bin/clover-help \
-    && grep -q 'clover-center.png' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q 'clover-center' packaging/clover-magic/usr/local/bin/central-clover \
+    && [ -z "$(find packaging/clover-base-config -name 'clover-center*' -print -quit)" ] \
     && grep -q 'productWelcome:.*clover-wordmark.png' packaging/clover-calamares/etc/calamares/branding/clover/branding.desc; then
-    ok "desktop/menu icons: Central, Help, Rescue and Install use colorful Breeze icons; Clover icons remain on window entries and Calamares"
+    ok "desktop/menu icons: Central uses Breeze preferences-system (old clover-center artwork removed); Help, Rescue and Install keep their icons; Calamares uses the wordmark"
 else
-    fail "Tool window icons missing or still repeated"
+    fail "Tool window icons missing or old clover-center artwork still present"
 fi
 if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'plasma-apply-colorscheme' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
@@ -1668,7 +1724,7 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'Clover GNU/Linux 26.12.3 (Alfredo)' scripts/03-build-iso.sh; then
+    && grep -q 'Clover GNU/Linux 26.12 ' scripts/03-build-iso.sh && ! grep -qi 'alfredo' scripts/03-build-iso.sh; then
     ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
 else
     fail "universal defaults incomplete"
@@ -1687,16 +1743,18 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.3"' VERSION && grep -q '^CLOVER_CODENAME="Alfredo"' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.4"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Alfredo"' VERSION \
-    && grep -q '^CLOVER_RELEASE_NAME="26.12.3 (Alfredo)"' VERSION; then
-    ok "VERSION: 26.12.3 Alfredo current and 26.12.4 hotpatch next (YY.MM.x scheme)"
+if grep -q '^CLOVER_VERSION="26.12.7"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.8"$' VERSION \
+    && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
+    ok "VERSION: 26.12.7 current and 26.12.8 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.3 Alfredo / 26.12.4 hotpatch plan"
+    fail "VERSION missing or not in the 26.12.7 / 26.12.8 numeric plan"
 fi
-grep -q 'Clover GNU/Linux 26.12.3 (Alfredo)' packaging/clover-base-config/etc/motd \
-    && grep -q 'Clover GNU/Linux 26.12.3' packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd and Control Center show version 26.12.3 (Alfredo)" || fail "26.12.3 (Alfredo) version text missing (motd/Control Center)"
+grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
+    && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
+    && grep -q 'Clover GNU/Linux 26.12' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -rqi 'alfredo' packaging/clover-base-config/etc/motd packaging/clover-magic/usr/local/bin/central-clover \
+    && ok "motd (new Clover ASCII art) and Control Center show version 26.12 (no codename)" || fail "26.12 version text or ASCII art missing (motd/Control Center)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
@@ -1712,7 +1770,10 @@ assert 'GRUB_DISABLE_OS_PROBER=false' in cfg
 assert 'desktop-image: "background.jpg"' in theme
 assert 'desktop-color: "#0a1822"' in theme
 assert 'boot_menu' in theme and 'progress_bar' in theme
-assert 'Bamboo' in theme and 'Breath' in theme and 'menu_pixmap_style = "menu_*.png"' in theme
+assert 'text = "Clover GNU/Linux"' in theme
+assert 'menu_pixmap_style = "menu_*.png"' in theme
+for bad in ('Bamboo', 'Breath', 'SysVinit', 'Alfredo'):
+    assert bad not in theme, bad
 assert 'selected_item_pixmap_style = "select_*.png"' in theme
 assert 'terminal-box: "terminal_box_*.png"' in theme
 for font in ('Zilla Slab Regular 18', 'Zilla Slab Bold 18', 'Zilla Slab Bold 24', 'Zilla Slab Regular 14'):
@@ -1768,7 +1829,7 @@ iso = Path('scripts/03-build-iso.sh').read_text()
 assert 'boot/grub/themes/clover' in iso and 'set theme=($root)/boot/grub/themes/clover/theme.txt' in iso
 PYGRUB
 then
-    ok "GRUB theme: edited Bamboo 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), Clover logo, Zilla Slab PF2 fonts, Manjaro-style 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
+    ok "GRUB theme: dark Bamboo 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), only Clover logo + Clover GNU/Linux (no version/Breath/SysVinit subtitle), Zilla Slab PF2 fonts, 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
 else
     fail "GRUB Clover theme files, settings or ISO theme missing"
 fi
@@ -1991,6 +2052,26 @@ if [ -n "$REPO_DIR" ]; then
         else
             fail "repository: invalid InRelease signature or gpgv missing"
         fi
+    fi
+    if [ -s "$RDIST/Release" ] && python3 - "$RDIST/Release" <<'PYDATE'
+import sys, datetime
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+for line in Path(sys.argv[1]).read_text(encoding='utf-8').splitlines():
+    if line.startswith('Date:'):
+        d = parsedate_to_datetime(line.split(':', 1)[1].strip())
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=datetime.timezone.utc)
+        now = datetime.datetime.now(datetime.timezone.utc)
+        assert d <= now + datetime.timedelta(minutes=1), f"Release Date in the future: {d}"
+        break
+else:
+    raise SystemExit('Release without Date')
+PYDATE
+    then
+        ok "repository: Release Date is not in the future (APT accepts it even with small clock skew)"
+    else
+        fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
         for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do

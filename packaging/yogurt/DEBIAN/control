@@ -1,5 +1,5 @@
 Package: yogurt
-Version: 26.12.3
+Version: 26.12.7
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -14,7 +14,8 @@ Description: Yogurt unified package manager (APT, Flatpak, Homebrew, AM) and .de
  all sources (with source prefixes such as apt:, flatpak:, brew: and am:).
  It also turns compatible GitHub/GitLab releases with Linux binaries into
  .deb packages that apt and yogurt can install (yogurt build / yogurt install URL).
- The graphical tool 'yogurt-gui' (Python 3 + GTK 3, native theme) offers a
- Pamac/Shelly-style window with search, source filters, installed list,
- package details, install/remove/update/upgrade/clean actions, a
+ The graphical tool 'yogurt-gui' (Python 3 + GTK 3, native theme) offers
+ tabs (Explore, Installed, Sources, GitHub/GitLab), a sidebar with categories
+ and grouped backends (APT, Flatpak, Homebrew, AM), grid and list views, app
+ icons, package details, install/remove/update/upgrade/clean actions, a
  GitHub/GitLab URL installer and clover-magic-cmd terminal integration.

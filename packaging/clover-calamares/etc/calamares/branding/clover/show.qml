@@ -79,14 +79,14 @@ Presentation
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Clover GNU/Linux 26.12.3 (Alfredo)", "Clover GNU/Linux 26.12.3 (Alfredo)")
+                text: t("Clover GNU/Linux 26.12", "Clover GNU/Linux 26.12")
                 font.family: zillaBold.name; font.bold: true
                 font.pixelSize: Math.max(17, Math.min(28, presentation.height * 0.052))
                 color: presentation.cInk
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Simple, free and built to last.", "Simples, livre e feita para durar.")
+                text: t("Simple, free, fun and built for the free hardware and software community.", "Simples, livre, divertida e feita para a comunidade de hardware e software livre.")
                 font.family: zillaItalic.name; font.italic: true
                 font.pixelSize: Math.max(13, Math.min(20, presentation.height * 0.034))
                 color: presentation.cAccentDark
@@ -352,7 +352,7 @@ Presentation
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Clover GNU/Linux 26.12.3 (Alfredo)", "Clover GNU/Linux 26.12.3 (Alfredo)")
+                text: t("Clover GNU/Linux 26.12", "Clover GNU/Linux 26.12")
                 font.family: zillaBold.name; font.bold: true
                 font.pixelSize: Math.max(15, Math.min(23, presentation.height * 0.042))
                 color: presentation.cAccentDark

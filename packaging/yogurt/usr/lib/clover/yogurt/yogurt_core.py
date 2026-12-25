@@ -37,8 +37,41 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.3"
+APP_VERSION = "26.12.7"
 SOURCES = ("apt", "flatpak", "brew", "am")
+
+# ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
+RESET = "\033[0m"
+BOLD = "\033[1m"
+DIM = "\033[2m"
+RED = "\033[1;31m"
+GREEN = "\033[1;32m"
+YELLOW = "\033[1;33m"
+BLUE = "\033[1;34m"
+MAGENTA = "\033[1;35m"
+CYAN = "\033[1;36m"
+_FORCE_COLOR = None
+
+def set_color(enabled):
+    global _FORCE_COLOR
+    _FORCE_COLOR = bool(enabled)
+
+def color_enabled():
+    if _FORCE_COLOR is False:
+        return False
+    if os.environ.get("NO_COLOR") is not None or os.environ.get("CLOVER_NO_COLOR"):
+        return False
+    if _FORCE_COLOR is True or os.environ.get("CLOVER_COLOR"):
+        return True
+    try:
+        return sys.stdout.isatty()
+    except Exception:
+        return False
+
+def paint(text, *codes):
+    if not codes or not color_enabled():
+        return str(text)
+    return "".join(codes) + str(text) + RESET
 SOURCE_LABELS = {
     "apt": "APT",
     "flatpak": "Flatpak",
@@ -51,6 +84,85 @@ SOURCE_ICONS = {
     "brew": "applications-utilities",
     "am": "application-x-appimage",
 }
+
+# Backends grouped by how the packages are delivered (shown in the Yogurt GUI).
+BACKEND_GROUPS = (
+    ("native", "System packages", "Pacotes do sistema", ("apt",)),
+    ("universal", "Universal apps", "Apps universais", ("flatpak",)),
+    ("development", "Development tools", "Ferramentas de desenvolvimento", ("brew",)),
+    ("appimage", "AppImage apps", "Apps AppImage", ("am",)),
+)
+BACKEND_INFO = {
+    "apt": ("Native Clover/Devuan/Debian packages and backports (default).",
+            "Pacotes nativos do Clover/Devuan/Debian e backports (padrão)."),
+    "flatpak": ("Sandboxed universal apps from Flathub (optional).",
+                "Apps universais em sandbox do Flathub (opcional)."),
+    "brew": ("Homebrew/Linuxbrew formulas for command-line tools (optional).",
+             "Fórmulas Homebrew/Linuxbrew para ferramentas de terminal (opcional)."),
+    "am": ("AppImage apps managed by AM (ivan-hc/AM).",
+           "Apps AppImage gerenciados pelo AM (ivan-hc/AM)."),
+}
+
+# App-store categories used by the GUI sidebar.
+CATEGORIES = (
+    ("all", "All", "Todas", "package-x-generic"),
+    ("office", "Office", "Escritório", "applications-office"),
+    ("internet", "Internet", "Internet", "applications-internet"),
+    ("graphics", "Graphics", "Gráficos", "applications-graphics"),
+    ("multimedia", "Multimedia", "Multimídia", "applications-multimedia"),
+    ("games", "Games", "Jogos", "applications-games"),
+    ("development", "Development", "Desenvolvimento", "applications-development"),
+    ("system", "System", "Sistema", "applications-system"),
+    ("utilities", "Utilities", "Acessórios", "applications-utilities"),
+    ("other", "Other", "Outros", "applications-other"),
+)
+
+
+def category_for_package(name="", source="", summary="", fields=None):
+    """Classify a package/app into one of CATEGORIES for sidebar filtering."""
+    fields = fields or {}
+    text = f"{name} {summary}".lower()
+    rules = (
+        ("games", ("game", "steam", "lutris", "emulator", "retroarch", "heroic", "mangohud", "gamemode")),
+        ("office", ("libreoffice", "writer", "calc", "impress", "office", "pdf", "homebank", "keepass", "note", "calendar", "word", "spreadsheet", "ocr", "tesseract", "okular", "evince", "papers", "gnumeric", "abiword", "onlyoffice", "obsidian", "logseq", "zim")),
+        ("system", ("kernel", "driver", "firmware", "linux-", "dpkg", "boot", "grub", "disk", "gparted", "partition", "filesystem", "mount", "zram", "swap", "firewall", "ufw", "backup", "timeshift", "security", "admin", "hardware", "bluetooth", "bluez", "printer", "cups", "plasma", "kde-config", "kwin", "sddm", "systemsettings", "xserver", "mesa", "vulkan", "network-manager", "pipewire", "wireplumber", "pulseaudio", "alsa", "libfuse", "flatpak", "snapd")),
+        ("development", ("devel", "programming", "compiler", "gcc", "clang", "python", "pip", "nodejs", "npm", "rust", "cargo", "git", "vim", "neovim", "emacs", "code", "vscode", "codium", "ide", "sdk", "cmake", "gdb", "debug", "sqlite", "postgres", "docker", "podman", "jupyter")),
+        ("internet", ("firefox", "chromium", "chrome", "brave", "thunderbird", "browser", "web", "mail", "torrent", "transmission", "telegram", "discord", "signal", "zoom", "network", "wifi", "remote", "ssh", "ftp", "curl", "wget", "qbittorrent")),
+        ("multimedia", ("vlc", "mpv", "audacity", "ffmpeg", "handbrake", "yt-dlp", "video", "audio", "music", "sound", "player", "codec", "gstreamer", "obs-studio", "obs ", "kdenlive", "rhythmbox", "spotify", "podcast", "mixer")),
+        ("graphics", ("gimp", "inkscape", "krita", "blender", "imagemagick", "graphic", "photo", "image", "draw", "svg", "scan", "screenshot", "spectacle", "gwenview", "kcolorchooser", "digikam", "darktable", "pdfarranger")),
+        ("utilities", ("editor", "text editor", "calculator", "archive", "zip", "unzip", "file manager", "dolphin", "terminal", "konsole", "shell", "monitor", "cleaner", "utility", "tool", "screenshot", "clipboard", "font", "keyboard", "mouse", "accessibility", "compress", "qalculate", "galculator", "ark", "p7zip")),
+    )
+    for cat, words in rules:
+        for word in words:
+            if word in text:
+                return cat
+    section = str(fields.get("Section") or "").lower().split("/")[0].strip()
+    section_map = {
+        "office": "office", "editors": "utilities", "text": "office",
+        "net": "internet", "web": "internet", "comm": "internet", "mail": "internet",
+        "graphics": "graphics", "photo": "graphics", "video": "multimedia",
+        "sound": "multimedia", "audio": "multimedia", "multimedia": "multimedia",
+        "games": "games", "game": "games",
+        "devel": "development", "development": "development", "programming": "development",
+        "admin": "system", "kernel": "system", "system": "system", "security": "system",
+        "utils": "utilities", "shells": "utilities", "interpreters": "development",
+        "science": "utilities", "education": "utilities", "fonts": "utilities", "libs": "other",
+    }
+    if section in section_map:
+        return section_map[section]
+    if name.startswith("lib") or name.startswith("fonts-") or name.startswith("firmware-"):
+        return "system"
+    if source in ("flatpak", "am"):
+        return "utilities"
+    return "other"
+
+
+def package_category(pkg):
+    """Classify a Package dataclass or an info dict."""
+    if isinstance(pkg, dict):
+        return category_for_package(pkg.get("name", ""), pkg.get("source", ""),
+                                    pkg.get("summary", ""), pkg.get("fields") or {})
+    return category_for_package(pkg.name, pkg.source, pkg.summary, getattr(pkg, "extra", None) or {})
 
 
 class YogurtError(Exception):
@@ -860,16 +972,16 @@ def run_commands(commands: list, dry_run: bool = False, echo: Callable[[str], No
     for args, elevate in commands:
         cmd = (root_prefix() if elevate else []) + list(args)
         if dry_run:
-            echo(" ".join(cmd))
+            echo(paint(" ".join(cmd), YELLOW))
             continue
         if elevate and os.geteuid() != 0 and not root_prefix():
-            echo(tr("Error: root is required. Run with sudo.", "Erro: precisa de root. Rode com sudo."), file=sys.stderr)
+            echo(paint(tr("Error: root is required. Run with sudo.", "Erro: precisa de root. Rode com sudo."), RED), file=sys.stderr)
             return 1
-        echo("$ " + " ".join(cmd))
+        echo(paint("$ ", DIM) + paint(" ".join(cmd), CYAN))
         try:
             rc = subprocess.call(cmd)
         except OSError as exc:
-            echo(tr("Error running command: ", "Erro ao rodar comando: ") + str(exc), file=sys.stderr)
+            echo(paint(tr("Error running command: ", "Erro ao rodar comando: ") + str(exc), RED), file=sys.stderr)
             return 1
         if rc != 0:
             status = rc

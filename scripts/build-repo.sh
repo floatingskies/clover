@@ -124,6 +124,11 @@ apt-ftparchive \
     -o "APT::FTPArchive::Release::Components=$COMP" \
     -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Clover (Devuan Excalibur + SysVinit)" \
     release "$DIST" > "$DIST/Release"
+# Recua o Date em 2 horas: se o relógio do cliente estiver alguns minutos
+# atrasado, o APT não recusa o repositório com "not valid yet (invalid for
+# another N min)". O Release continua assinado e sem Valid-Until.
+REPO_DATE="$(date -u -d '2 hours ago' -R)"
+sed -i -E "s/^Date: .*/Date: ${REPO_DATE}/" "$DIST/Release"
 # Índices imutáveis por hash (o apt busca pelo SHA256, sem race em updates).
 sed -i '/^Description:/a Acquire-By-Hash: yes' "$DIST/Release"
 

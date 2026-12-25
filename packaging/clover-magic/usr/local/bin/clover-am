@@ -21,10 +21,10 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from clover_i18n import tr
+from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, paint, tr
 
 APP_NAME = "Clover AM"
-APP_VERSION = "26.12.3"
+APP_VERSION = "26.12.7"
 AM = "/usr/local/bin/am"
 AM_CORE = "/opt/am/APP-MANAGER"
 AM_GUI = "/usr/local/bin/am-gui"
@@ -57,7 +57,7 @@ def actions():
             "title": tr("Install or update AM-GUI"),
             "desc": tr("Install or update the AM-GUI graphical store (AppImage) with am -i am-gui. Needs internet."),
             "cmd": "/usr/local/bin/am -y -i am-gui",
-            "mode": "root",
+            "mode": "user",
         },
         {
             "id": "open-gui",
@@ -71,7 +71,7 @@ def actions():
             "title": tr("Update AppImage apps"),
             "desc": tr("Update all AppImage apps installed with AM (am -u --apps)."),
             "cmd": "/usr/local/bin/am -y -u --apps",
-            "mode": "root",
+            "mode": "user",
         },
         {
             "id": "terminal",
@@ -85,7 +85,7 @@ def actions():
             "title": tr("Remove AM-GUI"),
             "desc": tr("Remove the AM-GUI AppImage and its launcher (am -r am-gui)."),
             "cmd": "/usr/local/bin/am -y -r am-gui",
-            "mode": "root",
+            "mode": "user",
         },
     ]
 
@@ -97,16 +97,18 @@ def status_lines():
 
 
 def print_text():
-    print(f"{APP_NAME} {APP_VERSION}")
+    print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN))
     core, gui = status_lines()
-    print(f"{core} | {gui}")
+    print(paint(core, GREEN if "not" not in core.lower() else YELLOW) + " | " +
+          paint(gui, GREEN if "not" not in gui.lower() else YELLOW))
     for a in actions():
-        print(f"{a['id']} | {a['title']} | {a['cmd']}")
+        print(paint(a["id"], CYAN) + paint(" | ", DIM) + paint(a["title"], BOLD) +
+              paint(" | " + a["cmd"], YELLOW))
 
 
 def print_dry_run():
     for a in actions():
-        print(f"{a['id']} | {a['cmd']}")
+        print(paint(a["id"], CYAN) + paint(" | ", DIM) + paint(a["cmd"], YELLOW))
 
 
 def spawn_detached(args):
@@ -118,11 +120,12 @@ def spawn_detached(args):
         return False
 
 
-def run_magic(title, cmd):
+def run_magic(title, cmd, user=False):
     if not os.path.isfile(MAGIC):
         return False
     try:
-        subprocess.Popen([MAGIC, title, cmd], start_new_session=True,
+        args = [MAGIC] + (["--user"] if user else []) + [title, cmd]
+        subprocess.Popen(args, start_new_session=True,
                          stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL)
         return True
@@ -240,7 +243,7 @@ def run_gui():
             if not spawn_detached(["konsole", "--title", "Clover AM", "-e", "sh", "-c", TERMINAL_SH]):
                 show_message(tr("Could not open Konsole."), Gtk.MessageType.ERROR)
             return
-        if not run_magic(a["title"] + " (Clover AM)", a["cmd"]):
+        if not run_magic(a["title"] + " (Clover AM)", a["cmd"], user=(a["mode"] == "user")):
             show_message(tr("clover-magic-cmd was not found."), Gtk.MessageType.ERROR)
             return
         # Refresh the install state when the admin command finishes.
@@ -271,7 +274,7 @@ def run_gui():
 
 def main(argv):
     if "--version" in argv:
-        print(f"{APP_NAME} {APP_VERSION}")
+        print(paint(f"{APP_NAME} {APP_VERSION}", BOLD, CYAN))
         return 0
     if "-h" in argv or "--help" in argv:
         print(__doc__.strip())

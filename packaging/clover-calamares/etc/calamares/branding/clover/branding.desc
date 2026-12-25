@@ -10,10 +10,10 @@ windowPlacement: center
 strings:
     productName:         Clover GNU/Linux
     shortProductName:    Clover
-    version:             26.12.3
-    shortVersion:        26.12.3
-    versionedName:       Clover GNU/Linux 26.12.3 (Alfredo)
-    shortVersionedName:  Clover 26.12.3 (Alfredo)
+    version:             26.12.7
+    shortVersion:        26.12.7
+    versionedName:       Clover GNU/Linux 26.12
+    shortVersionedName:  Clover 26.12
     bootloaderEntryName: Clover GNU/Linux
     productUrl:          https://github.com/floatingskies/clover
     supportUrl:          https://github.com/floatingskies/clover/issues
