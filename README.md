@@ -7,6 +7,7 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 ## O que importa no uso diário
 
 - **KDE Plasma 6 pronto a usar:** Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc e restantes utilitários do dia a dia, com Configurações do Sistema completas (`kscreen`, `powerdevil`, `bluedevil`, atualizações, cor de monitor, Flatpak e firewall).
+- **Tema Clover Flat Remix por padrão:** esquema de cores verde Clover com azul, vermelho e âmbar, decoração de janelas Aurorae com moldura verde, ícones Flat Remix Green Light/Dark com a logo do Clover nos menus Iniciar e tema GTK Flat Remix Green Light. O `clover-look` alterna entre Flat Remix (verde, azul, vermelho e amarelo) e os temas extra Breeze, Clover, Raspberry e Pop.
 - **Loja de aplicações funcional:** o KDE Discover usa o catálogo AppStream do Debian Trixie ajustado para o Devuan (`clover-store-catalog`) e suporta Flatpak/Flathub quando ativado.
 - **Sessão X11 (`kwin-x11`):** o SDDM expõe apenas a sessão `plasmax11`; sessões Wayland são removidas com `dpkg-divert`.
 - **Trabalho e documentos offline:** a ação *Work and documents* da Central Clover instala LibreOffice (com inglês e pacote de português), fontes compatíveis com Word (Carlito, Caladea e Liberation), HomeBank, KeePassXC, PDF Arranger, `qpdf`, `ocrmypdf` com Tesseract, Simple Scan e utilitários Poppler. O Firefox ESR inclui a pasta inicial *Work & Study*, e extras como ONLYOFFICE e Zoom entram por Flatpak.

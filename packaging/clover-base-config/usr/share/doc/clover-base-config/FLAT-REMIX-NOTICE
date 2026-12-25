@@ -1,0 +1,19 @@
+Flat Remix KDE, Flat Remix Icons and Flat Remix GTK
+==================================================
+Upstream projects by Daniel Ruiz de Alegría:
+  https://github.com/daniruiz/flat-remix-kde
+  https://github.com/daniruiz/flat-remix
+  https://github.com/daniruiz/flat-remix-gtk
+License: GNU General Public License v3.0 or later (see the FLAT-REMIX-*-LICENSE files).
+
+Clover GNU/Linux changes:
+  - Clover Flat Remix / Clover Flat Remix Dark color schemes with Clover green
+    accents and semantic colors (blue active, red negative, amber neutral).
+  - Clover Flat Remix / Clover Flat Remix Dark Aurorae decorations with a subtle
+    green frame tint and green active tab color.
+  - Clover Flat Remix / Clover Flat Remix Dark Plasma global themes without a
+    forced panel layout, so the Clover panel stays as configured.
+  - Clover logo in the Start menus (Kickoff, Kicker and Dashboard) and in the
+    Clover app icons inside the Green Light and Green Dark icon themes.
+  - Only the Green Light and Green Dark icon themes and the Green, Blue, Red
+    and Yellow GTK themes are shipped to keep the ISO small.

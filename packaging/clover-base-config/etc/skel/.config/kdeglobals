@@ -1,8 +1,8 @@
-# Clover GNU/Linux - KDE vanilla (Breeze) com tipografia alinhada.
-# Cores, efeitos, painel e temas continuam nos padroes do Plasma 6. A logo do
-# Clover vem do proprio tema Breeze (e do Breeze Dark), que recebe o icone do
-# menu Iniciar no pacote clover-base-config.
+# Clover GNU/Linux - tema padrao Clover Flat Remix (verde Clover + outras cores).
+# Cores do esquema Clover Flat Remix, icones Flat Remix Green Light e tipografia
+# alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB).
 [General]
+ColorScheme=CloverFlatRemix
 font=Noto Sans,10,-1,5,50,0,0,0,0,0
 fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
 XftAntialias=true
@@ -11,4 +11,4 @@ XftSubPixel=rgb
 forceFontDPI=96
 
 [Icons]
-Theme=breeze
+Theme=Flat-Remix-Green-Light

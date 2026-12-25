@@ -1,0 +1,27 @@
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme=CloverFlatRemixDark
+
+[kdeglobals][Icons]
+Theme=Flat-Remix-Green-Dark
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__Clover-Flat-Remix-Dark
+
+[plasmarc][Theme]
+name=breeze
+
+[Wallpaper]
+Image=Clover
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[ksplashrc][KSplash]
+Theme=org.kde.breeze.desktop
+
+# Clover Flat Remix default GTK theme for GTK apps:
+# gtk-theme-name=Flat-Remix-GTK-Green-Dark (set in gtk-3.0/settings.ini and by clover-look)

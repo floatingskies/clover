@@ -1,0 +1,4 @@
+# Clover GNU/Linux - decoracao de janelas Flat Remix (Aurorae) com verde Clover.
+[org.kde.kdecoration2]
+library=org.kde.kwin.aurorae
+theme=__aurorae__svg__Clover-Flat-Remix

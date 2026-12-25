@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
 # Clover GNU/Linux - clover-look
 # ---------------------------------------------------------------------------
-# Applies the GTK 3 look and the icon theme in one step, live (no logout,
-# no restart). KDE stays vanilla: the colour scheme is the upstream Breeze /
-# Breeze Dark, the Plasma theme is upstream Breeze and the icon theme is
-# upstream Breeze / Breeze Dark, patched with the Clover logo in the menus.
+# Applies the Flat Remix look in one step, live (no logout, no restart):
+# colour scheme, icon theme, Aurorae window decoration, Plasma style and
+# GTK 2/3/4 theme. Flat Remix is the Clover default, in green (Clover) and in
+# the other Flat Remix colours (blue, red and yellow).
 #
-# Themes (GTK 3 + icon theme + upstream Breeze light/dark):
-#   breeze | breeze-dark            Breeze GTK (from breeze-gtk-theme) + Breeze
-#   clover | clover-dark            Clover GTK (Mint-Y style, green)
-#   raspberry | raspberry-dark      Raspberry GTK (Pixel style, red)
-#   pop | pop-dark                  Pop GTK (Pop!_OS style, orange)
-# The default on Clover is Breeze for GTK 3 too, so GTK apps match KDE.
-# Shortcuts: light = clover, dark = clover-dark.
+# Themes:
+#   flat-remix | flat-remix-dark          Clover Flat Remix (green, light/dark, default)
+#   flat-remix-blue | flat-remix-blue-dark    Flat Remix Blue (light/dark)
+#   flat-remix-red | flat-remix-red-dark      Flat Remix Red (light/dark)
+#   flat-remix-yellow | flat-remix-yellow-dark Flat Remix Yellow (light/dark)
+#   breeze | breeze-dark                  Breeze GTK + Breeze/Breeze Dark (KDE vanilla)
+#   clover | clover-dark                  Clover GTK (Mint-Y style, green)
+#   raspberry | raspberry-dark            Raspberry GTK (Pixel style, red)
+#   pop | pop-dark                        Pop GTK (Pop!_OS style, orange)
+# Shortcuts: light = flat-remix, dark = flat-remix-dark.
 #
 # Usage:
 #   clover-look <theme>
 #   clover-look light|dark
 #   clover-look --dry-run <theme>
-#   clover-look --text
+#   clover-look --text <theme>
 # ---------------------------------------------------------------------------
 set -u
 
@@ -29,12 +32,14 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT=1; shift ;;
-        breeze|breeze-dark|clover|clover-dark|raspberry|raspberry-dark|pop|pop-dark)
+        breeze|breeze-dark|clover|clover-dark|raspberry|raspberry-dark|pop|pop-dark|\
+        flat-remix|flat-remix-dark|flat-remix-blue|flat-remix-blue-dark|\
+        flat-remix-red|flat-remix-red-dark|flat-remix-yellow|flat-remix-yellow-dark)
             MODE="$1"; shift ;;
-        light|claro) MODE="clover"; shift ;;
-        dark|escuro) MODE="clover-dark"; shift ;;
+        light|claro) MODE="flat-remix"; shift ;;
+        dark|escuro) MODE="flat-remix-dark"; shift ;;
         -h|--help)   MODE="help"; shift ;;
-        *) echo "ERROR: unknown option: $1 (use breeze, breeze-dark, clover, clover-dark, raspberry, raspberry-dark, pop, pop-dark, light or dark)" >&2; exit 2 ;;
+        *) echo "ERROR: unknown option: $1 (use flat-remix, flat-remix-dark, flat-remix-blue, flat-remix-red, flat-remix-yellow, plus -dark variants, breeze, clover, raspberry, pop, light or dark)" >&2; exit 2 ;;
     esac
 done
 
@@ -44,36 +49,94 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 TARGET_UID="$(id -u "$TARGET_USER" 2>/dev/null || echo 0)"
 KDEGLOBALS="$TARGET_HOME/.config/kdeglobals"
 PLASMARC="$TARGET_HOME/.config/plasmarc"
+KWINRC="$TARGET_HOME/.config/kwinrc"
 GTK3RC="$TARGET_HOME/.config/gtk-3.0/settings.ini"
+GTK2RC="$TARGET_HOME/.config/gtk-2.0/gtkrc"
 
 if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
-    echo "clover-look - Clover GNU/Linux GTK + icon look (KDE stays vanilla Breeze), live"
+    echo "clover-look - Clover GNU/Linux look (Flat Remix KDE + icons + GTK), live"
     echo
     echo "Usage: clover-look <theme> [--dry-run] [--text]"
-    echo "  breeze            Breeze GTK light + Breeze light (default)"
-    echo "  breeze-dark       Breeze GTK dark + Breeze Dark"
-    echo "  clover            Clover GTK light + Breeze light"
-    echo "  clover-dark       Clover GTK dark + Breeze Dark"
-    echo "  raspberry         Raspberry GTK light + Breeze light"
-    echo "  raspberry-dark    Raspberry GTK dark + Breeze Dark"
-    echo "  pop               Pop GTK light + Breeze light"
-    echo "  pop-dark          Pop GTK dark + Breeze Dark"
-    echo "  light | dark      shortcuts for clover / clover-dark"
+    echo "  flat-remix              Clover Flat Remix light (default; green)"
+    echo "  flat-remix-dark         Clover Flat Remix dark (green)"
+    echo "  flat-remix-blue         Flat Remix Blue light (also -blue-dark)"
+    echo "  flat-remix-red          Flat Remix Red light (also -red-dark)"
+    echo "  flat-remix-yellow       Flat Remix Yellow light (also -yellow-dark)"
+    echo "  breeze | breeze-dark    Breeze GTK + Breeze icons (KDE vanilla)"
+    echo "  clover | clover-dark    Clover GTK light/dark + Breeze KDE"
+    echo "  raspberry | raspberry-dark  Raspberry GTK light/dark + Breeze KDE"
+    echo "  pop | pop-dark          Pop GTK light/dark + Breeze KDE"
+    echo "  light | dark            shortcuts for flat-remix / flat-remix-dark"
     exit 0
 fi
 
-# SCHEME: upstream KDE colour scheme | ICONS: upstream Breeze/Breeze Dark
-# (patched with the Clover logo) | PLASMA: upstream Plasma style
-# GTK: GTK 3 theme | DESC
+# SCHEME: KDE colour scheme | ICONS: icon theme | PLASMA: Plasma style
+# DECO_LIB/DECO_THEME: window decoration (Aurorae Flat Remix) | GTK: GTK 2/3/4 theme
 case "$MODE" in
-    breeze)         SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Breeze";        DESC="Breeze (light)" ;;
-    breeze-dark)    SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Breeze-Dark";   DESC="Breeze Dark" ;;
-    clover)         SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Clover";        DESC="Clover (light)" ;;
-    clover-dark)    SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Clover-Dark";   DESC="Clover Dark" ;;
-    raspberry)      SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Raspberry";     DESC="Raspberry (light)" ;;
-    raspberry-dark) SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Raspberry-Dark"; DESC="Raspberry Dark" ;;
-    pop)            SCHEME="Breeze";     ICONS="breeze";      PLASMA="breeze";      GTK="Pop";           DESC="Pop (light)" ;;
-    pop-dark)       SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"; GTK="Pop-Dark";      DESC="Pop Dark" ;;
+    flat-remix)
+        SCHEME="CloverFlatRemix"; ICONS="Flat-Remix-Green-Light"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix"
+        GTK="Flat-Remix-GTK-Green-Light"; DESC="Clover Flat Remix (light)" ;;
+    flat-remix-dark)
+        SCHEME="CloverFlatRemixDark"; ICONS="Flat-Remix-Green-Dark"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix-Dark"
+        GTK="Flat-Remix-GTK-Green-Dark"; DESC="Clover Flat Remix Dark" ;;
+    flat-remix-blue)
+        SCHEME="FlatRemixBlue"; ICONS="Flat-Remix-Green-Light"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix"
+        GTK="Flat-Remix-GTK-Blue-Light"; DESC="Flat Remix Blue (light)" ;;
+    flat-remix-blue-dark)
+        SCHEME="FlatRemixBlueDark"; ICONS="Flat-Remix-Green-Dark"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix-Dark"
+        GTK="Flat-Remix-GTK-Blue-Dark"; DESC="Flat Remix Blue Dark" ;;
+    flat-remix-red)
+        SCHEME="FlatRemixRed"; ICONS="Flat-Remix-Green-Light"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix"
+        GTK="Flat-Remix-GTK-Red-Light"; DESC="Flat Remix Red (light)" ;;
+    flat-remix-red-dark)
+        SCHEME="FlatRemixRedDark"; ICONS="Flat-Remix-Green-Dark"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix-Dark"
+        GTK="Flat-Remix-GTK-Red-Dark"; DESC="Flat Remix Red Dark" ;;
+    flat-remix-yellow)
+        SCHEME="FlatRemixYellow"; ICONS="Flat-Remix-Green-Light"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix"
+        GTK="Flat-Remix-GTK-Yellow-Light"; DESC="Flat Remix Yellow (light)" ;;
+    flat-remix-yellow-dark)
+        SCHEME="FlatRemixYellowDark"; ICONS="Flat-Remix-Green-Dark"; PLASMA="breeze"
+        DECO_LIB="org.kde.kwin.aurorae"; DECO_THEME="__aurorae__svg__Clover-Flat-Remix-Dark"
+        GTK="Flat-Remix-GTK-Yellow-Dark"; DESC="Flat Remix Yellow Dark" ;;
+    breeze)
+        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Breeze"; DESC="Breeze (light)" ;;
+    breeze-dark)
+        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Breeze-Dark"; DESC="Breeze Dark" ;;
+    clover)
+        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Clover"; DESC="Clover (light)" ;;
+    clover-dark)
+        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Clover-Dark"; DESC="Clover Dark" ;;
+    raspberry)
+        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Raspberry"; DESC="Raspberry (light)" ;;
+    raspberry-dark)
+        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Raspberry-Dark"; DESC="Raspberry Dark" ;;
+    pop)
+        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Pop"; DESC="Pop (light)" ;;
+    pop-dark)
+        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
+        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
+        GTK="Pop-Dark"; DESC="Pop Dark" ;;
 esac
 case "$MODE" in
     *-dark) PREFER_DARK="true";  GS_SCHEME="prefer-dark" ;;
@@ -127,7 +190,7 @@ notify() {
 }
 
 if [ "$TEXT" -eq 1 ]; then
-    echo "Look: $MODE ($DESC) -> upstream $SCHEME, icons $ICONS, Plasma $PLASMA, GTK $GTK"
+    echo "Look: $MODE ($DESC) -> $SCHEME, icons $ICONS, Plasma $PLASMA, decoration $DECO_THEME, GTK $GTK"
     exit 0
 fi
 
@@ -135,6 +198,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "plasma-apply-colorscheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group General --key ColorScheme $SCHEME"
     echo "$KW --file $KDEGLOBALS --group Icons --key Theme $ICONS"
+    echo "$KW --file $KWINRC --group org.kde.kdecoration2 --key library $DECO_LIB"
+    echo "$KW --file $KWINRC --group org.kde.kdecoration2 --key theme $DECO_THEME"
     echo "$KW --file $PLASMARC --group Theme --key name $PLASMA"
     echo "plasma-apply-desktoptheme $PLASMA"
     echo "gtk settings.ini: gtk-theme-name=$GTK gtk-icon-theme-name=$ICONS gtk-application-prefer-dark-theme=$PREFER_DARK"
@@ -150,21 +215,22 @@ if [ -z "$KW" ]; then
     echo "WARNING: kwriteconfig6/5 not found; install plasma-workspace." >&2
     exit 1
 fi
-mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")"
+mkdir -p "$TARGET_HOME/.config" "$(dirname "$GTK3RC")" "$(dirname "$GTK2RC")"
 
-# 1) KDE vanilla: upstream Breeze/Breeze Dark colour scheme, Plasma and icons
-#    (Breeze itself carries the Clover logo in the Start menus).
+# 1) KDE: Flat Remix colour scheme, icons, Aurorae decoration and Plasma style.
 if [ -n "$PLASMA_APPLY" ]; then
     run_user "$PLASMA_APPLY" "$SCHEME" >/dev/null 2>&1 || true
 fi
 run_user "$KW" --file "$KDEGLOBALS" --group General --key ColorScheme "$SCHEME" || true
 run_user "$KW" --file "$KDEGLOBALS" --group Icons --key Theme "$ICONS" || true
+run_user "$KW" --file "$KWINRC" --group org.kde.kdecoration2 --key library "$DECO_LIB" || true
+run_user "$KW" --file "$KWINRC" --group org.kde.kdecoration2 --key theme "$DECO_THEME" || true
 run_user "$KW" --file "$PLASMARC" --group Theme --key name "$PLASMA" || true
 if [ -n "$PLASMA_THEME" ]; then
     run_user "$PLASMA_THEME" "$PLASMA" >/dev/null 2>&1 || true
 fi
 
-# 2) GTK 3 theme (used by GTK apps and by the Clover tools).
+# 2) GTK 2/3 theme (used by GTK apps and by the Clover tools).
 cat > "$GTK3RC" <<EOF
 [Settings]
 gtk-theme-name=$GTK
@@ -177,6 +243,12 @@ gtk-xft-hintstyle=hintslight
 gtk-xft-rgba=rgb
 gtk-xft-dpi=98304
 EOF
+cat > "$GTK2RC" <<EOF
+# Clover GNU/Linux - GTK 2 theme written by clover-look
+gtk-theme-name = "$GTK"
+gtk-icon-theme-name = "$ICONS"
+gtk-font-name = "Noto Sans 10"
+EOF
 if [ -n "$GSETTINGS" ]; then
     run_user "$GSETTINGS" set org.gnome.desktop.interface gtk-theme "$GTK" >/dev/null 2>&1 || true
     run_user "$GSETTINGS" set org.gnome.desktop.interface color-scheme "$GS_SCHEME" >/dev/null 2>&1 || true
@@ -184,14 +256,15 @@ if [ -n "$GSETTINGS" ]; then
 fi
 
 if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
-    chown "$TARGET_USER:" "$KDEGLOBALS" "$PLASMARC" "$GTK3RC" 2>/dev/null || true
+    chown "$TARGET_USER:" "$KDEGLOBALS" "$KWINRC" "$PLASMARC" "$GTK3RC" "$GTK2RC" 2>/dev/null || true
 fi
 
 # 3) Tell KDE to refresh immediately.
 notify 0
 notify 3
 notify 4
+[ -n "$QDBUS" ] && run_user "$QDBUS" org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 if command -v kbuildsycoca6 >/dev/null 2>&1; then
     run_user kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 fi
-echo "Clover: look applied live -> $DESC (Breeze $SCHEME, icons $ICONS, GTK $GTK)."
+echo "Clover: look applied live -> $DESC (scheme $SCHEME, icons $ICONS, decoration $DECO_THEME, GTK $GTK)."

@@ -180,7 +180,7 @@ CAT_DESC_PT = {
     "home": "Ações recomendadas e ferramentas rápidas",
     "hardware": "Drivers, firmware, kernels, memória e dispositivos",
     "software": "Escritório, jogos, desenvolvimento, design e codecs",
-    "appearance": "Temas Raspberry, Clover e Pop (claro e escuro)",
+    "appearance": "Flat Remix (padrão, verde, azul, vermelho e amarelo), Breeze, Clover, Raspberry e Pop",
     "system": "Atualizações, boot, conserto, limpeza e backups",
     "network": "Wi-Fi, Bluetooth, impressoras e Flatpak",
     "settings": "Configure tudo: tela, som, teclado, usuários, idioma e mais",
@@ -279,7 +279,9 @@ ACTION_PT = {
     "multimedia": ("Multimídia (clover-multimedia)", "VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer para tocar, editar, converter e baixar vídeo e áudio.", "Metapacote"),
     "vscode": ("VS Code (clover-vscode)", "Adiciona o repositório assinado da Microsoft (vscode.sources + chave microsoft.gpg) e instala o Visual Studio Code como pacote code. As atualizações vêm pelo APT; sem snap.", "Editor"),
     "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
-    "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual padrão do Clover: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
+    "theme-flat-remix": ("Clover Flat Remix (padrão, verde)", "Visual padrão do Clover: esquema Clover Flat Remix (verde Clover com azul, vermelho e âmbar para estados), ícones Flat Remix Green Light com o logo do Clover nos menus Iniciar, decoração Aurorae Flat Remix com moldura verde e tema GTK Flat Remix Green Light para apps GTK.", "Padrão"),
+    "theme-flat-remix-dark": ("Clover Flat Remix Dark", "Flat Remix escuro: esquema Clover Flat Remix Dark, ícones Flat Remix Green Dark, decoração Aurorae Clover Flat Remix Dark e tema GTK Flat Remix Green Dark. Outras cores Flat Remix (azul, vermelho e amarelo) ficam em Configurações do Sistema > Cores e em clover-look flat-remix-blue, flat-remix-red ou flat-remix-yellow.", "Escuro"),
+    "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
     "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
     "theme-clover": ("Clover Light (Breeze + GTK Clover)", "Cores claras originais do KDE Breeze, logo do Clover nos ícones Breeze (menus Iniciar) e tema GTK Clover claro.", "Claro"),
     "theme-clover-dark": ("Clover Dark (Breeze Dark + GTK Clover)", "Cores escuras originais do KDE Breeze Dark, logo do Clover nos ícones Breeze Dark (menus Iniciar) e tema GTK Clover escuro.", "Escuro"),
@@ -362,27 +364,32 @@ em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
 /etc/gtk-4.0/settings.ini e kdeglobals.
 O clover-typography-sync adiciona só as chaves que faltam no perfil.
 
-Temas GTK 3 para apps GTK e ferramentas do Clover:
-  Breeze / Breeze Dark        tema GTK Breeze do KDE (padrão)
-  Clover / Clover Dark        base Mint-Y (destaque verde)
-  Raspberry / Raspberry Dark  base Pixel do Raspberry Pi OS (destaque vermelho)
-  Pop / Pop Dark              inspirado no Pop!_OS (destaque laranja)
+Tema padrão do Clover: Flat Remix KDE (verde Clover + outras cores):
+  Clover Flat Remix          esquema com verde Clover + azul, vermelho e âmbar
+  Flat Remix Green Light     ícones com o logo do Clover nos menus Iniciar
+  Clover Flat Remix (Aurorae) decoração de janelas com moldura verde
+  Flat Remix GTK Green       tema GTK 2/3/4 para apps GTK e ferramentas
+Outras cores: Flat Remix Blue, Red e Yellow nos esquemas de cor do KDE e em
+  clover-look flat-remix-blue | flat-remix-red | flat-remix-yellow (-dark)
+Temas extras de GTK: Breeze, Clover, Raspberry e Pop (claro e escuro).
 
 Abra Central Clover > Aparência e clique num tema, ou rode:
+  clover-look flat-remix
+  clover-look flat-remix-dark
+  clover-look flat-remix-blue
+  clover-look flat-remix-red
+  clover-look flat-remix-yellow
   clover-look breeze
-  clover-look breeze-dark
   clover-look clover
-  clover-look clover-dark
   clover-look raspberry
-  clover-look raspberry-dark
   clover-look pop
-  clover-look pop-dark
-  clover-look light     (igual a clover)
-  clover-look dark      (igual a clover-dark)
+  clover-look light     (igual a flat-remix)
+  clover-look dark      (igual a flat-remix-dark)
 
-O tema usa o esquema de cores Breeze (claro) ou Breeze Dark original e muda
-o tema GTK 3 e os ícones Breeze/Breeze Dark (com o logo do Clover nos menus
-Iniciar). A mudança é na hora: sem logout e sem reiniciar.
+O clover-look troca na hora o esquema de cores, os ícones Flat Remix, a
+decoração Aurorae, o estilo Plasma e o tema GTK. Os temas de cor do Clover
+usam verde Clover no destaque e azul (ativo), vermelho (erro) e âmbar
+(neutro) nos estados. Sem logout e sem reiniciar.
 
 Papéis de parede: 37 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Forest, Islands, Matterhorn 2 e Matterhorn 3 a 6 wide). O padrão
 é a foto de Dan Lazar, no desktop do Plasma e na tela de login do SDDM (tema
