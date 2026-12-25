@@ -66,7 +66,7 @@ Presentation
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: t("Clover GNU/Linux 27.1 (Alfredo)", "Clover GNU/Linux 27.1 (Alfredo)")
+                text: t("Clover GNU/Linux 26.12.0 (Alfredo)", "Clover GNU/Linux 26.12.0 (Alfredo)")
                 font.family: zillaBold.name
                 font.bold: true
                 font.pixelSize: Math.max(18, Math.min(30, presentation.height * 0.055))

@@ -1,12 +1,12 @@
-PRETTY_NAME="Clover GNU/Linux 27.1 (Alfredo)"
+PRETTY_NAME="Clover GNU/Linux 26.12.0 (Alfredo)"
 NAME="Clover GNU/Linux"
-VERSION_ID="27.1"
-VERSION="27.1 (Alfredo)"
+VERSION_ID="26.12.0"
+VERSION="26.12.0 (Alfredo)"
 VERSION_CODENAME=alfredo
 ID=clover
 ID_LIKE="devuan debian"
 CLOVER_CODENAME="Alfredo"
-CLOVER_NEXT_VERSION="28 (Beta)"
+CLOVER_NEXT_VERSION="26.12.1"
 HOME_URL="https://github.com/floatingskies/clover"
 SUPPORT_URL="https://github.com/floatingskies/clover/issues"
 BUG_REPORT_URL="https://github.com/floatingskies/clover/issues"

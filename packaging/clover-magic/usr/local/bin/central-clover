@@ -38,7 +38,7 @@ import subprocess
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "27.1.0"
+APP_VERSION = "26.12.0"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -1295,7 +1295,7 @@ def run_gui():
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
             header.set_title(tr(APP_NAME))
-            header.set_subtitle(f"Clover GNU/Linux 27.1 - kernel {kernel_version()} - init {init_state()}")
+            header.set_subtitle(f"Clover GNU/Linux 26.12.0 - kernel {kernel_version()} - init {init_state()}")
             self.set_titlebar(header)
             self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
             self.refresh_btn.set_tooltip_text(tr("Refresh installed state (F5)"))

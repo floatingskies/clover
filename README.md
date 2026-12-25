@@ -20,7 +20,7 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 
 Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync` e `clover-wallpaper-sync`.
 
-**Versão atual:** `27.1 "Alfredo"` (próxima: `28 "Beta"`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`freia main`).
+**Versão atual:** `26.12.0 "Alfredo"` (esquema `AA.MM.x`: ano/mês + hotpatch; próximo hotpatch: `26.12.1`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`freia main`).
 
 ## Baixar e gravar
 

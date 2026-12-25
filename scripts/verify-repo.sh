@@ -129,7 +129,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 27\.1\.0$' "$ctl" && ok "$pkg: Version 27.1.0" || fail "$pkg: Version is not 27.1.0"
+        grep -q '^Version: 26\.12\.0$' "$ctl" && ok "$pkg: Version 26.12.0" || fail "$pkg: Version is not 26.12.0"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -269,9 +269,9 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU/Linux 27.1' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12.0' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 27.1 and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12.0 and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -539,7 +539,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'SidebarBackground:         "#eef5ef"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Clover GNU/Linux 27.1 (Alfredo)' "$BE/branding.desc" \
+    && grep -q 'Clover GNU/Linux 26.12.0 (Alfredo)' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clovertextlogo.png' "$BE/show.qml" \
@@ -558,9 +558,9 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q 'clover-migrate' "$BE/show.qml" \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 27.1 (Alfredo) branding, slideshow show.qml with clovertextlogo.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12.0 (Alfredo) branding, slideshow show.qml with clovertextlogo.png, Zilla Slab fonts and 6 feature slides"
 else
-    fail "Calamares without 27.1 (Alfredo) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
+    fail "Calamares without 26.12.0 (Alfredo) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
@@ -1164,7 +1164,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^work' \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
     && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27.1'; then
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12.0'; then
     ok "clover-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -1385,7 +1385,7 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'Clover GNU/Linux 27.1 (Alfredo)' scripts/03-build-iso.sh; then
+    && grep -q 'Clover GNU/Linux 26.12.0 (Alfredo)' scripts/03-build-iso.sh; then
     ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
 else
     fail "universal defaults incomplete"
@@ -1404,15 +1404,16 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="27.1"' VERSION && grep -q '^CLOVER_CODENAME="Alfredo"' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="28"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Beta"' VERSION; then
-    ok "VERSION: 27.1 Alfredo current and 28 Beta next"
+if grep -q '^CLOVER_VERSION="26.12.0"' VERSION && grep -q '^CLOVER_CODENAME="Alfredo"' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.1"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Alfredo"' VERSION \
+    && grep -q '^CLOVER_RELEASE_NAME="26.12.0 (Alfredo)"' VERSION; then
+    ok "VERSION: 26.12.0 Alfredo current and 26.12.1 hotpatch next (YY.MM.x scheme)"
 else
-    fail "VERSION missing or not in the 27.1 Alfredo / 28 Beta plan"
+    fail "VERSION missing or not in the 26.12.0 Alfredo / 26.12.1 hotpatch plan"
 fi
-grep -q 'Clover GNU/Linux 27.1 (Alfredo)' packaging/clover-base-config/etc/motd \
-    && grep -q 'Clover GNU/Linux 27.1' packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd and Control Center show version 27.1 (Alfredo)" || fail "27.1 (Alfredo) version text missing (motd/Control Center)"
+grep -q 'Clover GNU/Linux 26.12.0 (Alfredo)' packaging/clover-base-config/etc/motd \
+    && grep -q 'Clover GNU/Linux 26.12.0' packaging/clover-magic/usr/local/bin/central-clover \
+    && ok "motd and Control Center show version 26.12.0 (Alfredo)" || fail "26.12.0 (Alfredo) version text missing (motd/Control Center)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'

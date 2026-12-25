@@ -330,7 +330,7 @@ ACTION_PT = {
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
 HELP_PT = {
-    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 27.1 (Alfredo)
+    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.0 (Alfredo)
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
 Testing Freia (Debian Forky sem systemd), semi-rolling. Funciona com SysVinit por padrão e
