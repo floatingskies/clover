@@ -4,7 +4,7 @@
 # Corrige o catálogo da Loja (KDE Discover) no Devuan: o Devuan não publica os
 # dados AppStream (DEP-11) que o Discover lê, então a tela inicial mostra
 # "Não foi possível carregar os aplicativos". Este script baixa os dados do
-# Debian trixie (a base do Devuan excalibur), troca o componente do sistema
+# Debian forky (a base do Devuan testing freia), troca o componente do sistema
 # operacional pelo do Devuan (org.devuan.devuan) e atualiza o cache.
 # Sem rede, mantém o catálogo atual e avisa.
 #
@@ -28,7 +28,7 @@ done
 if [ "$MODE" = "help" ]; then
     cat <<'EOF'
 clover-store-catalog - dados AppStream para a Loja (KDE Discover) no Devuan
-  clover-store-catalog            baixa o catalogo Debian trixie, ajusta o
+  clover-store-catalog            baixa o catalogo Debian forky, ajusta o
                                   componente org.devuan.devuan e atualiza o cache
   clover-store-catalog --dry-run  mostra o que seria feito, sem baixar nada
 O Devuan nao publica os dados DEP-11 (AppStream); sem eles o Discover mostra
@@ -41,7 +41,7 @@ CATALOG="${CLOVER_SW_CATALOG:-/var/lib/swcatalog}"
 BASE_URL="${CLOVER_APPSTREAM_URL:-https://appstream.debian.org/data}"
 YAML_DIR="$CATALOG/yaml"
 ICON_DIR="$CATALOG/icons"
-SUITES="excalibur excalibur-updates excalibur-backports"
+SUITES="freia"
 COMPONENTS="main contrib non-free non-free-firmware"
 SIZES="48x48 64x64 128x128"
 PATCH_ID="org.devuan.devuan"
@@ -50,7 +50,7 @@ if [ "$MODE" = "dry" ]; then
     echo "# Clover: catalogo AppStream para o Discover"
     echo "# destino: $YAML_DIR e $ICON_DIR"
     for suite in $SUITES; do
-        debsuite="${suite/excalibur/trixie}"
+        debsuite="${suite/freia/forky}"
         for comp in $COMPONENTS; do
             echo "wget -q -O $YAML_DIR/devuan-$suite-$comp""_amd64.yml.gz $BASE_URL/$debsuite/$comp/Components-amd64.yml.gz"
             for size in $SIZES; do
@@ -58,7 +58,7 @@ if [ "$MODE" = "dry" ]; then
             done
         done
     done
-    echo "# patch $YAML_DIR/devuan-excalibur-main_amd64.yml.gz: troca o componente do sistema por $PATCH_ID"
+    echo "# patch $YAML_DIR/devuan-freia-main_amd64.yml.gz: troca o componente do sistema por $PATCH_ID"
     echo "appstreamcli refresh-cache --force"
     exit 0
 fi
@@ -89,7 +89,7 @@ fetch() {
 ok_yaml=0
 fail_yaml=0
 for suite in $SUITES; do
-    debsuite="${suite/excalibur/trixie}"
+    debsuite="${suite/freia/forky}"
     for comp in $COMPONENTS; do
         dest="$YAML_DIR/devuan-$suite-$comp""_amd64.yml.gz"
         url="$BASE_URL/$debsuite/$comp/Components-amd64.yml.gz"
@@ -110,8 +110,8 @@ if [ "$ok_yaml" -eq 0 ]; then
 fi
 
 # Troca o componente do sistema operacional (Debian) pelo do Devuan em
-# devuan-excalibur-main, que é o que o Discover procura (org.devuan.devuan).
-MAIN="$YAML_DIR/devuan-excalibur-main_amd64.yml.gz"
+# devuan-freia-main, que é o que o Discover procura (org.devuan.devuan).
+MAIN="$YAML_DIR/devuan-freia-main_amd64.yml.gz"
 if [ -s "$MAIN" ]; then
     python3 - "$MAIN" "$PATCH_ID" <<'PY'
 import gzip
@@ -182,7 +182,7 @@ devuan_doc = [
     "  type: stable",
     "  description:",
     "    C: >-",
-    "      <p>The current stable version of Devuan, codename excalibur.</p>",
+    "      <p>Devuan testing, codename freia (semi-rolling).</p>",
 ]
 new_lines = lines[:start + 1] + devuan_doc + lines[end:]
 tmp = path + ".clover-tmp"
@@ -194,7 +194,7 @@ fi
 
 # Ícones do catálogo (Discover mostra os ícones dos aplicativos).
 for suite in $SUITES; do
-    debsuite="${suite/excalibur/trixie}"
+    debsuite="${suite/freia/forky}"
     for comp in $COMPONENTS; do
         for size in $SIZES; do
             for scale in "" "@2"; do

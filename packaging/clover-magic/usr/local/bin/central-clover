@@ -108,7 +108,7 @@ CATEGORIES = [
     ("home", "Home", "Recommended actions and quick tools"),
     ("hardware", "Hardware", "Drivers, firmware, kernels, memory and devices"),
     ("software", "Software", "Office, games, development, design and codecs"),
-    ("appearance", "Appearance", "Flat Remix (default, green, blue, red and yellow), Breeze, Clover, Raspberry and Pop themes"),
+    ("appearance", "Appearance", "Clover Breath (default, based on Manjaro Breath), Breeze, Clover, Raspberry and Pop themes"),
     ("system", "System", "Updates, boot, repair, cleanup and backups"),
     ("network", "Network", "Wi-Fi, Bluetooth, printers and Flatpak"),
     ("settings", "Settings", "Configure everything: display, sound, keyboard, users, language and more"),
@@ -142,7 +142,7 @@ ACTIONS = [
     {
         "id": "doctor",
         "title": "System diagnosis",
-        "desc": "Read-only health check: init, APT, backports, GPU, memory, services and firmware.",
+        "desc": "Read-only health check: init, APT, Devuan Testing sources, GPU, memory, services and firmware.",
         "cat": "tools",
         "icon": "utilities-system-monitor",
         "badge": "Read only",
@@ -152,22 +152,22 @@ ACTIONS = [
     {
         "id": "office",
         "title": "LibreOffice Fresh",
-        "desc": "Installs LibreOffice Fresh from backports: Writer, Calc, Impress, Draw, GTK3, English and Portuguese language support.",
+        "desc": "Installs LibreOffice from Devuan Testing (semi-rolling): Writer, Calc, Impress, Draw, GTK3, English and Portuguese language support.",
         "cat": "software",
         "icon": "libreoffice-writer",
         "badge": "Office",
         "pkgs": ["libreoffice-writer"],
-        "cmd": "dpkg -s libreoffice-writer >/dev/null 2>&1 && echo \"LibreOffice is already installed.\" || { apt-get update && (apt-get install -y --no-install-recommends -t excalibur-backports libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br || apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br); }",
+        "cmd": "dpkg -s libreoffice-writer >/dev/null 2>&1 && echo \"LibreOffice is already installed.\" || { apt-get update && apt-get install -y --no-install-recommends libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br; }",
     },
     {
         "id": "kernel",
-        "title": "Current kernel (backports)",
-        "desc": "Installs the newest kernel from excalibur-backports with headers. The LTS kernel stays in GRUB.",
+        "title": "Kernel (Devuan Testing)",
+        "desc": "Installs the newest kernel from Devuan Testing (freia, semi-rolling) with headers.",
         "cat": "hardware",
         "icon": "applications-system",
-        "badge": "Backports",
+        "badge": "Testing",
         "pkgs": [],
-        "cmd": "apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r",
+        "cmd": "apt-get update && apt-get install -y linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r",
     },
     {
         "id": "zram",
@@ -193,12 +193,12 @@ ACTIONS = [
     {
         "id": "nvidia",
         "title": "NVIDIA drivers",
-        "desc": "Proprietary NVIDIA driver from backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd and firmware-nvidia-gsp.",
+        "desc": "Proprietary NVIDIA driver from Devuan Testing (freia, semi-rolling): nvidia-driver, nvidia-settings, nvidia-vulkan-icd and firmware-nvidia-gsp.",
         "cat": "hardware",
         "icon": "video-display",
-        "badge": "Backports",
+        "badge": "Testing",
         "pkgs": ["nvidia-driver"],
-        "cmd": "apt-get update && (apt-get install -y -t excalibur-backports nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree || apt-get install -y nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree) && echo \"NVIDIA drivers installed. Log out and back in to use the proprietary driver.\"",
+        "cmd": "apt-get update && apt-get install -y nvidia-driver nvidia-settings nvidia-vulkan-icd firmware-nvidia-gsp firmware-misc-nonfree && echo \"NVIDIA drivers installed. Log out and back in to use the proprietary driver.\"",
     },
     {
         "id": "graphics",
@@ -223,22 +223,22 @@ ACTIONS = [
     {
         "id": "broadcom",
         "title": "Broadcom Wi-Fi (firmware / wl)",
-        "desc": "Broadcom Wi-Fi support: firmware-brcm80211 (brcmfmac) and broadcom-sta-dkms 6.30.223.271-33 (wl, via dkms) from Debian 13, verified by SHA256, with firmware-b43-installer as fallback.",
+        "desc": "Broadcom Wi-Fi support: firmware-brcm80211 (brcmfmac) and broadcom-sta-dkms (wl, via dkms) from Devuan Testing, with firmware-b43-installer as fallback.",
         "cat": "hardware",
         "icon": "network-wireless",
         "badge": "Hardware",
         "pkgs": ["firmware-brcm80211", "broadcom-sta-dkms"],
-        "cmd": "apt-get update && apt-get install -y firmware-brcm80211 dkms linux-headers-amd64 curl ca-certificates && curl -fL --retry 3 -o /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb && printf '%s  %s\\n' 54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99 /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb > /tmp/broadcom-sta-dkms.sha256 && sha256sum -c /tmp/broadcom-sta-dkms.sha256 && if apt-get install -y /tmp/broadcom-sta-dkms_6.30.223.271-33_amd64.deb; then true; else apt-get install -y firmware-b43-installer; fi && update-initramfs -u",
+        "cmd": "apt-get update && (apt-get install -y firmware-brcm80211 broadcom-sta-dkms dkms linux-headers-amd64 || apt-get install -y firmware-brcm80211 firmware-b43-installer) && update-initramfs -u",
     },
     {
         "id": "lts",
-        "title": "LTS kernel (base 6.12)",
-        "desc": "Keeps the LTS kernel from the base Excalibur archive. Pick it in GRUB when you need it.",
+        "title": "Kernel meta package (linux-image-amd64)",
+        "desc": "Reinstalls the current kernel and headers from Devuan Testing (freia). Updates arrive continuously (semi-rolling).",
         "cat": "hardware",
         "icon": "applications-system",
-        "badge": "LTS",
+        "badge": "Kernel",
         "pkgs": [],
-        "cmd": "apt-get update && apt-get install -y -t excalibur linux-image-amd64 linux-headers-amd64 && update-grub && echo \"LTS kernel (base 6.12) installed. Pick it in GRUB if needed.\"",
+        "cmd": "apt-get update && apt-get install -y linux-image-amd64 linux-headers-amd64 && update-grub && uname -r",
     },
     {
         "id": "trim",
@@ -414,25 +414,25 @@ ACTIONS = [
     },
     # ------------------------------ Appearance ------------------------------
     {
-        "id": "theme-flat-remix",
-        "title": "Clover Flat Remix (default, green)",
-        "desc": "Default Clover look: Clover Flat Remix colour scheme (Clover green with blue, red and amber state colours), Flat Remix Green Light icons with the Clover logo in the Start menus, Flat Remix Aurorae window decoration with a green frame and Flat Remix GTK Green Light for GTK apps.",
+        "id": "theme-breath",
+        "title": "Clover Breath (default, based on Manjaro Breath)",
+        "desc": "Default Clover look: Clover Breath colour scheme (based on Manjaro Breath, with Clover green accents), Breeze icons with the Clover logo in the Start menus, Clover Breath Plasma style, Breeze window decoration and Breath GTK for GTK apps.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Default",
         "pkgs": [],
-        "cmd": "clover-look flat-remix",
+        "cmd": "clover-look breath",
         "user": True,
     },
     {
-        "id": "theme-flat-remix-dark",
-        "title": "Clover Flat Remix Dark",
-        "desc": "Dark Clover Flat Remix: Clover Flat Remix Dark colour scheme, Flat Remix Green Dark icons, Clover Flat Remix Dark Aurorae decoration and Flat Remix GTK Green Dark. Other Flat Remix colours (blue, red and yellow) are available in System Settings > Colors and with clover-look flat-remix-blue, flat-remix-red or flat-remix-yellow.",
+        "id": "theme-breath-dark",
+        "title": "Clover Breath Dark",
+        "desc": "Dark Clover Breath: Clover Breath Dark colour scheme and Plasma style (based on Manjaro Breath), Breeze Dark icons with the Clover logo, Breeze window decoration and Breath GTK Dark. Upstream Breath Light/Dark schemes and Plasma styles are also installed.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",
         "pkgs": [],
-        "cmd": "clover-look flat-remix-dark",
+        "cmd": "clover-look breath-dark",
         "user": True,
     },
     {
@@ -597,7 +597,7 @@ ACTIONS = [
     {
         "id": "backup",
         "title": "Backup da pasta pessoal (tar.gz)",
-        "desc": "Cria um backup simples da sua pasta pessoal em ~/Clover-Backups, sem caches nem lixeira, e mostra como restaurar.",
+        "desc": "Cria um backup simples da sua pasta pessoal em ~/Clover-Backups, sem caches nem lixeira, lista os backups e restaura um deles.",
         "cat": "system",
         "icon": "document-save",
         "badge": "Backup",
@@ -1041,14 +1041,14 @@ def run_gui():
         info = os_info()
         return (
             f"System:    {info.get('PRETTY_NAME', 'Clover GNU/Linux')}\n"
-            f"Base:      Devuan Excalibur (Debian 13 Trixie compatible) with SysVinit\n"
+            f"Base:      Devuan Testing Freia (Debian Forky compatible, semi-rolling) with SysVinit\n"
             f"Init:      {init_state()} (PID 1; SysVinit / runit optional)\n"
             f"Desktop:   KDE Plasma 6 + GTK 3 themes\n"
             f"Kernel:    {kernel_version()}\n"
             f"Hostname:  {socket.gethostname()}\n"
             f"Memory:    {mem_usage()}\n"
             f"Disk (/):  {disk_usage()}\n"
-            f"Backports: apt -t excalibur-backports install <package>\n"
+            f"Sources:   freia (semi-rolling, no pin, no backports)\n"
             f"Logs:      {LOG_FILE}\n"
         )
 

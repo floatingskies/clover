@@ -2,7 +2,8 @@
 # Clover (clover) - clover-migrate
 # ---------------------------------------------------------------------------
 # Atualiza uma instalacao existente do Clover sem reinstalar: garante o
-# repositorio assinado, roda apt full-upgrade, sincroniza o fundo do SDDM com
+# repositorio assinado, migra fontes antigas para o Devuan Testing (freia), roda
+# apt full-upgrade (semi-rolling), sincroniza o fundo do SDDM com
 # o Plasma, aplica tipografia/pastas XDG/perfil do Konsole aos utilizadores
 # existentes (sem sobrescrever preferencias) e confere a versao no final.
 #
@@ -90,6 +91,9 @@ if [ "$DRY" -eq 1 ]; then
     if [ ! -s "$REPO_KEY" ]; then
         echo "apt-get update && apt-get install -y --reinstall clover-archive-keyring clover-repo"
     fi
+    echo "# migra fontes Excalibur para Devuan Testing (freia, semi-rolling)"
+    echo "sed -i -E 's/\\bexcalibur(-updates|-security)?\\b/freia/g' /etc/apt/sources.list"
+    echo "rm -f /etc/apt/sources.list.d/excalibur-backports.list /etc/apt/preferences.d/99-backports"
     echo "apt-get update"
     echo "DEBIAN_FRONTEND=noninteractive apt-get full-upgrade -y"
     echo "if [ -x /etc/init.d/elogind ]; then update-rc.d elogind defaults >/dev/null 2>&1 || true; fi"
@@ -159,6 +163,18 @@ run_cmd() {
         exit 1
     fi
 }
+
+# Migra instalacoes antigas do Excalibur (stable) para o Devuan Testing (freia),
+# semi-rolling: fontes oficiais freia, sem backports e sem pin de versao.
+if [ -f /etc/apt/sources.list ] && grep -qE '^[[:space:]]*deb[[:space:]].*[[:space:]]excalibur(-updates|-security)?([[:space:]]|$)' /etc/apt/sources.list 2>/dev/null; then
+    echo "==> Migrando fontes do Excalibur para Devuan Testing (freia)"
+    sed -i -E 's/\bexcalibur(-updates|-security)?\b/freia/g' /etc/apt/sources.list
+    awk 'NF && !seen[$0]++' /etc/apt/sources.list > /etc/apt/sources.list.clover-new && mv /etc/apt/sources.list.clover-new /etc/apt/sources.list
+fi
+rm -f /etc/apt/sources.list.d/excalibur-backports.list /etc/apt/preferences.d/99-backports
+if [ -f "$REPO_LIST" ] && grep -qE '[[:space:]]excalibur([[:space:]]|$)' "$REPO_LIST" 2>/dev/null; then
+    sed -i -E 's/[[:space:]]excalibur([[:space:]]|$)/ freia\1/g' "$REPO_LIST"
+fi
 
 run_cmd "apt-get update"
 run_cmd "apt-get full-upgrade -y"

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # Clover (clover) - clover-update
 # ---------------------------------------------------------------------------
-# Atualiza o sistema pelos repositorios oficiais (Devuan/Excalibur, backports
+# Atualiza o sistema pelos repositorios oficiais (Devuan Testing/freia, semi-rolling
 # e o repositorio assinado do Clover em /etc/apt/sources.list.d/clover.list).
 #
 # Uso:
-#   clover-update            atualiza indices, pacotes, remove orfaos
+#   clover-update            atualiza indices, pacotes (full-upgrade), remove orfaos e limpa o cache
 #   clover-update --check    so mostra o que ha para atualizar (nao instala)
 #   clover-update --dry-run  mostra os comandos, sem executar
 #   clover-update --help
 # ---------------------------------------------------------------------------
 set -u
 
+ARGS=("$@")
 MODE="update"
 DRY=0
 while [ $# -gt 0 ]; do
@@ -26,7 +27,7 @@ done
 
 if [ "$MODE" = "help" ]; then
     echo "clover-update - atualiza o Clover pelo repositorio oficial (assinado)"
-    echo "  clover-update            apt update + upgrade + autoremove"
+    echo "  clover-update            apt update + full-upgrade + autoremove + clean"
     echo "  clover-update --check    mostra o que ha para atualizar"
     echo "  clover-update --dry-run  so mostra os comandos"
     echo "  Repositorio: /etc/apt/sources.list.d/clover.list (chave em /usr/share/keyrings/clover-archive-keyring.gpg)"
@@ -36,7 +37,7 @@ fi
 if [ "$MODE" = "check" ]; then
     CMDS=("apt-get update" "apt list --upgradable")
 else
-    CMDS=("apt-get update" "apt-get upgrade -y" "apt-get autoremove --purge -y" "apt-get clean")
+    CMDS=("apt-get update" "apt-get full-upgrade -y" "apt-get autoremove --purge -y" "apt-get clean")
 fi
 
 if [ "$DRY" -eq 1 ]; then
@@ -49,9 +50,9 @@ fi
 
 if [ "$(id -u)" -ne 0 ]; then
     if command -v sudo >/dev/null 2>&1; then
-        exec sudo /usr/local/bin/clover-update "$@"
+        exec sudo /usr/local/bin/clover-update "${ARGS[@]}"
     elif command -v pkexec >/dev/null 2>&1; then
-        exec pkexec /usr/local/bin/clover-update "$@"
+        exec pkexec /usr/local/bin/clover-update "${ARGS[@]}"
     else
         echo "ERRO: execute como root." >&2
         exit 1

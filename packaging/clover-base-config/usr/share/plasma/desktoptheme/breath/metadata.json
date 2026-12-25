@@ -1,0 +1,21 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      },
+      {
+        "Name": "Clover Project (adaptation)"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Manjaro Branded Theme",
+    "EnabledByDefault": true,
+    "Id": "Breath",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Breath",
+    "Version": "0.2.0",
+    "Website": "https://github.com/floatingskies/clover"
+  },
+  "X-Plasma-API": "5.0"
+}

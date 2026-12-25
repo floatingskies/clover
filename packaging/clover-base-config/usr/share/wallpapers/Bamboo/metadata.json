@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Andrey Koshelev",
+        "Email": "andreshimas@gmail.com"
+      }
+    ],
+    "Id": "Bamboo",
+    "License": "CC BY-SA",
+    "Name": "Bamboo",
+    "Description": "Manjaro Breath wallpaper"
+  }
+}

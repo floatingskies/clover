@@ -28,8 +28,9 @@ RELEASE = "27.1 (Alfredo)"
 TOPICS = [
     ("start", "First steps", """Welcome to Clover GNU/Linux 27.1 (Alfredo)
 
-Clover is a universal, friendly Linux distribution based on Devuan Excalibur
-(Debian 13 Trixie without systemd). It works with SysVinit by default and lets
+Clover is a universal, friendly Linux distribution based on Devuan Testing
+(Freia, Debian Forky without systemd), semi-rolling. It works with SysVinit by
+default and lets
 you choose runit as an alternative at boot.
 
 Where to click:
@@ -42,22 +43,23 @@ Where to click:
 Everything is safe to repeat and the Control Center always shows the exact
 command before it runs. You can close any window and keep working.
 """),
-    ("themes", "Themes: Flat Remix (default) and extras", """Flat Remix KDE is the Clover default (green + other colours)
+    ("themes", "Themes: Clover Breath (default) and extras", """Clover Breath is the Clover default (based on Manjaro Breath)
 
-Clover Flat Remix is built on the Flat Remix KDE theme
-(https://github.com/daniruiz/flat-remix-kde, GPL-3.0-or-later):
-  - CloverFlatRemix / CloverFlatRemixDark colour schemes: Clover green accent
-    (47,125,58 selection, 120,200,120 focus/hover in dark) with blue active,
-    red negative and amber neutral state colours.
-  - Clover Flat Remix / Clover Flat Remix Dark Aurorae decorations: Flat Remix
-    window shape with a subtle green frame tint and green active tab colour.
-  - Flat Remix Green Light / Green Dark icon themes, with the Clover logo in
-    the Start menus (Kickoff, Kicker and Dashboard).
-  - Flat Remix GTK Green Light / Green Dark / Green Darkest for GTK 2/3/4 apps
-    and the Clover tools.
-Other Flat Remix colours are also included: Blue, Red and Yellow colour
-schemes and GTK themes, plus the upstream Flat Remix look-and-feel entries.
-Choose them in System Settings > Colors or with clover-look.
+Clover Breath is built on Manjaro Breath
+(https://gitlab.manjaro.org/artwork/themes/breath, CC-BY-SA-4.0):
+  - CloverBreath / CloverBreathDark colour schemes and Plasma styles:
+    Manjaro Breath layout and colours adapted with Clover green accents
+    (47,125,58 selection/focus; 78,156,88 hover in dark).
+  - Breeze / Breeze Dark icons with the Clover logo in the Start menus
+    (Kickoff, Kicker and Dashboard).
+  - Breeze window decoration (the same decoration used by Manjaro Breath).
+  - Breath / Breath-Dark GTK theme for GTK 2/3 apps and the Clover tools.
+  - Clover logo in the Breath splash screen; Pamac launchers replaced by
+    KDE Discover.
+Upstream Breath Light / Breath Dark colour schemes, Plasma styles and
+look-and-feel themes are also installed. The default wallpaper is Bamboo
+(from Manjaro Breath), both on Plasma and on the SDDM login screen, with
+Bamboo at Night, North and Foreland also included.
 
 Typography is aligned on purpose: Noto Sans 10 in Qt and GTK, DejaVu Sans
 Mono 10 in the Konsole profile Clover (7 px margin, Clover Low Contrast
@@ -67,22 +69,20 @@ clover-typography-sync adds only missing keys to an existing user profile.
 
 Extra GTK themes: Breeze, Clover, Raspberry and Pop (light and dark).
 Open Clover Control Center > Appearance and click a theme, or run:
-  clover-look flat-remix
-  clover-look flat-remix-dark
-  clover-look flat-remix-blue   (also -blue-dark, -red, -red-dark, -yellow, -yellow-dark)
+  clover-look breath
+  clover-look breath-dark
   clover-look breeze
   clover-look clover
   clover-look raspberry
   clover-look pop
-  clover-look light     (same as flat-remix)
-  clover-look dark      (same as flat-remix-dark)
+  clover-look light     (same as breath)
+  clover-look dark      (same as breath-dark)
 
 The change is live: no logout and no restart.
 
-Wallpapers: 37 Clover wallpapers come in the base package (Unsplash photos,
-MIUI 12.5 Stock images and project images such as Forest, Islands, Matterhorn 2
-and the wide Matterhorn 3 to 6). The default is the Dan Lazar photo, both on
-the Plasma desktop and on the SDDM Breeze login screen. Right click the
+Wallpapers: 37 Clover wallpapers plus the Manjaro Breath wallpapers (Bamboo,
+Bamboo at Night, North and Foreland) come in the base package. The default is
+Bamboo, both on the Plasma desktop and on the SDDM Breeze login screen. Right click the
 desktop > Configure Desktop > Wallpaper and choose any Clover image (Clover,
 Clover Adrian Rosco, Clover Gradienta, Clover Islands, Clover Forest, and more).
 
@@ -248,7 +248,7 @@ Update the system or KDE Discover (Updates).
 
 Security and fixes:
   sudo apt update
-  sudo apt upgrade
+  sudo apt full-upgrade
   sudo apt autoremove --purge
 
 Or Clover Control Center > System > Update the system, or KDE Discover
@@ -259,13 +259,13 @@ The signed Clover repository is already installed:
   /etc/apt/sources.list.d/clover.list
   /usr/share/keyrings/clover-archive-keyring.gpg
 
-Newer kernel (Excalibur backports, optional):
+Kernel and updates (Devuan Testing, semi-rolling):
   sudo apt update
-  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
+  sudo apt full-upgrade
   sudo update-grub
 
-Backports have priority 100: nothing from backports installs unless you ask.
-The LTS 6.12 kernel stays in GRUB. Reboot after a kernel update.
+Clover follows the freia suite continuously: no version pin and no backports.
+Reboot after a kernel update.
 """),
     ("migrar", "Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
 
@@ -295,7 +295,7 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 
   - NVIDIA: Control Center > Hardware > NVIDIA drivers (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
-  - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms.
+  - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms (Devuan Testing).
   - Extra firmware: Control Center > Hardware > Extra firmware.
   - Graphics stack: Mesa and Vulkan drivers for Intel, AMD and NVIDIA.
   - Printers, Bluetooth, scanner, webcam, laptop battery: Hardware/Network.

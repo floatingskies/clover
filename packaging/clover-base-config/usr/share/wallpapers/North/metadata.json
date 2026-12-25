@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      }
+    ],
+    "Id": "North",
+    "License": "CC BY-SA",
+    "Name": "North",
+    "Description": "Manjaro Breath wallpaper"
+  }
+}

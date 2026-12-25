@@ -1,0 +1,25 @@
+Clover Breath theme
+===================
+
+Based on Manjaro Breath, by Manjaro Team:
+  https://gitlab.manjaro.org/artwork/themes/breath
+  Mirror: https://github.com/manjaro-contrib/artwork-themes-breath
+  License: Creative Commons Attribution-ShareAlike 4.0 International (see BREATH-LICENSE)
+  Elements based on KDE Breeze keep the Breeze licenses (GPL/LGPL/CC-BY-SA).
+
+GTK theme based on Breath GTK, by Manjaro Team:
+  https://github.com/manjaro-contrib/artwork-themes-breath-gtk
+  License: GNU LGPL 2.1 (see BREATH-GTK-LICENSE)
+
+Wallpapers from Manjaro Breath (CC BY-SA):
+- Bamboo and Bamboo at Night, by Andrey Koshelev (andreshimas@gmail.com)
+- North and Foreland, by Manjaro Team
+- Converted from PNG to high-quality JPG at 5120x2880 to keep the package small.
+- Bamboo is the default wallpaper on Plasma and SDDM.
+
+Clover adaptations:
+- Renamed to Clover Breath (colored/dark/light variants) and Clover Breath color schemes.
+- Manjaro green/teal accents replaced with Clover green (47,125,58 selection/focus; 78,156,88 hover in dark).
+- Manjaro logos replaced with the Clover logo; Pamac launchers replaced with KDE Discover.
+- Clover wallpapers and Breeze icons with the Clover Start menu logo are also included.
+- Upstream Breath / Breath Light / Breath Dark themes and color schemes are also shipped.

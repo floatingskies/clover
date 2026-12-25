@@ -1,0 +1,13 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      }
+    ],
+    "Id": "Foreland",
+    "License": "CC BY-SA",
+    "Name": "Foreland",
+    "Description": "Manjaro Breath wallpaper"
+  }
+}

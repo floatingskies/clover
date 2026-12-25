@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      },
+      {
+        "Name": "Clover Project (adaptation)"
+      }
+    ],
+    "Description": "Clover Branded Theme based on Manjaro Breath (Dark Variant)",
+    "Id": "org.clover.breath-dark.desktop",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Clover Breath Dark",
+    "Name[x-test]": "xxBreath Darkxx",
+    "Website": "https://github.com/floatingskies/clover"
+  }
+}

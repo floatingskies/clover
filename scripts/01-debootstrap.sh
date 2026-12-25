@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Clover (clover) - 01-debootstrap.sh
 # ---------------------------------------------------------------------------
-# Cria a raiz do sistema Devuan Excalibur (= Debian 13 Trixie sem systemd,
+# Cria a raiz do sistema Devuan Testing (Freia = Debian Forky sem systemd,
 # SysVinit por padrão) do zero com debootstrap --variant=minbase.
+# O Clover é semi-rolling: segue a suíte freia continuamente, sem pin de
+# versão e sem backports.
 #
 # Por que o debootstrap do Devuan?
-#   O debootstrap do Debian/Ubuntu não conhece a suíte "excalibur" e o
+#   O debootstrap do Debian/Ubuntu não conhece as suítes do Devuan e o
 #   Devuan tem o próprio pacote debootstrap (com os scripts de suíte).
 #   Este script baixa esse pacote direto do espelho, extrai em $WORK_DIR
 #   e o executa sem precisar instalar nada no host.
 #
-# Também injeta a configuração do APT (fontes, backports, pinning).
+# Também injeta a configuração do APT (fontes oficiais freia).
 # As customizações do Clover NÃO são copiadas para o chroot aqui: elas viram
 # pacotes .deb locais (packaging/) instalados pela etapa 02 via dpkg.
 # Deve ser executado como root.
@@ -26,7 +28,7 @@ CACHE_DIR="$WORK_DIR/cache"
 DB_DIR="$WORK_DIR/devuan-debootstrap"
 KEY_DIR="$WORK_DIR/devuan-keyring"
 
-SUITE="${DEVUAN_SUITE:-excalibur}"
+SUITE="${DEVUAN_SUITE:-freia}"
 MIRROR="${DEVUAN_MIRROR:-http://deb.devuan.org/merged}"
 ARCH="${DEBIAN_ARCH:-amd64}"
 
@@ -89,7 +91,7 @@ cache_valid() {
     return 0
 }
 
-# Descobre o caminho (Filename) de um pacote no indice do Devuan Excalibur.
+# Descobre o caminho (Filename) de um pacote no indice do Devuan Testing (freia).
 fetch_pkg_filename() {
     local pkg="$1"
     local index="$CACHE_DIR/Packages-main"
@@ -100,7 +102,7 @@ fetch_pkg_filename() {
     # do espelho. Baixa e descompacta sempre, de forma atomica.
     rm -f "$index" "$index.xz" "$index.xz.part" "$index.part"
     # stderr: esta funcao e chamada dentro de $(...), nao misture log com o retorno.
-    log "Baixando indice de pacotes do Devuan Excalibur..." >&2
+    log "Baixando indice de pacotes do Devuan Testing (freia)..." >&2
     download "$MIRROR/dists/$SUITE/main/binary-$ARCH/Packages.xz" "$index.xz"
     xz -dc "$index.xz" > "$index.part" || die "Falha ao descompactar o indice de pacotes."
     mv -f "$index.part" "$index"
@@ -181,12 +183,10 @@ DEBOOTSTRAP_DIR="$DB_DIR/usr/share/debootstrap" \
     --cache-dir="$CACHE_DIR/apt" \
     "$SUITE" "$CHROOT_DIR" "$MIRROR"
 
-# --- 2. Configuração do APT (fontes oficiais, sem testing/sid) ---
-log "Copiando sources.list, backports e apt-preferences..."
+# --- 2. Configuração do APT (Devuan Testing/freia, semi-rolling) ---
+log "Copiando sources.list (Devuan Testing/freia, sem backports)..."
 mkdir -p "$CHROOT_DIR/etc/apt/sources.list.d" "$CHROOT_DIR/etc/apt/preferences.d"
-install -m 0644 "$REPO_ROOT/config/sources.list"             "$CHROOT_DIR/etc/apt/sources.list"
-install -m 0644 "$REPO_ROOT/config/excalibur-backports.list" "$CHROOT_DIR/etc/apt/sources.list.d/excalibur-backports.list"
-install -m 0644 "$REPO_ROOT/config/apt-preferences"          "$CHROOT_DIR/etc/apt/preferences.d/99-backports"
+install -m 0644 "$REPO_ROOT/config/sources.list" "$CHROOT_DIR/etc/apt/sources.list"
 
 # DNS para o apt dentro do chroot.
 cp /etc/resolv.conf "$CHROOT_DIR/etc/resolv.conf"

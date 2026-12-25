@@ -13,7 +13,7 @@ Jobs:
    - roda `scripts/build.sh` uma vez, com `CLOVER_MAX_ISO_MB=2050`, gerando `clover-amd64.iso` (SysVinit);
    - roda `make check-size MAX_ISO_MB=2050` (tamanho e `SHA256SUMS`);
    - roda `verify-repo.sh --iso dist/clover-amd64.iso`;
-   - publica os artefatos `clover-amd64.iso`, `SHA256SUMS`, `packages.manifest` e `backports.policy`, além dos logs em `build-logs`;
+   - publica os artefatos `clover-amd64.iso`, `SHA256SUMS`, `packages.manifest` e `repo.policy`, além dos logs em `build-logs`;
    - em tags `v*`, cria uma GitHub Release com todos esses arquivos.
 3. **smoke-iso** (depende do build-iso): instala `qemu-system-x86`, `ovmf` e `xorriso`, baixa a ISO e roda o boot em QEMU no modo BIOS (kernel/initrd extraídos) e no modo UEFI (`smoke-iso.sh --uefi`, boot real da ISO como CD-ROM pelo OVMF, com o GRUB). Os dois esperam `CLOVER_BOOT_OK init=init` na serial.
 
@@ -27,7 +27,7 @@ Jobs:
 2. **upstream**: instala as ferramentas de compilação e recompila cada pacote de `upstream/rebuild.conf` com `scripts/rebuild-upstream.sh`; artefato `upstream-debs`.
 3. **publish**:
    - importa a chave do secret `CLOVER_GPG_PRIVATE_KEY` num chaveiro isolado em `$RUNNER_TEMP/clover-gnupg` (removido no fim do job) e pega o `KEYID`;
-   - roda `scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"` (gera `packages.manifest`, `backports.policy`, `99-clover-repo` e `SHA256SUMS`);
+   - roda `scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"` (gera `packages.manifest`, `repo.policy`, `99-clover-repo` e `SHA256SUMS`);
    - roda `scripts/verify-repo.sh --no-iso --repo public`;
    - o `build-repo.sh` recusa `.deb` de editor (`code`/`codium`) e arquivos acima de 90 MB antes de publicar;
    - publica `public/` na branch `gh-pages` com `peaceiris/actions-gh-pages@v4`.

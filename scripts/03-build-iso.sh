@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Clover (clover) - 03-build-iso.sh
 # ---------------------------------------------------------------------------
-# Gera a ISO híbrida (BIOS + UEFI) do Clover (Devuan Excalibur + SysVinit):
+# Gera a ISO híbrida (BIOS + UEFI) do Clover (Devuan Testing/Freia + SysVinit, semi-rolling):
 #   - Limpeza final rigorosa do chroot antes do SquashFS
 #   - SquashFS com zstd nível 19 (máxima compressão)
 #   - Copia kernel e initramfs (live-boot) para /live
 #   - Cria grub.cfg com as entradas Live (live-config-sysvinit + usuário clover)
-#   - Gera packages.manifest e backports.policy (dentro e fora da ISO)
+#   - Gera packages.manifest e repo.policy (dentro e fora da ISO)
 #   - Empacota com grub-mkrescue (xorriso): híbrida BIOS+UEFI
 #   - Gera SHA256SUMS e verifica o limite (2050 MB por padrão)
 # ---------------------------------------------------------------------------
@@ -22,7 +22,7 @@ DIST_DIR="${CLOVER_DIST:-$REPO_ROOT/dist}"
 ISO_NAME="${CLOVER_ISO_NAME:-clover-amd64.iso}"
 ISO_PATH="$DIST_DIR/$ISO_NAME"
 MANIFEST_NAME="packages.manifest"
-POLICY_NAME="backports.policy"
+POLICY_NAME="repo.policy"
 
 # Compressão: zstd nível 19 (pode trocar para xz com BCJ x86 se preferir).
 SQUASH_COMP="${CLOVER_SQUASH_COMP:-zstd}"
@@ -100,29 +100,26 @@ chroot "$CHROOT_DIR" dpkg-query -W -f='${Package}\t${Version}\t${Architecture}\n
 cp "$DIST_DIR/$MANIFEST_NAME" "$ISO_DIR/.disk/packages.manifest"
 log "Manifest: $(wc -l < "$DIST_DIR/$MANIFEST_NAME") pacotes."
 
-# --- Política de backports (documentada e verificável) ---
-log "Gerando backports.policy..."
+# --- Política de repositórios (Devuan Testing/freia, semi-rolling) ---
+log "Gerando repo.policy..."
 {
-    echo "# Clover (clover) - Política de repositórios e backports"
-    echo "# Base: Devuan Excalibur (Debian 13 Trixie), init=sysvinit, sem systemd"
+    echo "# Clover (clover) - Política de repositórios (semi-rolling)"
+    echo "# Base: Devuan Testing (Freia, Debian Forky), init=sysvinit, sem systemd"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    echo
-    echo "## Pinning (/etc/apt/preferences.d/99-backports) - prioridade 100 (opt-in)"
-    cat "$REPO_ROOT/config/apt-preferences"
-    echo
-    echo "## Repositório de backports (/etc/apt/sources.list.d/excalibur-backports.list)"
-    cat "$REPO_ROOT/config/excalibur-backports.list"
     echo
     echo "## Fontes principais (/etc/apt/sources.list)"
     cat "$REPO_ROOT/config/sources.list"
     echo
+    echo "## Repositório oficial do Clover (prioridade 600)"
+    cat "$REPO_ROOT/packaging/clover-repo/etc/apt/preferences.d/99-clover-repo"
+    echo
     echo "## Regras"
-    echo "- Nada é instalado do backports por padrão (Pin-Priority: 100)."
-    echo "- Instalação sob demanda: apt -t excalibur-backports install <pacote>"
-    echo "- Proibido: testing/sid, fontes sem verificação de assinatura, executar scripts baixados direto na shell."
-    echo "- Backports é o equivalente Devuan do trixie-backports (Trixie sem systemd)."
+    echo "- Semi-rolling: acompanha a suíte freia (Devuan Testing) continuamente."
+    echo "- Sem pin de versão, sem hold de pacotes e sem backports."
+    echo "- Atualização: apt-get update && apt-get full-upgrade (ou clover-update)."
+    echo "- Proibido: fontes sem verificação de assinatura, executar scripts baixados direto na shell."
 } > "$DIST_DIR/$POLICY_NAME"
-cp "$DIST_DIR/$POLICY_NAME" "$ISO_DIR/.disk/backports.policy"
+cp "$DIST_DIR/$POLICY_NAME" "$ISO_DIR/.disk/repo.policy"
 
 # --- SquashFS ---
 log "Gerando SquashFS ($SQUASH_COMP) — isso pode demorar..."
@@ -141,7 +138,7 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Clover GNU/Linux 27.1 (Alfredo) - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+printf 'Clover GNU/Linux 27.1 (Alfredo) - Devuan Testing Freia (Debian Forky, semi-rolling) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Tema do GRUB (o mesmo do sistema instalado) ---
@@ -154,7 +151,7 @@ cp -a "$REPO_ROOT/packaging/clover-base-config/boot/grub/themes/clover" \
 # Boot normal com SysVinit (PID 1 = /sbin/init).
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
 # Clover GNU/Linux - Live ISO boot menu (SysVinit)
-# Base: Devuan Excalibur (Debian Trixie), sem systemd.
+# Base: Devuan Testing (Freia, Debian Forky), semi-rolling, sem systemd.
 set default=0
 set timeout=5
 insmod all_video

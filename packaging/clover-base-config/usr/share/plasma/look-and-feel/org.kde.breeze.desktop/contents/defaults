@@ -2,23 +2,23 @@
 widgetStyle=Breeze
 
 [kdeglobals][General]
-ColorScheme=CloverFlatRemix
+ColorScheme=CloverBreath
 
 [kdeglobals][Icons]
-Theme=Flat-Remix-Green-Light
+Theme=breeze
 
 [plasmarc][Theme]
-name=breeze
+name=CloverBreath
 
 [Wallpaper]
-Image=Clover
+Image=Bamboo
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors
 
 [kwinrc][org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=__aurorae__svg__Clover-Flat-Remix
+library=org.kde.breeze
+theme=Breeze
 
 [ksplashrc][KSplash]
-Theme=org.kde.breeze.desktop
+Theme=org.clover.breath.desktop

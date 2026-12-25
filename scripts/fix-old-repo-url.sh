@@ -2,7 +2,8 @@
 # Clover - fix-old-repo-url.sh
 # Corrects APT sources that still use an old Clover repository address
 # (.../kurani-next/debian or .../clover-*/debian) to the official address
-# https://floatingskies.github.io/clover/debian and updates package indexes.
+# https://floatingskies.github.io/clover/debian, migrates the suite
+# excalibur -> freia (Devuan Testing, semi-rolling) and updates package indexes.
 #
 # Usage:
 #   sudo bash fix-old-repo-url.sh [--dry-run] [--no-update]
@@ -47,7 +48,7 @@ for f in "${FILES[@]}"; do
         if [ "$DRY" -eq 1 ]; then
             echo "would fix: $f"
         else
-            sed -i -E "s#$PAT#$REPL#g" "$f"
+            sed -i -E "s#$PAT#$REPL#g; s/(^|[[:space:]])excalibur(-updates|-security)?([[:space:]]|$)/\1freia\3/g" "$f"
             echo "fixed: $f"
         fi
         changed=1

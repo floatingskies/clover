@@ -1,0 +1,19 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "Manjaro Team"
+      },
+      {
+        "Name": "Clover Project (adaptation)"
+      }
+    ],
+    "Description": "Manjaro Branded Theme",
+    "Id": "org.manjaro.breath.desktop",
+    "License": "CC-BY-SA-4.0",
+    "Name": "Breath",
+    "Name[x-test]": "xxBreathxx",
+    "Website": "https://github.com/floatingskies/clover"
+  }
+}

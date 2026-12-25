@@ -1,4 +1,4 @@
-# Clover APT repository - for Devuan Excalibur (Debian 13 Trixie base, SysVinit)
+# Clover APT repository - for Devuan Testing Freia (Debian Forky base, semi-rolling, SysVinit)
 # Install the keyring first (package clover-archive-keyring or this file):
-#   sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
-deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://floatingskies.github.io/clover/debian excalibur main
+#   install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
+deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://floatingskies.github.io/clover/debian freia main

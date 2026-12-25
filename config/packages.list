@@ -1,5 +1,6 @@
 # Clover (clover) - Lista enxuta de pacotes APT
-# Base: Devuan Excalibur (Debian 13 Trixie) com SysVinit, eudev e elogind.
+# Base: Devuan Testing (Freia, Debian Forky) com SysVinit, eudev e elogind.
+# Semi-rolling: os pacotes acompanham a suíte freia continuamente.
 # SEM systemd: não inclua systemd, systemd-sysv, systemd-resolved ou libpam-systemd.
 # A instalação usa --no-install-recommends para evitar bloat.
 
@@ -80,10 +81,8 @@ intel-microcode
 amd64-microcode
 
 # --- Kernel e sistema live (SysVinit) ---
-# Kernel LTS da base (6.12 no Excalibur): instalado aqui e mantido no sistema.
-# O kernel ATUAL vem do backports (02-chroot-setup.sh instala linux-image-amd64
-# com -t excalibur-backports, que sobe o metapacote para a série mais nova sem
-# remover o LTS). No GRUB aparecem as duas entradas.
+# Kernel atual do Devuan Testing (freia): sem versão fixa e sem backports.
+# O metapacote linux-image-amd64 sobe junto com a suíte testing (semi-rolling).
 linux-image-amd64
 linux-headers-amd64
 initramfs-tools

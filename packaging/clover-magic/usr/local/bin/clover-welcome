@@ -85,7 +85,7 @@ def base_actions():
         {
             "id": "doctor",
             "title": "Quick diagnosis",
-            "desc": "Checks the boot system (init), APT, backports, GPU, memory and services.",
+            "desc": "Checks the boot system (init), APT, Devuan Testing sources, GPU, memory and services.",
             "exec": [DOCTOR],
             "icon": "utilities-system-monitor",
         },

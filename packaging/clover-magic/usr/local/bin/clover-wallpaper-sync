@@ -44,7 +44,7 @@ done
 SDDM_DIR="${CLOVER_SDDM_DIR:-/usr/share/sddm/themes/breeze}"
 THEME_CONF="$SDDM_DIR/theme.conf.user"
 BG_DIR="${CLOVER_BACKGROUNDS_DIR:-/usr/share/backgrounds/clover}"
-DEFAULT_WP="${CLOVER_DEFAULT_WALLPAPER:-/usr/share/backgrounds/clover/dan-lazar-VSC6ju1vb5I-unsplash.jpg}"
+DEFAULT_WP="${CLOVER_DEFAULT_WALLPAPER:-/usr/share/backgrounds/breath/Bamboo.jpg}"
 
 # Usuario dono da sessao do Plasma: quem chamou o sudo/pkexec ou o usuario atual.
 if [ -n "${CLOVER_TARGET_USER:-}" ]; then
@@ -151,7 +151,7 @@ case "$EXT" in
 esac
 
 case "$IMAGE" in
-    /usr/share/backgrounds/clover/*|/usr/share/wallpapers/*)
+    /usr/share/backgrounds/clover/*|/usr/share/backgrounds/breath/*|/usr/share/wallpapers/*)
         DEST="$IMAGE" ;;
     *)
         DEST="$BG_DIR/clover-sddm-wallpaper.$EXT" ;;

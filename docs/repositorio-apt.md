@@ -3,7 +3,7 @@
 O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
 - **Endereço:** `https://floatingskies.github.io/clover/debian`
-- **Suíte:** `excalibur` (base Trixie). **Componente:** `main`. **Arquitetura:** `amd64`
+- **Suíte:** `freia` (Devuan Testing, base Forky). **Componente:** `main`. **Arquitetura:** `amd64`
 - **Branch:** `gh-pages`, publicada pelo workflow `.github/workflows/build-repo.yml`
 - **Página:** `https://floatingskies.github.io/clover/`
 
@@ -15,7 +15,7 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
    - editores: `clover-vscode` e `clover-vscodium` (só chave + fonte APT assinada da Microsoft e do VSCodium; o `code` e o `codium` são baixados pelo APT direto dos repositórios oficiais, sem snap e sem `.deb` grande no `gh-pages`);
    - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
-   - cada pacote é recompilado do código-fonte do Devuan Excalibur com os patches do Clover e ganha a versão `<versão>+clover1`;
+   - cada pacote é recompilado do código-fonte do Devuan Testing (`freia`) com os patches do Clover e ganha a versão `<versão>+clover1`;
    - exemplos: `nano` com números de linha, autoindentação, mouse, `softwrap`, `smarthome`, barra de status (`set constantshow`), `tabsize 4` e `afterends` por padrão; `fastfetch` com o logo do Clover (`src/logo/ascii/clover-logo.txt`, gerado a partir do `clover-logo.txt` da raiz, em verde Clover 256/34) reconhecido por `ID=clover`; `htop` com nome do processo (sem caminho) e destaque de processos novos/alterados; `tmux` com mouse, `focus-events` e histórico de 10000 linhas, sem integração systemd (SysVinit); e `tree` com cores por padrão no terminal (respeita `NO_COLOR` e saída em pipe).
 
 ## Assinatura
@@ -45,7 +45,7 @@ sudo apt install clover-repo clover-apt-guard
 
 No Clover ou no Devuan, também dá para instalar os pacotes `clover-archive-keyring` e `clover-repo`, que já configuram tudo.
 
-O `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin floatingskies.github.io` e `Pin-Priority: 600`. Assim os pacotes do Clover e os rebuilds `+cloverN` entram como atualização, sem misturar com `testing` ou `sid`. Os backports continuam com prioridade 100, só quando você pedir.
+O `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin floatingskies.github.io` e `Pin-Priority: 600`. Assim os pacotes do Clover e os rebuilds `+cloverN` entram como atualização, sem misturar com `sid`. O Clover é semi-rolling e segue a suíte `freia` continuamente, sem pin de versão e sem backports.
 
 Numa instalação existente, `sudo clover-migrate` garante a chave e a lista do repositório, atualiza os pacotes e sincroniza o desktop sem reinstalar.
 
@@ -57,7 +57,7 @@ make repo GPG_KEY=<KEYID>          # assinado (chave secreta já importada no gp
 bash scripts/verify-repo.sh --no-iso --repo repo-out
 ```
 
-Além dos `.deb`, o repositório publica `packages.manifest`, `backports.policy`, a regra de pinning `99-clover-repo` e `SHA256SUMS` (conferido pelo `build-repo.sh`).
+Além dos `.deb`, o repositório publica `packages.manifest`, `repo.policy`, a regra de pinning `99-clover-repo` e `SHA256SUMS` (conferido pelo `build-repo.sh`).
 
 O script `scripts/build-repo.sh` aceita:
 
@@ -71,7 +71,7 @@ Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publ
 
 ```bash
 sudo apt install clover-desktop   # identidade + Central + Calamares + repo + guarda
-sudo apt install clover-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + ferramentas de desenvolvimento (o que é pesado fica fora da ISO padrão)
+sudo apt install clover-extras    # LibreOffice (Devuan Testing) + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + ferramentas de desenvolvimento (o que é pesado fica fora da ISO padrão)
 sudo apt install clover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux)
 sudo apt install clover-devel     # GCC/G++ e Clang/LLD, cmake, ninja, gdb, Rust (rustc/cargo), Python 3, Node.js/npm, git, jq, shellcheck
 sudo apt install clover-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio
@@ -109,12 +109,12 @@ sudo env CLOVER_SKIP_BUILD=1 bash scripts/rebuild-upstream.sh nano upstream-pool
 
 O que o `scripts/rebuild-upstream.sh` faz:
 
-1. monta um `sourceparts` privado com as fontes binárias do host (para resolver dependências) e uma lista temporária `deb-src` do Excalibur, updates e security com `signed-by` da chave Devuan em `config/devuan-archive-keyring.gpg`;
+1. monta um `sourceparts` privado com as fontes binárias do host (para resolver dependências) e uma lista temporária `deb-src` da suíte `freia` com `signed-by` da chave Devuan em `config/devuan-archive-keyring.gpg`;
 2. roda `apt-get update` em um diretório de listas próprio (`$CLOVER_WORK/upstream/<pkg>/lists`), sem mexer no `sources.list` do sistema;
 3. instala o `build-dep` do pacote (ou as dependências mínimas da 4ª coluna do `rebuild.conf`, compilando com `-d`);
 4. baixa as fontes com `apt-get source`;
 5. aplica os patches com `patch -p1 --forward`;
-6. adiciona `+clover1` no `debian/changelog` com `dch` (`--distribution excalibur`);
+6. adiciona `+clover1` no `debian/changelog` com `dch` (`--distribution freia`);
 7. compila só os binários com `dpkg-buildpackage -b -us -uc -j$(nproc)` e `DEB_BUILD_OPTIONS=nocheck`;
 8. copia os `.deb` para `upstream-pool/`.
 

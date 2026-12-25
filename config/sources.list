@@ -1,8 +1,4 @@
 # Clover (clover) - Repositórios principais
-# Base: Devuan Excalibur 6 (= Debian 13 Trixie sem systemd, SysVinit por padrão)
-# Por que Devuan? O Debian Trixie oficial depende do systemd. O Devuan Excalibur
-# é o próprio Debian Trixie reconstruído sem systemd (usa sysvinit, eudev e elogind),
-# exatamente como o Devuan e na mesma linha do MX Linux.
-deb http://deb.devuan.org/merged excalibur main contrib non-free non-free-firmware
-deb http://deb.devuan.org/merged excalibur-updates main contrib non-free non-free-firmware
-deb http://deb.devuan.org/merged excalibur-security main contrib non-free non-free-firmware
+# Base: Devuan Testing (Freia, Debian Forky) sem systemd, SysVinit por padrão.
+# Semi-rolling: acompanha a suíte freia continuamente, sem pin e sem backports.
+deb http://deb.devuan.org/merged freia main contrib non-free non-free-firmware

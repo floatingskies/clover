@@ -180,7 +180,7 @@ CAT_DESC_PT = {
     "home": "Ações recomendadas e ferramentas rápidas",
     "hardware": "Drivers, firmware, kernels, memória e dispositivos",
     "software": "Escritório, jogos, desenvolvimento, design e codecs",
-    "appearance": "Flat Remix (padrão, verde, azul, vermelho e amarelo), Breeze, Clover, Raspberry e Pop",
+    "appearance": "Clover Breath (padrão, baseado no Manjaro Breath), Breeze, Clover, Raspberry e Pop",
     "system": "Atualizações, boot, conserto, limpeza e backups",
     "network": "Wi-Fi, Bluetooth, impressoras e Flatpak",
     "settings": "Configure tudo: tela, som, teclado, usuários, idioma e mais",
@@ -233,7 +233,7 @@ UI_PT.update({
     "Recovery and diagnosis": "Recuperação e diagnóstico",
     "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.": "GParted, TestDisk, smartctl, Timeshift, memtest e diagnóstico do sistema.",
     "Quick diagnosis": "Diagnóstico rápido",
-    "Checks the boot system (init), APT, backports, GPU, memory and services.": "Verifica o sistema de boot (init), APT, backports, GPU, memória e serviços.",
+    "Checks the boot system (init), APT, Devuan Testing sources, GPU, memory and services.": "Verifica o sistema de boot (init), APT, fontes do Devuan Testing, GPU, memória e serviços.",
     "Install Clover on the disk": "Instalar o Clover no disco",
     "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.": "Abre o instalador (Calamares): escolha o disco e pronto. Funciona em BIOS e UEFI.",
     "Mode: Live (ISO) - the installer is available.": "Modo: Live (ISO) - o instalador está disponível.",
@@ -252,16 +252,16 @@ CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
 ACTION_PT = {
     "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
     "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
-    "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, backports, GPU, memória, serviços e firmware.", "Só leitura"),
-    "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),
-    "kernel": ("Kernel atual (backports)", "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS continua no GRUB.", "Backports"),
+    "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, fontes do Devuan Testing, GPU, memória, serviços e firmware.", "Só leitura"),
+    "office": ("LibreOffice", "Instala o LibreOffice do Devuan Testing (semi-rolling): Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),
+    "kernel": ("Kernel (Devuan Testing)", "Instala o kernel mais novo do Devuan Testing (freia, semi-rolling) com headers.", "Testing"),
     "zram": ("zram (mais swap)", "Usa zram com lz4, 75% da RAM e prioridade 100 pelo serviço SysVinit do Clover. Rápido em CPUs antigas e notebooks com pouca RAM.", "Pouca RAM"),
     "rescue": ("Ferramentas de recuperação", "Abre o clover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.", "Resgate"),
-    "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA dos backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Backports"),
+    "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA do Devuan Testing (freia, semi-rolling): nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Testing"),
     "graphics": ("Pilha gráfica (Mesa / Vulkan)", "Mesa, drivers Vulkan, aceleração de vídeo VA-API e ferramentas Mesa para GPUs Intel, AMD e NVIDIA.", "Gráficos"),
     "firmware": ("Firmware extra", "Wi-Fi, vídeo e Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek, atheros, mediatek e Broadcom (MacBooks).", "Hardware"),
-    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms 6.30.223.271-33 (wl, via dkms) do Debian 13, com SHA256 verificado, e firmware-b43-installer como alternativa.", "Hardware"),
-    "lts": ("Kernel LTS (base 6.12)", "Mantém o kernel LTS do arquivo base Excalibur. Escolha-o no GRUB quando precisar.", "LTS"),
+    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms (wl, via dkms) do Devuan Testing, com firmware-b43-installer como alternativa.", "Hardware"),
+    "lts": ("Metapacote do kernel (linux-image-amd64)", "Reinstala o kernel e os headers atuais do Devuan Testing (freia). As atualizações chegam continuamente (semi-rolling).", "Kernel"),
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
     "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
     "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
@@ -279,8 +279,8 @@ ACTION_PT = {
     "multimedia": ("Multimídia (clover-multimedia)", "VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer para tocar, editar, converter e baixar vídeo e áudio.", "Metapacote"),
     "vscode": ("VS Code (clover-vscode)", "Adiciona o repositório assinado da Microsoft (vscode.sources + chave microsoft.gpg) e instala o Visual Studio Code como pacote code. As atualizações vêm pelo APT; sem snap.", "Editor"),
     "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
-    "theme-flat-remix": ("Clover Flat Remix (padrão, verde)", "Visual padrão do Clover: esquema Clover Flat Remix (verde Clover com azul, vermelho e âmbar para estados), ícones Flat Remix Green Light com o logo do Clover nos menus Iniciar, decoração Aurorae Flat Remix com moldura verde e tema GTK Flat Remix Green Light para apps GTK.", "Padrão"),
-    "theme-flat-remix-dark": ("Clover Flat Remix Dark", "Flat Remix escuro: esquema Clover Flat Remix Dark, ícones Flat Remix Green Dark, decoração Aurorae Clover Flat Remix Dark e tema GTK Flat Remix Green Dark. Outras cores Flat Remix (azul, vermelho e amarelo) ficam em Configurações do Sistema > Cores e em clover-look flat-remix-blue, flat-remix-red ou flat-remix-yellow.", "Escuro"),
+    "theme-breath": ("Clover Breath (padrão, baseado no Manjaro Breath)", "Visual padrão do Clover: esquema Clover Breath (baseado no Manjaro Breath, com verde Clover nos destaques), ícones Breeze com o logo do Clover nos menus Iniciar, estilo Plasma Clover Breath, decoração de janelas Breeze e tema GTK Breath para apps GTK.", "Padrão"),
+    "theme-breath-dark": ("Clover Breath Dark", "Clover Breath escuro: esquema e estilo Plasma Clover Breath Dark (baseados no Manjaro Breath), ícones Breeze Dark com o logo do Clover, decoração Breeze e tema GTK Breath Dark. Os temas Breath Light e Breath Dark originais também estão instalados.", "Escuro"),
     "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
     "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
     "theme-clover": ("Clover Light (Breeze + GTK Clover)", "Cores claras originais do KDE Breeze, logo do Clover nos ícones Breeze (menus Iniciar) e tema GTK Clover claro.", "Claro"),
@@ -296,7 +296,7 @@ ACTION_PT = {
     "clean": ("Limpar caches e órfãos", "Remove pacotes órfãos, cache do APT, listas antigas e arquivos temporários. Libera espaço com segurança.", "Limpeza"),
     "grub": ("Regenerar o GRUB", "Roda update-grub para atualizar o menu de boot (kernels, memtest86+, nome Clover, outros sistemas).", "Boot"),
     "timeshift": ("Backups com Timeshift", "Instala o Timeshift se precisar e o abre para criar ou restaurar snapshots do sistema.", "Backup"),
-    "backup": ("Backup da pasta pessoal (tar.gz)", "Cria um backup simples da sua pasta pessoal em ~/Clover-Backups, sem caches nem lixeira, e mostra como restaurar.", "Backup"),
+    "backup": ("Backup da pasta pessoal (tar.gz)", "Cria um backup simples da sua pasta pessoal em ~/Clover-Backups, sem caches nem lixeira, lista os backups e restaura um deles.", "Backup"),
     "seguranca": ("Kit de segurança e backup", "Instala e ativa o firewall UFW (nega entrada, permite saída), instala o Timeshift e o rsync para backups e mostra o estado do firewall.", "Segurança"),
     "language": ("Idioma e região", "Abre as configurações de Idioma e Região para mudar idioma, formatos, fuso horário e teclado.", "Configurações"),
     "keyboard": ("Teclado", "Abre as configurações de Teclado: layouts, repetição e atalhos.", "Configurações"),
@@ -333,7 +333,7 @@ HELP_PT = {
     "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 27.1 (Alfredo)
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
-Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
+Testing Freia (Debian Forky sem systemd), semi-rolling. Funciona com SysVinit por padrão e
 permite escolher o runit como alternativa no boot.
 
 Onde clicar:
@@ -348,15 +348,22 @@ Onde clicar:
 Tudo pode ser repetido com segurança e a Central sempre mostra o comando
 exato antes de rodar. Você pode fechar qualquer janela e continuar.
 """),
-    "themes": ("Temas: Raspberry, Clover e Pop", """KDE Breeze original + temas GTK (claro e escuro)
+    "themes": ("Temas: Clover Breath (padrão) e extras", """Clover Breath é o tema padrão do Clover (baseado no Manjaro Breath)
 
-O KDE mantém o Breeze original. A única mudança do Clover no KDE é o logo
-do Clover nos ícones Breeze. Para as outras opções do KDE (cores, ícones,
-efeitos, atalhos), use as Configurações do Sistema.
-
-Os apps GTK 3 seguem o visual Breeze do KDE: o tema GTK padrão é o Breeze
-(pacote breeze-gtk-theme), com ícones Breeze e Noto Sans. Trocar o esquema
-de cores com o clover-look também muda o GTK para Breeze ou Breeze Dark.
+O Clover Breath é construído sobre o Manjaro Breath
+(https://gitlab.manjaro.org/artwork/themes/breath, CC-BY-SA-4.0):
+  - Esquemas de cor e estilos Plasma CloverBreath / CloverBreathDark: visual e
+    cores do Manjaro Breath adaptados com verde Clover nos destaques
+    (47,125,58 na seleção/foco; 78,156,88 no hover do tema escuro).
+  - Ícones Breeze / Breeze Dark com o logo do Clover nos menus Iniciar
+    (Kickoff, Kicker e Dashboard).
+  - Decoração de janelas Breeze (a mesma usada pelo Manjaro Breath).
+  - Tema GTK Breath / Breath-Dark para apps GTK 2/3 e ferramentas do Clover.
+  - Logo do Clover na tela de abertura do Breath; atalhos do Pamac trocados
+    pelo KDE Discover.
+Os esquemas de cor, estilos Plasma e temas globais Breath Light / Breath Dark
+originais também estão instalados. O papel de parede padrão é o Bamboo (Manjaro Breath),
+no Plasma e no SDDM.
 
 A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
 Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI
@@ -364,36 +371,23 @@ em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
 /etc/gtk-4.0/settings.ini e kdeglobals.
 O clover-typography-sync adiciona só as chaves que faltam no perfil.
 
-Tema padrão do Clover: Flat Remix KDE (verde Clover + outras cores):
-  Clover Flat Remix          esquema com verde Clover + azul, vermelho e âmbar
-  Flat Remix Green Light     ícones com o logo do Clover nos menus Iniciar
-  Clover Flat Remix (Aurorae) decoração de janelas com moldura verde
-  Flat Remix GTK Green       tema GTK 2/3/4 para apps GTK e ferramentas
-Outras cores: Flat Remix Blue, Red e Yellow nos esquemas de cor do KDE e em
-  clover-look flat-remix-blue | flat-remix-red | flat-remix-yellow (-dark)
 Temas extras de GTK: Breeze, Clover, Raspberry e Pop (claro e escuro).
-
 Abra Central Clover > Aparência e clique num tema, ou rode:
-  clover-look flat-remix
-  clover-look flat-remix-dark
-  clover-look flat-remix-blue
-  clover-look flat-remix-red
-  clover-look flat-remix-yellow
+  clover-look breath
+  clover-look breath-dark
   clover-look breeze
   clover-look clover
   clover-look raspberry
   clover-look pop
-  clover-look light     (igual a flat-remix)
-  clover-look dark      (igual a flat-remix-dark)
+  clover-look light     (igual a breath)
+  clover-look dark      (igual a breath-dark)
 
-O clover-look troca na hora o esquema de cores, os ícones Flat Remix, a
-decoração Aurorae, o estilo Plasma e o tema GTK. Os temas de cor do Clover
-usam verde Clover no destaque e azul (ativo), vermelho (erro) e âmbar
-(neutro) nos estados. Sem logout e sem reiniciar.
+O clover-look troca na hora o esquema de cores, os ícones Breeze, a decoração
+Breeze, o estilo Plasma e o tema GTK. Sem logout e sem reiniciar.
 
 Papéis de parede: 37 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Forest, Islands, Matterhorn 2 e Matterhorn 3 a 6 wide). O padrão
-é a foto de Dan Lazar, no desktop do Plasma e na tela de login do SDDM (tema
-Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
+é o Bamboo (Manjaro Breath), no desktop do Plasma e na tela de login do SDDM
+(tema Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
 de parede e escolha qualquer imagem do Clover (Clover, Clover Adrian Rosco,
 Clover Gradienta e outras).
 
@@ -467,9 +461,8 @@ No terminal:
   ip a
 
 Wi-Fi Broadcom: Central Clover > Hardware > Wi-Fi Broadcom. Instala
-firmware-brcm80211 e broadcom-sta-dkms 6.30.223.271-33 (wl, .deb do Debian 13
-com SHA256 verificado), com firmware-b43-installer como alternativa para
-placas antigas.
+firmware-brcm80211 e broadcom-sta-dkms (wl, via dkms, do Devuan Testing),
+com firmware-b43-installer como alternativa para placas antigas.
 
 Serviço de rede: /etc/init.d/network-manager (SysVinit).
 """),
@@ -561,7 +554,7 @@ Atualizar o sistema ou no KDE Discover (Atualizações).
 
 Segurança e correções:
   sudo apt update
-  sudo apt upgrade
+  sudo apt full-upgrade
   sudo apt autoremove --purge
 
 Ou Central Clover > Sistema > Atualizar o sistema, ou KDE Discover
@@ -572,13 +565,13 @@ O repositório assinado do Clover já vem configurado:
   /etc/apt/sources.list.d/clover.list
   /usr/share/keyrings/clover-archive-keyring.gpg
 
-Kernel mais novo (backports do Excalibur, opcional):
+Kernel e atualizações (Devuan Testing, semi-rolling):
   sudo apt update
-  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
+  sudo apt full-upgrade
   sudo update-grub
 
-Os backports têm prioridade 100: nada dos backports instala sem você pedir.
-O kernel LTS 6.12 continua no GRUB. Reinicie depois de atualizar o kernel.
+O Clover segue a suíte freia continuamente: não há pin de versão nem backports.
+Reinicie depois de atualizar o kernel.
 """),
     "migrar": ("Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
 
@@ -610,7 +603,7 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 
   - NVIDIA: Central Clover > Hardware > Drivers NVIDIA (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
-  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms 6.30.223.271-33.
+  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms (Devuan Testing).
   - Firmware extra: Central Clover > Hardware > Firmware extra.
   - Pilha gráfica: Mesa e drivers Vulkan para Intel, AMD e NVIDIA.
   - Impressoras, Bluetooth, scanner, webcam, bateria: Hardware/Rede.

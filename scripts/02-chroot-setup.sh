@@ -86,17 +86,13 @@ in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
 # Ficam no metapacote clover-extras do repositório APT (ou na Central Clover).
 
-# --- Kernel ATUAL via backports, mantendo o kernel LTS da base (6.12) ---
-# A lista acima já instalou o linux-image-amd64 LTS (main, 6.12.x). Agora o
-# metapacote sobe para a série mais nova do excalibur-backports (ex.: 7.x);
-# o pacote linux-image-6.12.x continua instalado como opção LTS no GRUB.
-log "Instalando kernel atual do backports (mantendo o kernel LTS da base)..."
-in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
-    linux-image-amd64 linux-headers-amd64 \
-    || die "Falha ao instalar o kernel do backports."
+# --- Kernel do Devuan Testing (freia), semi-rolling ---
+# A lista acima já instalou linux-image-amd64 e linux-headers-amd64 direto
+# da suíte freia. Não há backports nem kernel LTS preso a versão fixa.
+log "Confirmando o kernel instalado pelo Devuan Testing (freia)..."
 KERNELS="$(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | wc -l)"
 log "Kernels no /boot: $(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -printf '%f ' 2>/dev/null)"
-[ "$KERNELS" -ge 2 ] || die "Esperados 2 kernels (atual do backports + LTS da base), encontrei $KERNELS."
+[ "$KERNELS" -ge 1 ] || die "Nenhum kernel encontrado em /boot (linux-image-amd64 do freia)."
 
 # --- Pacotes locais do Clover (.deb construídos a partir de packaging/) ---
 # Nenhuma customização é copiada "na mão" para dentro do chroot: branding,

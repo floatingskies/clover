@@ -1,8 +1,8 @@
-# Clover GNU/Linux - tema padrao Clover Flat Remix (verde Clover + outras cores).
-# Cores do esquema Clover Flat Remix, icones Flat Remix Green Light e tipografia
-# alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB).
+# Clover GNU/Linux - tema padrao Clover Breath, baseado no Manjaro Breath.
+# Cores do esquema Clover Breath, icones Breeze (com o logo do Clover nos menus)
+# e tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB).
 [General]
-ColorScheme=CloverFlatRemix
+ColorScheme=CloverBreath
 font=Noto Sans,10,-1,5,50,0,0,0,0,0
 fixed=DejaVu Sans Mono,10,-1,5,50,0,0,0,0,0
 XftAntialias=true
@@ -11,4 +11,4 @@ XftSubPixel=rgb
 forceFontDPI=96
 
 [Icons]
-Theme=Flat-Remix-Green-Light
+Theme=breeze

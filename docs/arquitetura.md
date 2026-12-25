@@ -9,9 +9,7 @@
 │   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages
 ├── config/
 │   ├── packages.list                   # lista enxuta de pacotes APT (sem systemd, snap ou PIM)
-│   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
-│   ├── excalibur-backports.list        # backports (equivalente Devuan do trixie-backports)
-│   ├── apt-preferences                 # pinning 100 do backports
+│   ├── sources.list                    # Devuan Testing (freia), semi-rolling, sem pin e sem backports
 │   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
 ├── packaging/
 │   ├── clover-base-config/             # identidade, sysctl, zram SysVinit, skel, wallpapers, logos
@@ -52,18 +50,18 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/etc/default/zramswap`, `/etc/init.d/zramswap`, `/etc/init.d/clover-bootcheck`: zram (lz4, 75% da RAM, fallback lz4 ou zstd) e marcador de boot; o `postinst` habilita com `update-rc.d`.
 - `/etc/sysctl.d/99-clover.conf`, `/etc/sudoers.d/clover-live` (0440), `/etc/live/config.conf.d/10-clover.conf`, `/etc/sddm.conf.d/10-clover.conf`, `/etc/xdg/baloofilerc`, `/etc/flatpak/remotes.d/flathub.flatpakrepo`.
 - `/etc/initramfs-tools/hooks/clover-hardware` e `/etc/modprobe.d/clover-macbook.conf`: módulos de MacBook (teclado SPI, touchpad, SMC, gmux) e GPUs Intel, AMD e NVIDIA no initramfs; `hid_apple fnmode=2`. A etapa 02 regenera os initrds depois dos pacotes locais.
-- `/etc/skel/`: `.config/kdeglobals` com `[Icons] Theme=breeze` e keys de tipografia em `[General]` (Noto Sans 10, 96 DPI, `hintslight`, RGB), `.config/gtk-3.0/settings.ini` e `.config/gtk-2.0/gtkrc` com tema Breeze, `.config/konsolerc` (`DefaultProfile=Clover.profile`), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue` e `clover-install`). KDE e SDDM continuam originais (Breeze), sem `kwinrc`, `plasmarc` de layout, `appletsrc` ou esquema de cores.
+- `/etc/skel/`: `.config/kdeglobals` com `ColorScheme=CloverBreath`, `[Icons] Theme=breeze` e keys de tipografia em `[General]` (Noto Sans 10, 96 DPI, `hintslight`, RGB), `.config/kwinrc` com `library=org.kde.breeze`, `.config/gtk-3.0/settings.ini` e `.config/gtk-2.0/gtkrc` com tema `Breath` e ícones Breeze, `.config/konsolerc` (`DefaultProfile=Clover.profile`), o autostart das boas-vindas e ícones da área de trabalho (`central-clover`, `clover-store` para o KDE Discover, `clover-help`, `clover-rescue` e `clover-install`). KDE e SDDM usam o tema Breeze como base, com os assets Clover Breath (Manjaro Breath adaptado) e o logo do Clover; não há `appletsrc` nem layout de painel próprio.
 - `/etc/fonts/conf.d/99-clover-hinting.conf`, `/etc/gtk-3.0/settings.ini` e `/etc/gtk-4.0/settings.ini`: hinting leve e RGB subpixel iguais em KDE, GTK 3/4, Konsole e Firefox.
 - `/usr/share/konsole/Clover.profile` e `CloverLowContrast.colorscheme`: perfil do Konsole com contraste baixo.
-- `/usr/share/plasma/desktoptheme/breeze-{light,dark}/plasmarc`: contraste discreto e transparência adaptativa no papel de parede (instalados com `dpkg-divert`; o `postrm` remove o divert).
+- `/usr/share/plasma/desktoptheme/breeze-{light,dark}/plasmarc`: contraste discreto e transparência adaptativa no papel de parede (instalados com `dpkg-divert`; o `postrm` remove o divert), com `defaultWallpaperTheme=Bamboo`.
 - `/usr/share/wayland-sessions/*.desktop`: o `preinst` desvia todas as sessões Wayland com `dpkg-divert --rename` para `*.clover-disabled`, então o SDDM oferece só o Plasma X11 (`plasmax11.desktop`, com `kwin-x11`). O `postrm` devolve os arquivos.
 - `/usr/lib/firefox-esr/distribution/policies.json`: pasta de favoritos **Work & Study** no Firefox ESR (Google, Gmail, Drive, Maps, Wikipedia, GitHub, Stack Overflow e YouTube), para qualquer país.
-- `/usr/share/themes/{Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
+- `/usr/share/themes/{Breath,Breath-Dark,Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3/2), `/usr/share/color-schemes/` (CloverBreath, CloverBreathDark, BreathLight, BreathDark e extras), `/usr/share/plasma/desktoptheme/` (breath*, CloverBreath*), `/usr/share/plasma/look-and-feel/` (org.manjaro.breath*, org.clover.breath*), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
 
 ### `clover-magic`
 
 - `/opt/am/`: núcleo do AM (ivan-hc/AM, GPL-3.0-or-later, commit fixado em `UPSTREAM`): `APP-MANAGER` e os módulos `database.am`, `install.am`, `management.am` e `template.am`. O wrapper `/usr/local/bin/am` exporta `AMSYNC=1` (o núcleo do AM atualiza com o pacote `clover-magic`; os apps AppImage continuam atualizando com `am -u --apps`) e executa `/opt/am/APP-MANAGER`. O `clover-am` (Python 3 + GTK 3, tema nativo) é a ação **Apps AppImage (AM + AM-GUI)** da Central: instala/atualiza e abre o AM-GUI, atualiza todos os apps AppImage, abre o AM no terminal e remove o AM-GUI.
-- `/usr/local/bin/`: `central-clover` (inclui as ações App store (Discover) e Work and documents), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (Clover Flat Remix padrão: cores, Aurorae, ícones e GTK; extras Breeze/Clover/Raspberry/Pop), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza, faz backup de `/etc` e sincroniza sem reinstalar; `--rollback` restaura), `clover-typography-sync`, `clover-wallpaper-sync`, `clover-update-check` (aviso diário de atualizações no login), `clover-backup` (backup da pasta pessoal em tar.gz), `clover-language` (escolha en/pt-BR) e `clover_i18n.py` (catálogo pt-BR e leitura de `~/.config/clover/language`; padrão neutro `en`).
+- `/usr/local/bin/`: `central-clover` (inclui as ações App store (Discover) e Work and documents), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (Clover Breath padrão: cores, Plasma, ícones Breeze, decoração Breeze e GTK Breath; extras Breeze/Clover/Raspberry/Pop), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza, faz backup de `/etc` e sincroniza sem reinstalar; `--rollback` restaura), `clover-typography-sync`, `clover-wallpaper-sync`, `clover-update-check` (aviso diário de atualizações no login), `clover-backup` (backup da pasta pessoal em tar.gz), `clover-language` (escolha en/pt-BR) e `clover_i18n.py` (catálogo pt-BR e leitura de `~/.config/clover/language`; padrão neutro `en`).
 - `/usr/share/applications/clover-wallpaper-sync.desktop`: atalho "Usar wallpaper do Plasma no SDDM".
 - A loja é o KDE Discover (`plasma-discover`, do APT via PackageKit), com o atalho `clover-store.desktop` na área de trabalho. O backend Flatpak entra pela ação Flatpak + Flathub.
 - `/usr/share/applications/*.desktop` e `/etc/xdg/autostart/clover-update-check.desktop` (aviso diário de atualizações).
@@ -73,12 +71,12 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 - Depende de `calamares`, `bash`, `rsync`. Conflita e substitui `calamares-settings-debian`.
 - `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/` (logo, `show.qml` com 6 slides de apresentação usando `clovertextlogo.png` e a fonte Zilla Slab com licença OFL em `fonts/`).
-- `/usr/local/bin/clover-store-catalog` (em `clover-magic`): baixa os dados AppStream do Debian trixie para `/var/lib/swcatalog`, troca o componente do sistema por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Chamado no build da ISO (etapa 02), no `clover-migrate` e na ação "Atualizar catálogo da Loja" da Central.
+- `/usr/local/bin/clover-store-catalog` (em `clover-magic`): baixa os dados AppStream do Debian forky (base do Devuan Testing Freia) para `/var/lib/swcatalog`, troca o componente do sistema por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Chamado no build da ISO (etapa 02), no `clover-migrate` e na ação "Atualizar catálogo da Loja" da Central.
 - `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d`, regenera o GRUB).
 
 ### Papéis de parede
 
-- Os 37 papéis de parede do Clover vêm em `clover-base-config`, em `/usr/share/backgrounds/clover/`, e cada um tem sua entrada no seletor do KDE em `/usr/share/wallpapers/Clover*` (`metadata.json`, `contents/images/1920x1080.jpeg` e miniatura). O `metadata.json` traz `Id` igual ao nome da pasta, `Name`, `License` e `Authors` (Unsplash License para as fotos do Unsplash, MIUI Stock para as imagens MIUI 12.5 Stock e Clover Project para as imagens do projeto). As imagens antigas em PNG viraram JPG em `clover-*.jpg` (3692 px de largura) e o retrato duplicado do Matterhorn 6 foi removido. Não existe pacote extra de wallpapers.
+- Os 37 papéis de parede do Clover vêm em `clover-base-config`, em `/usr/share/backgrounds/clover/`, e cada um tem sua entrada no seletor do KDE em `/usr/share/wallpapers/Clover*`. Os wallpapers do Manjaro Breath (Bamboo, Bamboo at Night, North e Foreland, com variantes escuras) ficam em `/usr/share/backgrounds/breath/` e em `/usr/share/wallpapers/{Bamboo,Bamboo_at_Night,North,Foreland}`; o **Bamboo** é o padrão da distro e do SDDM. O `metadata.json` traz `Id` igual ao nome da pasta, `Name`, `License` e `Authors` (Unsplash License para as fotos do Unsplash, MIUI Stock para as imagens MIUI 12.5 Stock e Clover Project para as imagens do projeto). As imagens antigas em PNG viraram JPG em `clover-*.jpg` (3692 px de largura) e o retrato duplicado do Matterhorn 6 foi removido. Não existe pacote extra de wallpapers.
 
 ### Metapacotes
 
@@ -109,8 +107,7 @@ Antes, um diretório `overlay/` era copiado direto para o chroot. Isso sobrescre
 
 ## Regras com a base Debian/Devuan
 
-- Fontes: só `http://deb.devuan.org/merged` (`excalibur`, `excalibur-updates`, `excalibur-security`, `excalibur-backports`). Nada de `testing`, `sid`, `unstable` ou mistura com Debian puro.
-- Backports: `Pin: release n=excalibur-backports`, `Pin-Priority: 100`.
+- Fontes: só `http://deb.devuan.org/merged` com a suíte `freia` (Devuan Testing, Debian Forky), em modelo semi-rolling. Nada de `excalibur`/stable, `sid`, `unstable` ou mistura com Debian puro; sem pin de versão e sem backports.
 - `deb-src` só em lista temporária nos scripts de rebuild upstream, com `signed-by` da chave Devuan versionada em `config/`.
 - Sem `curl | sh`, sem `apt-mark hold`, sem `trusted=yes` ou `AllowInsecure`.
 - O `verify-repo.sh` confere tudo isso no CI.
@@ -130,16 +127,16 @@ Antes do `mksquashfs` (etapas 02 e 03):
 | Arquivo | Onde | Conteúdo |
 |---|---|---|
 | `clover-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com SysVinit (runit opcional pelo `clover-init`) |
-| `SHA256SUMS` | `dist/` | a ISO, `packages.manifest` e `backports.policy` |
+| `SHA256SUMS` | `dist/` | a ISO, `packages.manifest` e `repo.policy` |
 | `packages.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões e arquitetura |
-| `backports.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
-| repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
+| `repo.policy` | `dist/` e `/.disk/repo.policy` na ISO | fontes `freia`, pinning do repositório Clover e regras semi-rolling |
+| repositório APT | branch `gh-pages` | `debian/dists/freia`, `debian/pool/main`, chave, `clover.list`, `index.html` |
 
 ## Identidade visual
 
 - Marca principal: ícone `clover-logo` (pixmaps e hicolor 256/512) e `distributor-logo.png`.
 - Tux com trevo: ícone `clover-tux` (instalador e boas-vindas).
 - Assinatura Clover: `clover-wordmark.png`.
-- Papel de parede padrão: foto de Dan Lazar `dan-lazar-VSC6ju1vb5I-unsplash.jpg` (1920x1080), em `/usr/share/backgrounds/clover/` e no pacote KDE `/usr/share/wallpapers/Clover`. O `clover-base-config` define o fundo do tema Breeze do SDDM (`theme.conf.user`) e o papel de parede padrão do Plasma (`org.kde.breeze.desktop/contents/defaults`, com `dpkg-divert`).
-- Wallpapers do Clover: os 37 arquivos JPG/JPEG de `/usr/share/backgrounds/clover/` também estão em `/usr/share/wallpapers/Clover*`, com o crédito no nome do arquivo e no `metadata.json`.
+- Papel de parede padrão: **Bamboo** (Manjaro Breath), em `/usr/share/backgrounds/breath/Bamboo.jpg` e no pacote KDE `/usr/share/wallpapers/Bamboo`. O `clover-base-config` define o fundo do tema Breeze do SDDM (`theme.conf.user`) e o papel de parede padrão do Plasma (`org.kde.breeze.desktop/contents/defaults`, com `dpkg-divert`).
+- Wallpapers do Clover: os 37 arquivos JPG/JPEG de `/usr/share/backgrounds/clover/` também estão em `/usr/share/wallpapers/Clover*`, com o crédito no nome do arquivo e no `metadata.json`. Os wallpapers Breath (Bamboo, Bamboo at Night, North, Foreland) estão em `/usr/share/backgrounds/breath/` e `/usr/share/wallpapers/`, com créditos em `BREATH-NOTICE`.
 - SVGs: `clover-logo.svg` e `distributor-logo.svg` contêm `clover-logo.png`; `clover-tux.svg` contém `clover-tux.png`. O PNG fica em base64 dentro de `<image>`. Os arquivos `*-symbolic.svg` são dinâmicos (`currentColor`).

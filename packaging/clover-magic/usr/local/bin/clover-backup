@@ -3,23 +3,35 @@
 # ---------------------------------------------------------------------------
 # Backup simples da pasta pessoal do usuario: gera um .tar.gz em
 # ~/Clover-Backups sem caches, lixeira, jogos e o proprio diretorio de backup.
+# Tambem lista os backups e restaura um deles para a pasta pessoal.
 # Uso:
 #   clover-backup                 cria o backup em ~/Clover-Backups
+#   clover-backup --list          lista os backups em ~/Clover-Backups
+#   clover-backup --restore [ARQ] restaura o backup escolhido (ou o mais novo)
 #   clover-backup --dest DIR      escolhe outro diretorio de destino
+#   clover-backup --yes           nao pergunta antes de restaurar
 #   clover-backup --dry-run       mostra o comando, sem criar o arquivo
 #   clover-backup --help
 # ---------------------------------------------------------------------------
 set -u
 
+MODE="create"
 DEST="${HOME:-/root}/Clover-Backups"
 DRY=0
+YES=0
+RESTORE_FILE=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --dest) DEST="${2:?--dest precisa de um diretorio}"; shift 2 ;;
+        --list) MODE="list"; shift ;;
+        --restore)
+            MODE="restore"; shift
+            if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then RESTORE_FILE="$1"; shift; fi ;;
+        --yes|-y) YES=1; shift ;;
         --dry-run) DRY=1; shift ;;
         --text) shift ;;
-        -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
-        *) echo "ERRO: opcao desconhecida: $1" >&2; exit 2 ;;
+        -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+        *) echo "ERRO: opcao desconhecida: $1 (use --list, --restore, --dest, --dry-run ou --help)" >&2; exit 2 ;;
     esac
 done
 
@@ -33,10 +45,96 @@ lang_is_pt() {
     return 1
 }
 
+say() {
+    if lang_is_pt; then echo "$1"; else echo "$2"; fi
+}
+err() {
+    if lang_is_pt; then echo "ERRO: $1" >&2; else echo "ERROR: $1" >&2; fi
+}
+
+latest_backup() {
+    find "$DEST" -maxdepth 1 -type f -name 'clover-backup-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null \
+        | sort -nr | head -1 | cut -d' ' -f2-
+}
+
+if [ "$MODE" = "list" ]; then
+    FOUND=0
+    if lang_is_pt; then echo "Backups em $DEST:"; else echo "Backups in $DEST:"; fi
+    while IFS= read -r f; do
+        [ -n "$f" ] && [ -f "$f" ] || continue
+        FOUND=1
+        printf '  %s  %s  %s\n' "$(date -r "$f" '+%Y-%m-%d %H:%M' 2>/dev/null || echo '?')" "$(du -h "$f" 2>/dev/null | cut -f1)" "$f"
+    done < <(find "$DEST" -maxdepth 1 -type f -name 'clover-backup-*.tar.gz' -printf '%T@ %p\n' 2>/dev/null | sort -nr | cut -d' ' -f2-)
+    if [ "$FOUND" -eq 0 ]; then
+        say "Nenhum backup encontrado." "No backups found."
+    fi
+    exit 0
+fi
+
+if [ "$MODE" = "restore" ]; then
+    if [ -n "$RESTORE_FILE" ]; then
+        if [ -f "$RESTORE_FILE" ]; then
+            BACKUP="$RESTORE_FILE"
+        elif [ -f "$DEST/$RESTORE_FILE" ]; then
+            BACKUP="$DEST/$RESTORE_FILE"
+        else
+            BACKUP="$RESTORE_FILE"
+        fi
+        if [ ! -f "$BACKUP" ]; then
+            err "arquivo de backup nao encontrado: $BACKUP"
+            exit 1
+        fi
+    else
+        BACKUP="$(latest_backup)"
+        if [ -z "$BACKUP" ] || [ ! -f "$BACKUP" ]; then
+            err "nenhum backup encontrado em $DEST (rode clover-backup antes)."
+            exit 1
+        fi
+    fi
+    if ! tar -tzf "$BACKUP" >/dev/null 2>&1; then
+        err "arquivo de backup invalido ou corrompido: $BACKUP"
+        exit 1
+    fi
+    if [ "$DRY" -eq 1 ]; then
+        echo "# Clover: restauracao do backup da pasta pessoal"
+        echo "tar -xzf \"$BACKUP\" -C \"${HOME:-/root}\" --no-same-owner"
+        echo "echo \"Backup restaurado: $BACKUP\""
+        exit 0
+    fi
+    if [ "$YES" -ne 1 ]; then
+        if [ -t 0 ]; then
+            if lang_is_pt; then
+                printf 'Restaurar %s em %s? Arquivos com o mesmo nome serao sobrescritos. [s/N] ' "$BACKUP" "${HOME:-/root}"
+            else
+                printf 'Restore %s into %s? Files with the same name will be overwritten. [y/N] ' "$BACKUP" "${HOME:-/root}"
+            fi
+            read -r ANSWER
+            case "$(printf '%s' "$ANSWER" | tr '[:upper:]' '[:lower:]')" in
+                s|sim|y|yes) ;;
+                *) say "Restauracao cancelada." "Restore cancelled."; exit 0 ;;
+            esac
+        else
+            err "use --yes para restaurar sem confirmacao."
+            exit 1
+        fi
+    fi
+    if ! tar -xzf "$BACKUP" -C "${HOME:-/root}" --no-same-owner; then
+        err "falha ao restaurar o backup."
+        exit 1
+    fi
+    say "Backup restaurado: $BACKUP" "Backup restored: $BACKUP"
+    exit 0
+fi
+
 HOME_DIR="${HOME:-/root}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$DEST/clover-backup-$STAMP.tar.gz"
 EXCLUDES=(--exclude='./.cache' --exclude='./.local/share/Trash' --exclude='./.var/app' --exclude='./snap' --exclude='./.steam' --exclude='./.wine' --exclude='./Clover-Backups')
+HOME_REAL="$(realpath -m -- "$HOME_DIR" 2>/dev/null || printf '%s' "$HOME_DIR")"
+DEST_REAL="$(realpath -m -- "$DEST" 2>/dev/null || printf '%s' "$DEST")"
+case "$DEST_REAL" in
+    "$HOME_REAL"/*) EXCLUDES+=("--exclude=./${DEST_REAL#"$HOME_REAL"/}") ;;
+esac
 
 if [ "$DRY" -eq 1 ]; then
     echo "# Clover: backup da pasta pessoal"
@@ -47,22 +145,22 @@ if [ "$DRY" -eq 1 ]; then
 fi
 
 if [ ! -d "$HOME_DIR" ]; then
-    if lang_is_pt; then echo "ERRO: pasta pessoal nao encontrada: $HOME_DIR" >&2; else echo "ERROR: home folder not found: $HOME_DIR" >&2; fi
+    err "pasta pessoal nao encontrada: $HOME_DIR"
     exit 1
 fi
 mkdir -p "$DEST" || {
-    if lang_is_pt; then echo "ERRO: nao foi possivel criar $DEST" >&2; else echo "ERROR: could not create $DEST" >&2; fi
+    err "nao foi possivel criar $DEST"
     exit 1
 }
 if ! tar -C "$HOME_DIR" "${EXCLUDES[@]}" -czf "$OUT" .; then
-    if lang_is_pt; then echo "ERRO: o backup falhou." >&2; else echo "ERROR: the backup failed." >&2; fi
+    err "o backup falhou."
     exit 1
 fi
 SIZE="$(du -h "$OUT" 2>/dev/null | cut -f1)"
 if lang_is_pt; then
-    MSG="Backup criado: $OUT ($SIZE). Para restaurar: tar -xzf \"$OUT\" -C \"$HOME_DIR\""
+    MSG="Backup criado: $OUT ($SIZE). Para restaurar: clover-backup --restore. Para listar: clover-backup --list."
 else
-    MSG="Backup created: $OUT ($SIZE). To restore: tar -xzf \"$OUT\" -C \"$HOME_DIR\""
+    MSG="Backup created: $OUT ($SIZE). To restore: clover-backup --restore. To list: clover-backup --list."
 fi
 echo "$MSG"
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v notify-send >/dev/null 2>&1; then

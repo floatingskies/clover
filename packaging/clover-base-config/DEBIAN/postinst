@@ -12,7 +12,7 @@ if [ "$1" = "configure" ]; then
     update-rc.d clover-bootcheck defaults >/dev/null 2>&1 || true
 
     # Regenera o grub.cfg para aplicar GRUB_DISTRIBUTOR="Clover" e incluir
-    # todos os kernels instalados (backports atual + LTS da base) e o memtest86+.
+    # todos os kernels instalados (kernel atual do Devuan Testing) e o memtest86+.
     if [ -x /usr/sbin/update-grub ] && [ -f /boot/grub/grub.cfg ]; then
         /usr/sbin/update-grub >/dev/null 2>&1 || true
     fi

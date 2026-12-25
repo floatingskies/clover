@@ -1,4 +1,4 @@
-# Clover GNU/Linux - decoracao de janelas Flat Remix (Aurorae) com verde Clover.
+# Clover GNU/Linux - decoracao de janelas Breeze (usada pelo tema Clover Breath).
 [org.kde.kdecoration2]
-library=org.kde.kwin.aurorae
-theme=__aurorae__svg__Clover-Flat-Remix
+library=org.kde.breeze
+theme=Breeze
