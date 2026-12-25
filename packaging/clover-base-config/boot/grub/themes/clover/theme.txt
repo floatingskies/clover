@@ -1,15 +1,14 @@
 # Clover GNU/Linux - minimal GRUB theme
-# Darkened default wallpaper, Zilla Slab fonts and Clover green highlights.
 title-text: ""
 desktop-image: "background.jpg"
 desktop-color: "#08120c"
+
 terminal-font: "Zilla Slab Regular 14"
-terminal-box: "terminal_box_*.png"
 terminal-left: "18%"
 terminal-top: "20%"
 terminal-width: "64%"
 terminal-height: "62%"
-terminal-border: "0"
+terminal-border: 0
 
 + image {
     top = 6%
@@ -20,9 +19,9 @@ terminal-border: "0"
 }
 
 + label {
-    top = 7%
-    left = 0
-    width = 100%
+    top = 6%
+    left = 15%
+    width = 80%
     align = "center"
     text = "Clover GNU/Linux 27.1 (Alfredo)"
     font = "Zilla Slab Bold 24"
@@ -30,9 +29,9 @@ terminal-border: "0"
 }
 
 + label {
-    top = 13%
-    left = 0
-    width = 100%
+    top = 12%
+    left = 15%
+    width = 80%
     align = "center"
     text = "Simple, free and friendly  -  SysVinit  -  KDE Plasma 6"
     font = "Zilla Slab Regular 14"
@@ -51,8 +50,6 @@ terminal-border: "0"
     item_height = 38
     item_padding = 8
     item_spacing = 6
-    menu_pixmap_style = "menu_*.png"
-    selected_item_pixmap_style = "select_*.png"
     scrollbar = false
 }
 
@@ -66,6 +63,5 @@ terminal-border: "0"
     text_color = "#eef5ef"
     fg_color = "#2f7d3a"
     bg_color = "#16281d"
-    border_color = "#3a6b4c"
     text = ""
 }
