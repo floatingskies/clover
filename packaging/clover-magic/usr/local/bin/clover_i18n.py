@@ -233,7 +233,7 @@ UI_PT.update({
     "Recovery and diagnosis": "Recuperação e diagnóstico",
     "GParted, TestDisk, smartctl, Timeshift, memtest and system diagnosis.": "GParted, TestDisk, smartctl, Timeshift, memtest e diagnóstico do sistema.",
     "Quick diagnosis": "Diagnóstico rápido",
-    "Checks the boot system (init), APT, Devuan Testing sources, GPU, memory and services.": "Verifica o sistema de boot (init), APT, fontes do Devuan Testing, GPU, memória e serviços.",
+    "Checks the boot system (init), APT, backports, GPU, memory and services.": "Verifica o sistema de boot (init), APT, backports, GPU, memória e serviços.",
     "Install Clover on the disk": "Instalar o Clover no disco",
     "Opens the installer (Calamares): choose the disk and go. Works on BIOS and UEFI.": "Abre o instalador (Calamares): escolha o disco e pronto. Funciona em BIOS e UEFI.",
     "Mode: Live (ISO) - the installer is available.": "Modo: Live (ISO) - o instalador está disponível.",
@@ -252,16 +252,16 @@ CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
 ACTION_PT = {
     "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
     "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
-    "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, fontes do Devuan Testing, GPU, memória, serviços e firmware.", "Só leitura"),
-    "office": ("LibreOffice", "Instala o LibreOffice do Devuan Testing (semi-rolling): Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),
-    "kernel": ("Kernel (Devuan Testing)", "Instala o kernel mais novo do Devuan Testing (freia, semi-rolling) com headers.", "Testing"),
+    "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, backports, GPU, memória, serviços e firmware.", "Só leitura"),
+    "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),
+    "kernel": ("Kernel atual (backports)", "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS continua no GRUB.", "Backports"),
     "zram": ("zram (mais swap)", "Usa zram com lz4, 75% da RAM e prioridade 100 pelo serviço SysVinit do Clover. Rápido em CPUs antigas e notebooks com pouca RAM.", "Pouca RAM"),
     "rescue": ("Ferramentas de recuperação", "Abre o clover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.", "Resgate"),
-    "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA do Devuan Testing (freia, semi-rolling): nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Testing"),
+    "nvidia": ("Drivers NVIDIA", "Driver proprietário NVIDIA dos backports: nvidia-driver, nvidia-settings, nvidia-vulkan-icd e firmware-nvidia-gsp.", "Backports"),
     "graphics": ("Pilha gráfica (Mesa / Vulkan)", "Mesa, drivers Vulkan, aceleração de vídeo VA-API e ferramentas Mesa para GPUs Intel, AMD e NVIDIA.", "Gráficos"),
     "firmware": ("Firmware extra", "Wi-Fi, vídeo e Bluetooth: firmware-linux, nonfree, misc, iwlwifi, realtek, atheros, mediatek e Broadcom (MacBooks).", "Hardware"),
-    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms (wl, via dkms) do Devuan Testing, com firmware-b43-installer como alternativa.", "Hardware"),
-    "lts": ("Metapacote do kernel (linux-image-amd64)", "Reinstala o kernel e os headers atuais do Devuan Testing (freia). As atualizações chegam continuamente (semi-rolling).", "Kernel"),
+    "broadcom": ("Wi-Fi Broadcom (firmware / wl)", "Suporte a Wi-Fi Broadcom: firmware-brcm80211 (brcmfmac) e broadcom-sta-dkms 6.30.223.271-33 (wl, via dkms) do Debian 13, com SHA256 verificado, e firmware-b43-installer como alternativa.", "Hardware"),
+    "lts": ("Kernel LTS (base 6.12)", "Mantém o kernel LTS do arquivo base Excalibur. Escolha-o no GRUB quando precisar.", "LTS"),
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
     "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
     "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
@@ -333,7 +333,7 @@ HELP_PT = {
     "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.0 (Alfredo)
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
-Testing Freia (Debian Forky sem systemd), semi-rolling. Funciona com SysVinit por padrão e
+Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
 permite escolher o runit como alternativa no boot.
 
 Onde clicar:
@@ -461,8 +461,9 @@ No terminal:
   ip a
 
 Wi-Fi Broadcom: Central Clover > Hardware > Wi-Fi Broadcom. Instala
-firmware-brcm80211 e broadcom-sta-dkms (wl, via dkms, do Devuan Testing),
-com firmware-b43-installer como alternativa para placas antigas.
+firmware-brcm80211 e broadcom-sta-dkms 6.30.223.271-33 (wl, .deb do Debian 13
+com SHA256 verificado), com firmware-b43-installer como alternativa para
+placas antigas.
 
 Serviço de rede: /etc/init.d/network-manager (SysVinit).
 """),
@@ -554,7 +555,7 @@ Atualizar o sistema ou no KDE Discover (Atualizações).
 
 Segurança e correções:
   sudo apt update
-  sudo apt full-upgrade
+  sudo apt upgrade
   sudo apt autoremove --purge
 
 Ou Central Clover > Sistema > Atualizar o sistema, ou KDE Discover
@@ -565,13 +566,13 @@ O repositório assinado do Clover já vem configurado:
   /etc/apt/sources.list.d/clover.list
   /usr/share/keyrings/clover-archive-keyring.gpg
 
-Kernel e atualizações (Devuan Testing, semi-rolling):
+Kernel mais novo (backports do Excalibur, opcional):
   sudo apt update
-  sudo apt full-upgrade
+  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
   sudo update-grub
 
-O Clover segue a suíte freia continuamente: não há pin de versão nem backports.
-Reinicie depois de atualizar o kernel.
+Os backports têm prioridade 100: nada dos backports instala sem você pedir.
+O kernel LTS 6.12 continua no GRUB. Reinicie depois de atualizar o kernel.
 """),
     "migrar": ("Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
 
@@ -603,7 +604,7 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 
   - NVIDIA: Central Clover > Hardware > Drivers NVIDIA (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
-  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms (Devuan Testing).
+  - Wi-Fi Broadcom: firmware-brcm80211 + broadcom-sta-dkms 6.30.223.271-33.
   - Firmware extra: Central Clover > Hardware > Firmware extra.
   - Pilha gráfica: Mesa e drivers Vulkan para Intel, AMD e NVIDIA.
   - Impressoras, Bluetooth, scanner, webcam, bateria: Hardware/Rede.

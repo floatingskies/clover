@@ -28,9 +28,8 @@ RELEASE = "26.12.0 (Alfredo)"
 TOPICS = [
     ("start", "First steps", """Welcome to Clover GNU/Linux 26.12.0 (Alfredo)
 
-Clover is a universal, friendly Linux distribution based on Devuan Testing
-(Freia, Debian Forky without systemd), semi-rolling. It works with SysVinit by
-default and lets
+Clover is a universal, friendly Linux distribution based on Devuan Excalibur
+(Debian 13 Trixie without systemd). It works with SysVinit by default and lets
 you choose runit as an alternative at boot.
 
 Where to click:
@@ -248,7 +247,7 @@ Update the system or KDE Discover (Updates).
 
 Security and fixes:
   sudo apt update
-  sudo apt full-upgrade
+  sudo apt upgrade
   sudo apt autoremove --purge
 
 Or Clover Control Center > System > Update the system, or KDE Discover
@@ -259,13 +258,13 @@ The signed Clover repository is already installed:
   /etc/apt/sources.list.d/clover.list
   /usr/share/keyrings/clover-archive-keyring.gpg
 
-Kernel and updates (Devuan Testing, semi-rolling):
+Newer kernel (Excalibur backports, optional):
   sudo apt update
-  sudo apt full-upgrade
+  sudo apt -t excalibur-backports install linux-image-amd64 linux-headers-amd64
   sudo update-grub
 
-Clover follows the freia suite continuously: no version pin and no backports.
-Reboot after a kernel update.
+Backports have priority 100: nothing from backports installs unless you ask.
+The LTS 6.12 kernel stays in GRUB. Reboot after a kernel update.
 """),
     ("migrar", "Atualizar sem reinstalar (migração)", """Atualizar e sincronizar sem reinstalar
 
@@ -295,7 +294,7 @@ Se a tela de login ficar com outro fundo depois de trocar o papel de parede:
 
   - NVIDIA: Control Center > Hardware > NVIDIA drivers (nvidia-driver,
     nvidia-settings, nvidia-vulkan-icd, firmware-nvidia-gsp).
-  - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms (Devuan Testing).
+  - Broadcom Wi-Fi: firmware-brcm80211 + broadcom-sta-dkms.
   - Extra firmware: Control Center > Hardware > Extra firmware.
   - Graphics stack: Mesa and Vulkan drivers for Intel, AMD and NVIDIA.
   - Printers, Bluetooth, scanner, webcam, laptop battery: Hardware/Network.

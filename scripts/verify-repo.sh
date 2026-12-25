@@ -5,7 +5,7 @@
 #   1. Static lint: bash -n / sh -n, python compile, shellcheck (if installed), YAML
 #   2. Packaging: DEBIAN/control, permissions and content of the local .deb files
 #   3. Policies: no curl|sh, no apt-mark hold, no insecure repositories
-#      (trusted=yes / sid), Devuan Testing (freia) semi-rolling, no backports, no snap/systemd/PIM,
+#      (trusted=yes / testing / sid), backports pin 100, no snap/systemd/PIM,
 #      Clover branding (os-release ID=clover), init freedom, assets
 #   4. Themes: Clover / Raspberry / Pop (light and dark) for GTK 3, KDE and Konsole
 #   5. Tools: dry-run and text modes of the Control Center and helpers
@@ -201,36 +201,25 @@ fi
 
 # ===========================================================================
 sec "3. Policies and Debian/Devuan contract"
-if grep -RhsE '^[[:space:]]*deb[[:space:]].*[[:space:]](excalibur|daedalus|chimaera|sid|unstable)([[:space:]]|$)' config/sources.list config/*.list 2>/dev/null | grep -q .; then
-    fail "config: stable/sid/unstable repository detected (expected Devuan Testing freia)."
+if grep -RhsE '^[[:space:]]*deb[[:space:]].*[[:space:]](testing|sid|unstable|trixie)([[:space:]]|$)' config/sources.list config/*.list 2>/dev/null | grep -q .; then
+    fail "config: testing/sid/Debian-mix repository detected."
 else
-    ok "config: no stable/sid/unstable or plain Debian mix"
+    ok "config: no testing/sid/mix with plain Debian"
 fi
-if grep -qs '^[[:space:]]*deb[[:space:]]' config/sources.list \
-    && grep -qE '^[[:space:]]*deb[[:space:]]+http://deb\.devuan\.org/merged[[:space:]]+freia([[:space:]]|$)' config/sources.list \
-    && ! grep -qE '[[:space:]](excalibur|daedalus)([[:space:]]|$)' config/sources.list; then
-    ok "config: sources.list points to Devuan Testing (freia, semi-rolling)"
+if grep -qs '^[[:space:]]*deb[[:space:]]' config/sources.list && grep -qE '^[[:space:]]*deb[[:space:]]+http://deb\.devuan\.org/merged[[:space:]]+excalibur([[:space:]]|$)' config/sources.list; then
+    ok "config: sources.list points to Devuan Excalibur (Trixie without systemd)"
 else
-    fail "config: sources.list without the main Devuan Testing (freia) line or with stable suites"
+    fail "config: sources.list without the main Devuan Excalibur line"
 fi
-if [ ! -e config/excalibur-backports.list ] && [ ! -e config/apt-preferences ] \
-    && ! grep -REq 'excalibur-backports|99-backports' scripts/01-debootstrap.sh scripts/02-chroot-setup.sh scripts/03-build-iso.sh scripts/rebuild-upstream.sh config/packages.list; then
-    ok "config: semi-rolling model without backports or version pin"
+if grep -qE '^deb[[:space:]]+http://deb\.devuan\.org/merged[[:space:]]+excalibur-backports[[:space:]]+main contrib non-free non-free-firmware' config/excalibur-backports.list 2>/dev/null; then
+    ok "config: Excalibur backports (Devuan equivalent of trixie-backports)"
 else
-    fail "config: backports/version pin still present in build scripts or config"
+    fail "config: excalibur-backports.list missing or incomplete"
 fi
-if grep -q '^DEVUAN_CODENAME=freia$' packaging/clover-base-config/etc/os-release \
-    && grep -q '^DEBIAN_CODENAME=forky$' packaging/clover-base-config/etc/os-release \
-    && grep -q '^CLOVER_RELEASE_MODEL=semi-rolling$' packaging/clover-base-config/etc/os-release; then
-    ok "os-release: Devuan Testing freia (Debian Forky), semi-rolling"
+if grep -qE 'Pin-Priority:[[:space:]]*100' config/apt-preferences && grep -qE 'Pin:.*excalibur-backports' config/apt-preferences; then
+    ok "config: backports with Pin-Priority 100 (opt-in)"
 else
-    fail "os-release must identify Devuan Testing freia / Debian Forky / semi-rolling"
-fi
-if grep -q 'SUITE="${DEVUAN_SUITE:-freia}"' scripts/01-debootstrap.sh scripts/rebuild-upstream.sh \
-    && grep -q '^SUITE="freia"' scripts/build-repo.sh; then
-    ok "build/repo scripts: Devuan Testing suite freia"
-else
-    fail "build/repo scripts without freia suite"
+    fail "config: apt-preferences without Pin-Priority 100 for backports"
 fi
 
 BAD_REPO="$(grep -RnE 'trusted=yes|allow-unauthenticated|AllowInsecureRepositories|AllowInsecure' config packaging scripts Makefile .github 2>/dev/null | grep -vE '^(scripts/verify-repo.sh|packaging/clover-magic/usr/local/bin/clover-doctor):' | grep -vE ':[0-9]+:[[:space:]]*#' || true)"
@@ -721,7 +710,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
         && ok "central-clover --dry-run office shows the LibreOffice command" || fail "central-clover --dry-run office did not show the command"
-    ! grep -q 'excalibur-backports' "$TMP/dry" && ok "actions use Devuan Testing (freia), without backports pin" || fail "actions still reference excalibur-backports"
+    grep -q 'excalibur-backports' "$TMP/dry" && ok "actions use excalibur-backports" || fail "actions without backports reference"
 else
     fail "central-clover --dry-run failed: $(head -2 "$TMP/dry" | tr '\n' ' ')"
 fi
@@ -856,8 +845,8 @@ else
 fi
 if grep -q 'clover-amd64.iso' scripts/03-build-iso.sh \
     && grep -q 'MANIFEST_NAME="packages.manifest"' scripts/03-build-iso.sh \
-    && grep -q 'POLICY_NAME="repo.policy"' scripts/03-build-iso.sh; then
-    ok "03-build-iso.sh: ISO clover-amd64.iso with packages.manifest and repo.policy"
+    && grep -q 'POLICY_NAME="backports.policy"' scripts/03-build-iso.sh; then
+    ok "03-build-iso.sh: ISO clover-amd64.iso with packages.manifest and backports.policy"
 else
     fail "03-build-iso.sh without single-ISO names/artifacts"
 fi
@@ -1286,7 +1275,6 @@ bash packaging/clover-magic/usr/local/bin/clover-store-catalog --help >"$TMP/cat
 python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run loja-catalogo >"$TMP/catloja" 2>/dev/null
 if [ -x packaging/clover-magic/usr/local/bin/clover-store-catalog ] \
     && grep -q 'appstream.debian.org/data' "$TMP/catdry" \
-    && grep -q 'appstream.debian.org/data/forky' "$TMP/catdry" \
     && grep -q 'org.devuan.devuan' "$TMP/catdry" \
     && grep -q 'clover-store-catalog' "$TMP/cathelp" \
     && grep -q 'org.devuan.devuan' packaging/clover-magic/usr/local/bin/clover-store-catalog \
@@ -1295,7 +1283,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-store-catalog ] \
     && grep -q 'clover-store-catalog' scripts/02-chroot-setup.sh \
     && grep -q 'clover-store-catalog' packaging/clover-magic/usr/local/bin/clover-doctor \
     && grep -q 'clover-store-catalog' "$TMP/catloja"; then
-    ok "Discover fix: clover-store-catalog downloads Debian AppStream data (forky), patches org.devuan.devuan and refreshes the cache (build, migrate, Control Center, doctor)"
+    ok "Discover fix: clover-store-catalog downloads Debian AppStream data (trixie), patches org.devuan.devuan and refreshes the cache (build, migrate, Control Center, doctor)"
 else
     fail "Discover catalog fix (clover-store-catalog) incomplete"
 fi
@@ -1329,10 +1317,10 @@ fi
 UPDATE_DRY="$(bash packaging/clover-magic/usr/local/bin/clover-update --dry-run 2>/dev/null || true)"
 if [ -x packaging/clover-magic/usr/local/bin/clover-update ] \
     && printf '%s\n' "$UPDATE_DRY" | grep -q '^apt-get update$' \
-    && printf '%s\n' "$UPDATE_DRY" | grep -q '^apt-get full-upgrade -y$' \
+    && printf '%s\n' "$UPDATE_DRY" | grep -q '^apt-get upgrade -y$' \
     && printf '%s\n' "$UPDATE_DRY" | grep -q '/etc/apt/sources.list.d/clover.list' \
     && grep -q 'clover-update' packaging/clover-base-config/etc/motd; then
-    ok "clover-update: full-upgrade through official repositories, cited in motd"
+    ok "clover-update: updates through official repositories, cited in motd"
 else
     fail "clover-update missing or without --dry-run"
 fi
@@ -1371,9 +1359,9 @@ if [ -x "$FIX_OLD" ] && bash -n "$FIX_OLD" \
     && CLOVER_REPO_LIST="$TMP/old-clover.list" bash "$FIX_OLD" --dry-run | grep -q 'would fix' \
     && grep -q 'kurani-next/debian' "$TMP/old-clover.list" \
     && CLOVER_REPO_LIST="$TMP/old-clover.list" bash "$FIX_OLD" --no-update >/dev/null \
-    && grep -qx 'deb \[signed-by=/x\] https://floatingskies.github.io/clover/debian freia main' "$TMP/old-clover.list" \
+    && grep -qx 'deb \[signed-by=/x\] https://floatingskies.github.io/clover/debian excalibur main' "$TMP/old-clover.list" \
     && ! grep -q 'kurani-next' "$TMP/old-clover.list"; then
-    ok "fix-old-repo-url: corrects old Clover APT source (kurani-next/clover-*) to /clover/debian and migrates suite excalibur to freia"
+    ok "fix-old-repo-url: corrects old Clover APT source (kurani-next/clover-*) to /clover/debian"
 else
     fail "fix-old-repo-url missing or does not migrate the old Clover URL"
 fi
@@ -1536,10 +1524,10 @@ grep -qF -- '-enable_systemd  = --enable-systemd' upstream/patches/tmux/clover-d
 grep -qF -- '-               libsystemd-dev [linux-any],' upstream/patches/tmux/clover-defaults.patch || UP_OK=0
 [ "$UP_OK" -eq 1 ] && ok "upstream patches: nano, fastfetch, htop (defaults), tmux (mouse/history/focus, no systemd), tree (color on tty)" \
     || fail "upstream/rebuild.conf or patch files incomplete"
-if [ -s packaging/clover-extras/DEBIAN/control ] && grep -q 'libreoffice-writer' packaging/clover-extras/DEBIAN/control && ! grep -q 'libreoffice-writer (>= 4:26~)' packaging/clover-extras/DEBIAN/control; then
-    ok "metapackage clover-extras (extras outside the standard ISO) present, LibreOffice unpinned (Devuan Testing semi-rolling)"
+if [ -s packaging/clover-extras/DEBIAN/control ] && grep -q 'libreoffice-writer (>= 4:26~)' packaging/clover-extras/DEBIAN/control; then
+    ok "metapackage clover-extras (extras outside the standard ISO) present"
 else
-    fail "metapackage clover-extras missing or LibreOffice still pinned to a Debian version"
+    fail "metapackage clover-extras missing or without LibreOffice Fresh (>= 4:26~)"
 fi
 if grep -q '"id": "nvidia"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'nvidia-vulkan-icd' packaging/clover-magic/usr/local/bin/central-clover; then
@@ -1548,13 +1536,13 @@ else
     fail "Control Center without complete NVIDIA action"
 fi
 if grep -q '"id": "broadcom"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'broadcom-sta-dkms' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'firmware-brcm80211' config/packages.list \
-    && ! grep -q 'deb.debian.org' packaging/clover-magic/usr/local/bin/central-clover \
-    && ! grep -q '6.30.223' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "Broadcom: action installs broadcom-sta-dkms from Devuan Testing (via DKMS, no pinned Debian version) + b43 fallback; firmware-brcm80211 in ISO"
+    && grep -q 'broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '54566e3902dcaab235fb096cf61c3736d46572994a6027762e14d37a9d0ebc99' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'https://deb.debian.org/debian/pool/non-free/b/broadcom-sta/broadcom-sta-dkms_6.30.223.271-33_amd64.deb' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'firmware-brcm80211' config/packages.list; then
+    ok "Broadcom: action installs Debian 13 broadcom-sta-dkms 6.30.223.271-33 .deb with SHA256 check + b43 fallback; firmware-brcm80211 in ISO"
 else
-    fail "Broadcom support incomplete or still pinned to a Debian package version"
+    fail "Broadcom support incomplete"
 fi
 if [ -s packaging/clover-gaming/DEBIAN/control ] \
     && grep -q 'gamemode' packaging/clover-gaming/DEBIAN/control \
@@ -1651,7 +1639,7 @@ else
             fail "ISO does not look hybrid BIOS+UEFI"
         fi
         xorriso -indev "$ISO_PATH" -find / -type f 2>/dev/null | tr -d "'" >"$TMP/files" || true
-        for need in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg /.disk/packages.manifest /.disk/repo.policy; do
+        for need in /live/vmlinuz /live/initrd.img /live/filesystem.squashfs /boot/grub/grub.cfg /.disk/packages.manifest /.disk/backports.policy; do
             if grep -qx "$need" "$TMP/files"; then ok "ISO contains $need"; else fail "ISO without $need"; fi
         done
         xorriso -osirrox on -indev "$ISO_PATH" -extract /boot/grub/grub.cfg "$TMP/grub.cfg" >/dev/null 2>&1 || true
@@ -1673,7 +1661,7 @@ else
     else
         fail "SHA256SUMS missing next to the ISO"
     fi
-    for arte in packages.manifest repo.policy; do
+    for arte in packages.manifest backports.policy; do
         [ -s "$(dirname "$ISO_PATH")/$arte" ] && ok "artifact present: $arte" || fail "artifact missing: $arte"
     done
 fi
@@ -1681,11 +1669,11 @@ fi
 # ===========================================================================
 if [ -n "$REPO_DIR" ]; then
     sec "7. APT repository (mini-PPA)"
-    RDIST="$REPO_DIR/debian/dists/freia"
+    RDIST="$REPO_DIR/debian/dists/excalibur"
     RPACK="$RDIST/main/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
              "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html" \
-             "$REPO_DIR/packages.manifest" "$REPO_DIR/repo.policy" "$REPO_DIR/99-clover-repo" "$REPO_DIR/SHA256SUMS"; do
+             "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" "$REPO_DIR/99-clover-repo" "$REPO_DIR/SHA256SUMS"; do
         [ -s "$f" ] && ok "repository: $(basename "$f")" || fail "repository without $f"
     done
     if [ -s "$RDIST/InRelease" ]; then

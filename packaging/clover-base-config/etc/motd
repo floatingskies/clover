@@ -6,7 +6,7 @@
 
  Clover GNU/Linux 26.12.0 (Alfredo)
  Easy for everyone - SysVinit (runit optional) + KDE Plasma 6
- Base: Devuan Testing Freia (Debian Forky compatible) - semi-rolling
+ Base: Devuan Excalibur (Debian 13 compatible)
 
  - Clover Control Center: configure everything (or the desktop icon)
  - Install to disk:       clover-install  (Calamares)
@@ -14,7 +14,7 @@
  - Recovery:              clover-rescue
  - Services:              clover-services
  - Init freedom:          clover-init status | list | set sysvinit|runit
- - Themes:                clover-look breath|breath-dark|clover|raspberry|pop
+ - Themes:                clover-look clover|raspberry|pop (+ -dark)
  - Wallpaper to SDDM:     clover-wallpaper-sync
  - Update without reinstall: clover-migrate
  - Work and documents:    Clover Control Center > Software

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Clover (clover) - rebuild-upstream.sh
 # ---------------------------------------------------------------------------
-# Recompila um pacote upstream do Devuan Testing (Freia, base Debian Forky) com os
+# Recompila um pacote upstream do Devuan Excalibur (base Trixie) com os
 # patches do Clover, gerando <versão>+clover1 e binários prontos para o
 # repositório APT do Clover.
 #
 # Fluxo automatizado:
-#   1. usa uma lista deb-src temporária da suíte freia (Devuan Testing)
+#   1. usa uma lista deb-src temporária (Excalibur/updates/security)
 #   2. instala as dependências de compilação (apt-get build-dep)
 #   3. baixa e extrai as fontes (apt-get source)
 #   4. aplica upstream/patches/<pacote>/*.patch com patch -p1
@@ -26,7 +26,7 @@ PKG="${1:?uso: $0 <pacote> [dir_saida]}"
 OUT_DIR="${2:-${CLOVER_WORK:-/tmp/clover-build}/upstream-pool}"
 WORK_ROOT="${CLOVER_UPSTREAM_WORK:-${CLOVER_WORK:-/tmp/clover-build}/upstream}"
 MIRROR="${DEVUAN_MIRROR:-http://deb.devuan.org/merged}"
-SUITE="${DEVUAN_SUITE:-freia}"
+SUITE="${DEVUAN_SUITE:-excalibur}"
 CONF="$REPO_ROOT/upstream/rebuild.conf"
 
 log() { printf '\033[1;34m[clover-upstream]\033[0m %s\n' "$*"; }
@@ -89,13 +89,15 @@ cd "$WORK"
 # O build-dep precisa dos índices binários do host (para resolver as
 # dependências) E dos índices de fonte do Devuan (para escolher a versão do
 # pacote). Montamos um sourceparts privado com links para as fontes do host
-# mais um .list com a linha deb-src do Devuan Testing (freia), usando listas próprias.
+# mais um .list com as linhas deb-src do Excalibur, usando listas próprias.
 for f in /etc/apt/sources.list /etc/apt/sources.list.d/*.list /etc/apt/sources.list.d/*.sources; do
     [ -f "$f" ] && ln -sf "$f" "$WORK/parts/$(basename "$f")"
 done
 SRC_LIST="$WORK/parts/clover-deb-src.list"
 cat > "$SRC_LIST" <<EOF
 deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE main contrib non-free non-free-firmware
+deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-updates main contrib non-free non-free-firmware
+deb-src [signed-by=$DEVUAN_KEYRING] $MIRROR $SUITE-security main contrib non-free non-free-firmware
 EOF
 APT_OPTS=(
     -o "Dir::Etc::sourcelist=/dev/null"

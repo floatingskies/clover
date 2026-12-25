@@ -86,8 +86,8 @@ Presentation
             Text {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
-                text: t("Devuan Testing Freia base (semi-rolling)  •  SysVinit  •  KDE Plasma 6",
-                        "Base Devuan Testing Freia (semi-rolling)  •  SysVinit  •  KDE Plasma 6")
+                text: t("Devuan Excalibur base  •  SysVinit  •  KDE Plasma 6",
+                        "Base Devuan Excalibur  •  SysVinit  •  KDE Plasma 6")
                 font.family: zillaMedium.name
                 font.pixelSize: Math.max(11, Math.min(16, presentation.height * 0.026))
                 color: "#16281d"
@@ -315,8 +315,8 @@ Presentation
             }
             Text {
                 width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("zram with lz4 (75% of RAM), Devuan Testing semi-rolling (no version pin).",
-                                "zram com lz4 (75% da RAM), Devuan Testing semi-rolling (sem versão fixa).")
+                text: "•  " + t("zram with lz4 (75% of RAM), LTS kernel and backports.",
+                                "zram com lz4 (75% da RAM), kernel LTS e backports.")
                 font.family: zillaRegular.name
                 font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
                 color: "#16281d"

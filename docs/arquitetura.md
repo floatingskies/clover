@@ -9,7 +9,9 @@
 │   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages
 ├── config/
 │   ├── packages.list                   # lista enxuta de pacotes APT (sem systemd, snap ou PIM)
-│   ├── sources.list                    # Devuan Testing (freia), semi-rolling, sem pin e sem backports
+│   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
+│   ├── excalibur-backports.list        # backports (equivalente Devuan do trixie-backports)
+│   ├── apt-preferences                 # pinning 100 do backports
 │   └── devuan-archive-keyring.gpg      # chave do arquivo Devuan (usada com signed-by nos scripts)
 ├── packaging/
 │   ├── clover-base-config/             # identidade, sysctl, zram SysVinit, skel, wallpapers, logos
@@ -71,7 +73,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 - Depende de `calamares`, `bash`, `rsync`. Conflita e substitui `calamares-settings-debian`.
 - `/etc/calamares/settings.conf` e os módulos (`welcome`, `partition`, `unpackfs`, `mount`, `machineid`, `fstab`, `displaymanager`, `bootloader`, `users`, `packages`, `finished`, `shellprocess@clover-postinstall`), mais a identidade em `/etc/calamares/branding/clover/` (logo, `show.qml` com 6 slides de apresentação usando `clovertextlogo.png` e a fonte Zilla Slab com licença OFL em `fonts/`).
-- `/usr/local/bin/clover-store-catalog` (em `clover-magic`): baixa os dados AppStream do Debian forky (base do Devuan Testing Freia) para `/var/lib/swcatalog`, troca o componente do sistema por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Chamado no build da ISO (etapa 02), no `clover-migrate` e na ação "Atualizar catálogo da Loja" da Central.
+- `/usr/local/bin/clover-store-catalog` (em `clover-magic`): baixa os dados AppStream do Debian trixie para `/var/lib/swcatalog`, troca o componente do sistema por `org.devuan.devuan`, baixa os ícones e roda `appstreamcli refresh-cache --force`. Chamado no build da ISO (etapa 02), no `clover-migrate` e na ação "Atualizar catálogo da Loja" da Central.
 - `/usr/lib/clover/calamares-postinstall.sh`: limpeza pós-instalação (remove sobras do live, autologin, sudoers do live, reativa os serviços com `update-rc.d`, regenera o GRUB).
 
 ### Papéis de parede
@@ -107,7 +109,8 @@ Antes, um diretório `overlay/` era copiado direto para o chroot. Isso sobrescre
 
 ## Regras com a base Debian/Devuan
 
-- Fontes: só `http://deb.devuan.org/merged` com a suíte `freia` (Devuan Testing, Debian Forky), em modelo semi-rolling. Nada de `excalibur`/stable, `sid`, `unstable` ou mistura com Debian puro; sem pin de versão e sem backports.
+- Fontes: só `http://deb.devuan.org/merged` (`excalibur`, `excalibur-updates`, `excalibur-security`, `excalibur-backports`). Nada de `testing`, `sid`, `unstable` ou mistura com Debian puro.
+- Backports: `Pin: release n=excalibur-backports`, `Pin-Priority: 100`.
 - `deb-src` só em lista temporária nos scripts de rebuild upstream, com `signed-by` da chave Devuan versionada em `config/`.
 - Sem `curl | sh`, sem `apt-mark hold`, sem `trusted=yes` ou `AllowInsecure`.
 - O `verify-repo.sh` confere tudo isso no CI.
@@ -127,10 +130,10 @@ Antes do `mksquashfs` (etapas 02 e 03):
 | Arquivo | Onde | Conteúdo |
 |---|---|---|
 | `clover-amd64.iso` | `dist/` | ISO híbrida BIOS+UEFI com SysVinit (runit opcional pelo `clover-init`) |
-| `SHA256SUMS` | `dist/` | a ISO, `packages.manifest` e `repo.policy` |
+| `SHA256SUMS` | `dist/` | a ISO, `packages.manifest` e `backports.policy` |
 | `packages.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões e arquitetura |
-| `repo.policy` | `dist/` e `/.disk/repo.policy` na ISO | fontes `freia`, pinning do repositório Clover e regras semi-rolling |
-| repositório APT | branch `gh-pages` | `debian/dists/freia`, `debian/pool/main`, chave, `clover.list`, `index.html` |
+| `backports.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
+| repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
 
 ## Identidade visual
 

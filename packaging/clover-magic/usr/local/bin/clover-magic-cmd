@@ -56,7 +56,7 @@ EXPLANATION="Command that will run:
 
     $CMD
 
-See it in the terminal: every line is a real Clover (Devuan Testing/freia base) command.
+See it in the terminal: every line is a real Clover (Debian 13 base) command.
 Press ENTER to close the window when it finishes."
 
 if [ "$DRY_RUN" -eq 1 ]; then

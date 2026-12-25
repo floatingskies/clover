@@ -33,27 +33,27 @@ make clean               # desmonta o chroot e apaga temporários e artefatos
 |---|---|---|
 | `CLOVER_WORK` | `/tmp/clover-build` | Diretório de trabalho (chroot, logs, `pkgs/`) |
 | `CLOVER_DIST` | `./dist` | Diretório de saída dos arquivos |
-| `CLOVER_MAX_ISO_MB` | `2050` | Limite de tamanho da ISO em MB decimais. A ISO padrão fica em torno de 1,0 a 1,1 GB. Os extras pesados (LibreOffice, GIMP, ferramentas de desenvolvimento) ficam no metapacote `clover-extras` |
+| `CLOVER_MAX_ISO_MB` | `2050` | Limite de tamanho da ISO em MB decimais. A ISO padrão fica em torno de 1,0 a 1,1 GB. Os extras pesados (LibreOffice Fresh, GIMP, ferramentas de desenvolvimento) ficam no metapacote `clover-extras` |
 | `CLOVER_SQUASH_COMP` | `zstd` | `zstd` ou `xz` (com BCJ x86) |
 | `CLOVER_ZSTD_LEVEL` | `19` | Nível de compressão do zstd |
 | `CLOVER_SQUASH_BLOCK` | `1M` | Bloco do SquashFS |
 | `CLOVER_ISO_NAME` | `clover-amd64.iso` | Nome da ISO |
 | `DEVUAN_MIRROR` | `http://deb.devuan.org/merged` | Espelho Devuan |
-| `DEVUAN_SUITE` | `freia` | Suíte Devuan Testing (semi-rolling) |
+| `DEVUAN_SUITE` | `excalibur` | Suíte Devuan |
 
 ## Etapas
 
 ### `scripts/01-debootstrap.sh`
 
-1. Procura e baixa `debootstrap` e `devuan-keyring` no índice do Devuan Testing (`freia`) e extrai em `$CLOVER_WORK`.
-2. Roda `debootstrap --variant=minbase --arch=amd64 --components=main freia` (o script do Devuan já inclui `devuan-keyring` e `sysvinit-core`).
-3. Instala `config/sources.list` com a suíte `freia` (Devuan Testing, semi-rolling), sem pin de versão e sem backports.
+1. Procura e baixa `debootstrap` e `devuan-keyring` no índice do Excalibur e extrai em `$CLOVER_WORK`.
+2. Roda `debootstrap --variant=minbase --arch=amd64 --components=main excalibur` (o script do Devuan já inclui `devuan-keyring` e `sysvinit-core`).
+3. Instala `config/sources.list`, `config/excalibur-backports.list` e `config/apt-preferences`.
 
 ### `scripts/02-chroot-setup.sh`
 
 1. Monta `/proc`, `/sys`, `/dev`, `/dev/pts` e `/run` com um *trap* que desmonta na ordem inversa (`/dev/pts` antes de `/dev`), usando `umount` e `umount -l`.
-2. Instala os pacotes de `config/packages.list` com `--no-install-recommends` (Plasma 6, Calamares, recuperação, `fastfetch`, kernel do `freia`). LibreOffice, GIMP, Inkscape e as ferramentas de desenvolvimento não entram na ISO padrão: ficam no metapacote `clover-extras`.
-3. Confirma que o kernel do Devuan Testing (`linux-image-amd64` do `freia`) está em `/boot`; não há backports nem kernel LTS preso a versão fixa.
+2. Instala os pacotes de `config/packages.list` com `--no-install-recommends` (Plasma 6, Calamares, recuperação, `fastfetch`, kernel LTS). LibreOffice Fresh, GIMP, Inkscape e as ferramentas de desenvolvimento não entram na ISO padrão: ficam no metapacote `clover-extras`.
+3. Sobe o **kernel atual** pelos backports (`-t excalibur-backports`) e mantém o **kernel LTS** da base (confere que há pelo menos 2 kernels em `/boot`).
 4. Constrói os `.deb` locais (`make-local-pkgs.sh`) e instala `clover-base-config`, `clover-magic` e `clover-calamares` com `dpkg -i`. Confere `dpkg --audit` e os pacotes `clover-*`.
 5. Confere o init: para se o `systemd` existir ou faltar `sysvinit-core` ou `live-config-sysvinit`.
 6. Locales só `pt_BR.UTF-8` e `en_US.UTF-8`; teclado `br`.
@@ -63,7 +63,7 @@ make clean               # desmonta o chroot e apaga temporários e artefatos
 ### `scripts/03-build-iso.sh`
 
 1. Recusa rodar se houver mount ativo no chroot. Faz a limpeza final.
-2. Gera `packages.manifest` e `repo.policy` (em `dist/` e em `/.disk/` da ISO).
+2. Gera `packages.manifest` e `backports.policy` (em `dist/` e em `/.disk/` da ISO).
 3. SquashFS com `-comp zstd -Xcompression-level 19`.
 4. Kernel e initrd em `/live`; `grub.cfg` com a entrada live normal (SysVinit, sem `init=`), `nomodeset` e diagnóstico serial (`console=ttyS0`).
 5. ISO híbrida com `grub-mkrescue` e `xorriso` (`-volid CLOVER`; não passe `-rock`, ele já vai junto).
@@ -86,7 +86,7 @@ O que ele confere:
 
 1. **Lint:** `bash -n`, `sh -n` (init scripts e scripts de pacote), `shellcheck` (falha em erros) e o YAML dos workflows.
 2. **Empacotamento:** `DEBIAN/control` (campos e nome), `conffiles` que existem, permissões (executáveis, ícones da área de trabalho, scripts de pacote), builds reais com `dpkg-deb` e inspeção (arquivos abertos para todos, caminhos permitidos, executáveis, metadados).
-3. **Políticas:** base Devuan Testing (`freia`) semi-rolling, sem `sid` nem Debian puro, sem pin de versão e sem backports, sem `trusted=yes` ou insecure, sem `curl | sh`, sem `apt-mark hold`, sem `systemctl`, pacotes proibidos fora (`systemd*`, `snapd`, `flatpak`, PIM), `os-release` com `ID=clover` e `INIT=sysvinit`, `dpkg-divert` presente, sem cópia de `overlay/`, arquivos visuais presentes (papéis de parede e logos).
+3. **Políticas:** sem `testing`/`sid` nem Debian puro, fontes Excalibur corretas, backports com pin 100, sem `trusted=yes` ou insecure, sem `curl | sh`, sem `apt-mark hold`, sem `systemctl`, pacotes proibidos fora (`systemd*`, `snapd`, `flatpak`, PIM), `os-release` com `ID=clover` e `INIT=sysvinit`, `dpkg-divert` presente, sem cópia de `overlay/`, arquivos visuais presentes (papéis de parede e logos).
 4. **Dry-run local:** `central-clover --dry-run` (todas as ações, sem `systemctl`), `clover-magic-cmd --dry-run` (não executa), `clover-doctor --text` e `init.d/zramswap status`.
 5. **ISO:** tamanho até 2050 MB, ISO híbrida BIOS+UEFI (`xorriso -report_el_torito`), kernel, initrd, squashfs, grub.cfg, manifest e policy, `boot=live` com `username=clover`, `grub.cfg` sem `init=` (SysVinit) e `sha256sum -c SHA256SUMS`.
 6. **Repositório APT (`--repo`):** `Release`, `InRelease`, `Release.gpg`, assinatura verificável com `repo/clover-archive-keyring.gpg`, `Packages(.gz)`, pacotes obrigatórios (inclui `clover-extras` e rebuild `+cloverN`, como `fastfetch`) e caminhos dos `.deb`.

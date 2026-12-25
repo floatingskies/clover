@@ -4,8 +4,8 @@
 # Constrói o repositório APT do Clover (mini-PPA) em uma árvore de diretório
 # pronta para o GitHub Pages:
 #
-#   <out>/debian/dists/freia/{Release,InRelease,Release.gpg}
-#   <out>/debian/dists/freia/main/binary-amd64/{Packages,Packages.gz,Packages.bz2}
+#   <out>/debian/dists/excalibur/{Release,InRelease,Release.gpg}
+#   <out>/debian/dists/excalibur/main/binary-amd64/{Packages,Packages.gz,Packages.bz2}
 #   <out>/debian/pool/main/*.deb
 #   <out>/clover-archive-keyring.gpg, <out>/clover.list, <out>/index.html
 #
@@ -32,7 +32,7 @@ GPG_KEY="${CLOVER_GPG_KEY_ID:-}"
 if [ -n "${CLOVER_GNUPGHOME:-}" ]; then
     export GNUPGHOME="$CLOVER_GNUPGHOME"
 fi
-SUITE="freia"
+SUITE="excalibur"
 COMP="main"
 ARCH="amd64"
 BASE_URL="https://floatingskies.github.io/clover"
@@ -122,7 +122,7 @@ apt-ftparchive \
     -o "APT::FTPArchive::Release::Codename=$SUITE" \
     -o "APT::FTPArchive::Release::Architectures=$ARCH" \
     -o "APT::FTPArchive::Release::Components=$COMP" \
-    -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Clover (Devuan Testing Freia, semi-rolling, SysVinit)" \
+    -o "APT::FTPArchive::Release::Description=Repositorio APT oficial do Clover (Devuan Excalibur + SysVinit)" \
     release "$DIST" > "$DIST/Release"
 # Índices imutáveis por hash (o apt busca pelo SHA256, sem race em updates).
 sed -i '/^Description:/a Acquire-By-Hash: yes' "$DIST/Release"
@@ -156,30 +156,29 @@ fi
 
 # --- 6b. Metadados consistentes do repositorio ---
 # packages.manifest: lista estavel (Pacote, Versao, Arquitetura) para auditoria.
-log "Gerando packages.manifest, repo.policy e SHA256SUMS..."
+log "Gerando packages.manifest, backports.policy e SHA256SUMS..."
 awk '/^Package: /{p=$2} /^Version: /{v=$2} /^Architecture: /{a=$2; if (p!="" && v!="" && a!="") {printf "%s\t%s\t%s\n", p, v, a; p=v=a=""}}' \
     "$DIST/$COMP/binary-$ARCH/Packages" | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
 {
-    echo "# Clover (clover) - Politica de repositorios (semi-rolling)"
+    echo "# Clover (clover) - Politica de repositorios, pinning e backports"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "# Suite: $SUITE | Componente: $COMP | Arquitetura: $ARCH"
-    echo
-    echo "## Fontes principais (Devuan Testing/Freia - /etc/apt/sources.list)"
-    cat "$REPO_ROOT/config/sources.list"
     echo
     echo "## Repositorio oficial do Clover (prioridade 600)"
     cat "$REPO_ROOT/packaging/clover-repo/etc/apt/preferences.d/99-clover-repo"
     echo
+    echo "## Backports do Excalibur (prioridade 100, opt-in)"
+    cat "$REPO_ROOT/config/apt-preferences"
+    echo
     echo "## Regras"
-    echo "- Semi-rolling: acompanha a suite freia (Devuan Testing) continuamente."
-    echo "- Sem pin de versao, sem hold de pacotes e sem backports."
     echo "- Repositorio Clover sempre assinado (InRelease/Release.gpg) e verificado com signed-by."
-    echo "- Proibido: fontes sem verificacao de assinatura e executar scripts baixados direto na shell."
+    echo "- Backports so por pedido explicito: apt -t excalibur-backports install <pacote>"
+    echo "- Proibido: testing/sid, fontes sem verificacao de assinatura e executar scripts baixados direto na shell."
     echo "- Indices imutaveis por hash: Acquire-By-Hash: yes."
-} > "$OUT_DIR/repo.policy"
+} > "$OUT_DIR/backports.policy"
 ( cd "$OUT_DIR" && find . -type f ! -name SHA256SUMS -print0 \
     | LC_ALL=C sort -z | xargs -0 sha256sum > SHA256SUMS )
-log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacotes), repo.policy, SHA256SUMS"
+log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacotes), backports.policy, SHA256SUMS"
 
 COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
 PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
@@ -189,7 +188,7 @@ cat > "$OUT_DIR/index.html" <<EOF
 <style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
 <h1>Repositório APT do Clover (clover)</h1>
-<p><strong>Clover</strong> — distribuição Linux para uso geral, leve e amigável, baseada no Devuan Testing Freia (Debian Forky sem systemd, semi-rolling, SysVinit, KDE Plasma 6), para qualquer país e idioma. Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
+<p><strong>Clover</strong> — distribuição Linux para uso geral, leve e amigável, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6), para qualquer país e idioma. Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
 <h2>Como usar</h2>
 <pre>sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
@@ -208,7 +207,7 @@ sudo apt update</pre>
 <li><code>clover-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
 <li><code>clover-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
 <li><code>clover-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
-<!-- 37 wallpapers Clover + wallpapers Breath (Bamboo padrão, Bamboo at Night, North, Foreland) vêm no pacote base (clover-base-config). -->
+<!-- Os 13 wallpapers do Clover vêm no pacote base (clover-base-config). -->
 <li><strong>Work and documents</strong> — ação na Central Clover: LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF, OCR e scanner, para qualquer país e idioma.</li>
 <li><code>clover-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
 </ul>
@@ -219,7 +218,7 @@ $PKG_ROWS
 <h2>Arquivos</h2>
 <ul>
 <li><a href="clover.list">clover.list</a> &middot; <a href="clover-archive-keyring.gpg">clover-archive-keyring.gpg</a> &middot; <a href="99-clover-repo">99-clover-repo</a> (pinning 600)</li>
-<li><a href="packages.manifest">packages.manifest</a> &middot; <a href="repo.policy">repo.policy</a> &middot; <a href="SHA256SUMS">SHA256SUMS</a></li>
+<li><a href="packages.manifest">packages.manifest</a> &middot; <a href="backports.policy">backports.policy</a> &middot; <a href="SHA256SUMS">SHA256SUMS</a></li>
 <li><a href="debian/dists/$SUITE/InRelease">debian/dists/$SUITE/InRelease</a> &middot; <a href="debian/dists/$SUITE/Release">Release</a> &middot; <a href="debian/dists/$SUITE/Release.gpg">Release.gpg</a></li>
 <li><a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages">Packages</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.gz">Packages.gz</a> &middot; <a href="debian/dists/$SUITE/$COMP/binary-$ARCH/Packages.bz2">Packages.bz2</a></li>
 </ul>
@@ -235,7 +234,7 @@ for need in clover-base-config clover-magic clover-calamares clover-desktop clov
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done
-for need in packages.manifest repo.policy SHA256SUMS 99-clover-repo; do
+for need in packages.manifest backports.policy SHA256SUMS 99-clover-repo; do
     [ -s "$OUT_DIR/$need" ] || die "artefato ausente no repositório: $need"
 done
 ( cd "$OUT_DIR" && sha256sum -c SHA256SUMS >/dev/null ) || die "SHA256SUMS do repositório não confere."

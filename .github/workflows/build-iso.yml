@@ -51,7 +51,7 @@ jobs:
   # 2. Build da ISO híbrida (BIOS+UEFI) com SysVinit
   # -------------------------------------------------------------------------
   build-iso:
-    name: Build ISO amd64 (Devuan Testing Freia / Forky, semi-rolling, SysVinit)
+    name: Build ISO amd64 (Devuan Excalibur / Trixie, SysVinit)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -133,7 +133,7 @@ jobs:
             dist/clover-amd64.iso
             dist/SHA256SUMS
             dist/packages.manifest
-            dist/repo.policy
+            dist/backports.policy
           if-no-files-found: error
           retention-days: 30
 
@@ -151,7 +151,7 @@ jobs:
             echo "### Arquivos"
             echo ""
             echo "- \`clover-amd64.iso\`: live e instalação, SysVinit, BIOS e UEFI"
-            echo "- \`SHA256SUMS\`, manifesto de pacotes e política de repositórios (semi-rolling)"
+            echo "- \`SHA256SUMS\`, manifesto de pacotes e política de backports"
           } > release-body.md
 
       - name: Release (tags v*)
@@ -163,7 +163,7 @@ jobs:
             dist/clover-amd64.iso
             dist/SHA256SUMS
             dist/packages.manifest
-            dist/repo.policy
+            dist/backports.policy
           generate_release_notes: true
 
   # -------------------------------------------------------------------------

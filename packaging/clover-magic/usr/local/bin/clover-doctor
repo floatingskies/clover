@@ -11,7 +11,7 @@
 #   - zram / swap
 #   - GPU / DRM
 #   - telemetry, snap and bloat
-#   - Devuan Testing (freia) sources, semi-rolling, essential services
+#   - backports pin (100), essential services
 #   - wallpapers and SDDM background
 #   - elogind, D-Bus, PipeWire, screen locker and power management
 #
@@ -253,10 +253,10 @@ elif command -v dpkg >/dev/null 2>&1; then
         fail "APT: dpkg --audit found problems (run: sudo apt --fix-broken install)."
     fi
 fi
-if grep -RhsE '^[[:space:]]*deb[[:space:]].*[[:space:]]freia([[:space:]]|$)' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | grep -q .; then
-    ok "Devuan Testing (freia) sources present (semi-rolling)."
+if [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports; then
+    ok "Backports pinned at 100 (opt-in)."
 else
-    warn "Devuan Testing (freia) sources not found (expected for a semi-rolling Clover)."
+    warn "Backports pin (priority 100) not found."
 fi
 if [ -f /etc/apt/preferences.d/99-clover-repo ] && grep -qE 'Pin-Priority:[[:space:]]*600' /etc/apt/preferences.d/99-clover-repo; then
     ok "Clover repository pinned at 600."
@@ -340,7 +340,7 @@ if command -v dpkg-query >/dev/null 2>&1; then
 fi
 
 # --- 6c. Discover catalog (AppStream data on Devuan) ---
-CATALOG_MAIN="/var/lib/swcatalog/yaml/devuan-freia-main_amd64.yml.gz"
+CATALOG_MAIN="/var/lib/swcatalog/yaml/devuan-excalibur-main_amd64.yml.gz"
 if [ -s "$CATALOG_MAIN" ] && gzip -cd "$CATALOG_MAIN" 2>/dev/null | grep -q 'org.devuan.devuan'; then
     ok "Discover catalog: AppStream data present with org.devuan.devuan."
 else
