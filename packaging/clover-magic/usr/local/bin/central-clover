@@ -35,7 +35,6 @@ if sys_path_added not in sys.path:
 from clover_i18n import CAT_DESC_PT, CAT_PT, get_language, tr, tr_action
 import socket
 import subprocess
-import sys
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
@@ -44,7 +43,6 @@ MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
 RESCUE = "/usr/local/bin/clover-rescue"
-BRASIL = "/usr/local/bin/clover-brasil"
 AM = "/usr/local/bin/clover-am"
 HELP = "/usr/local/bin/clover-help"
 INSTALL = "/usr/local/bin/clover-install"
@@ -154,7 +152,7 @@ ACTIONS = [
     {
         "id": "office",
         "title": "LibreOffice Fresh",
-        "desc": "Installs LibreOffice Fresh from backports: Writer, Calc, Impress, Draw, GTK3 and Portuguese.",
+        "desc": "Installs LibreOffice Fresh from backports: Writer, Calc, Impress, Draw, GTK3, English and Portuguese language support.",
         "cat": "software",
         "icon": "libreoffice-writer",
         "badge": "Office",
@@ -305,54 +303,14 @@ ACTIONS = [
         "cmd": "apt-get update && (/usr/local/bin/clover-store-catalog || (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force) || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
     },
     {
-        "id": "servicos-brasil",
-        "title": "Serviços do Brasil (app)",
-        "desc": "Abre o app Serviços do Brasil: atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.",
-        "cat": "software",
-        "icon": "internet-web-browser",
-        "badge": "Brasil",
-        "pkgs": ["clover-brasil"],
-        "tool": BRASIL,
-    },
-    {
-        "id": "brasil",
-        "title": "Kit Brasil (clover-brasil)",
-        "desc": "Everyday kit for Brazil: Portuguese (pt-BR) for Firefox and LibreOffice, spell check, work (clover-trabalho) and bills/documents (clover-financas).",
+        "id": "work",
+        "title": "Work and documents",
+        "desc": "Installs LibreOffice (Writer, Calc, Impress, Draw, GTK 3), Word-compatible fonts (Carlito, Caladea, Liberation), HomeBank for budgets, KeePassXC for passwords, PDF Arranger and qpdf for PDFs, OCRmyPDF with Tesseract, Simple Scan and Poppler utilities. Works offline for any country; the Portuguese language pack is included and English is built in.",
         "cat": "software",
         "icon": "applications-office",
-        "badge": "Brasil",
-        "pkgs": ["clover-brasil"],
-        "cmd": "apt-get update && apt-get install -y clover-brasil",
-    },
-    {
-        "id": "trabalho",
-        "title": "Work (clover-trabalho)",
-        "desc": "LibreOffice in Brazilian Portuguese (Writer, Calc, Impress, Draw, help) and Word-compatible fonts (Carlito, Caladea, Liberation) for documents, invoices and budgets.",
-        "cat": "software",
-        "icon": "applications-office",
-        "badge": "Brasil",
-        "pkgs": ["clover-trabalho"],
-        "cmd": "apt-get update && apt-get install -y clover-trabalho",
-    },
-    {
-        "id": "financas",
-        "title": "Bills and documents (clover-financas)",
-        "desc": "HomeBank for bills and monthly budget, KeePassXC for bank passwords, PDF Arranger/qpdf for boletos, OCR in Portuguese (OCRmyPDF) and Simple Scan.",
-        "cat": "software",
-        "icon": "accessories-calculator",
-        "badge": "Brasil",
-        "pkgs": ["clover-financas"],
-        "cmd": "apt-get update && apt-get install -y clover-financas",
-    },
-    {
-        "id": "cidadao",
-        "title": "Cidadania (clover-cidadao)",
-        "desc": "Serviços do Brasil, Chromium para sites do governo e dos bancos, Java para o IRPF, PDF Arranger e corretor ortográfico em português.",
-        "cat": "software",
-        "icon": "internet-web-browser",
-        "badge": "Brasil",
-        "pkgs": ["clover-cidadao"],
-        "cmd": "apt-get update && apt-get install -y clover-cidadao && echo \"clover-cidadao instalado: Serviços do Brasil, Chromium, Java, PDF Arranger e corretor.\"",
+        "badge": "Work",
+        "pkgs": ["libreoffice-writer", "homebank", "keepassxc"],
+        "cmd": "apt-get update && apt-get install -y libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation homebank keepassxc pdfarranger qpdf ocrmypdf tesseract-ocr simple-scan poppler-utils",
     },
     {
         "id": "apps-extras",
@@ -939,7 +897,7 @@ ACTIONS = [
 for _a in ACTIONS:
     tr_action(_a)
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["store", "servicos-brasil", "brasil", "cidadao", "update", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
+SHORTCUT_IDS = ["store", "work", "update", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
 
 
 # ---------------------------------------------------------------------------
@@ -1024,11 +982,16 @@ def run_gui():
     def init_state():
         return run_quiet(["ps", "-p", "1", "-o", "comm="]).strip() or "?"
 
+    pkg_cache = {}
+
     def pkg_installed(name):
         if not name:
             return None
+        if name in pkg_cache:
+            return pkg_cache[name]
         status = run_quiet(["dpkg-query", "-W", "-f=${Status}", name], timeout=2)
-        return "install ok installed" in status
+        pkg_cache[name] = "install ok installed" in status
+        return pkg_cache[name]
 
     def mem_usage():
         mem = run_quiet(["free", "-h"])
@@ -1117,7 +1080,7 @@ def run_gui():
     )
 
     class ActionRow(Gtk.ListBoxRow):
-        def __init__(self, action, parent_window):
+        def __init__(self, action, parent_window, show_cat=False):
             super().__init__()
             self.action = action
             self.parent_window = parent_window
@@ -1148,8 +1111,12 @@ def run_gui():
                 st = Gtk.Label(label=tr(state[0]))
                 st.get_style_context().add_class("dim-label")
                 box.pack_end(st, False, False, 0)
-            if action.get("badge"):
-                badge = Gtk.Label(label=action["badge"])
+            badge_text = action.get("badge") or ""
+            if show_cat:
+                cat_title = dict((c[0], c[1]) for c in CATEGORIES).get(action.get("cat"), "")
+                badge_text = f"{cat_title} - {badge_text}" if badge_text else cat_title
+            if badge_text:
+                badge = Gtk.Label(label=badge_text)
                 badge.get_style_context().add_class("dim-label")
                 box.pack_end(badge, False, False, 6)
 
@@ -1296,6 +1263,10 @@ def run_gui():
             header.set_title(tr(APP_NAME))
             header.set_subtitle(f"Clover GNU/Linux 27.1 - kernel {kernel_version()} - init {init_state()}")
             self.set_titlebar(header)
+            self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+            self.refresh_btn.set_tooltip_text(tr("Refresh installed state (F5)"))
+            self.refresh_btn.connect("clicked", lambda *_: self.refresh())
+            header.pack_start(self.refresh_btn)
             self.search = Gtk.SearchEntry()
             self.search.set_placeholder_text(tr("Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init"))
             self.search.set_width_chars(36)
@@ -1402,9 +1373,25 @@ def run_gui():
             dlg.run()
             dlg.destroy()
 
+        def refresh(self):
+            pkg_cache.clear()
+            self.rebuild()
+            self.show_toast(tr("Refreshed."))
+
         def on_key(self, _widget, event):
+            ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+            keyval = Gdk.keyval_to_lower(event.keyval)
+            if ctrl and keyval == Gdk.KEY_f:
+                self.search.grab_focus()
+                return True
+            if event.keyval == Gdk.KEY_F5 or (ctrl and keyval == Gdk.KEY_r):
+                self.refresh()
+                return True
             if event.keyval == Gdk.KEY_Escape and self.search.get_text():
                 self.search.set_text("")
+                return True
+            if event.keyval == Gdk.KEY_Escape and self.search.has_focus():
+                self.cards.grab_focus()
                 return True
             return False
 
@@ -1422,17 +1409,20 @@ def run_gui():
             acts = ACTIONS
             if is_installed_system():
                 acts = [a for a in acts if not a.get("live_only")]
-            if self.current_cat == "home" and not self.search_text:
-                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS
-                        if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
-            elif self.current_cat != "home":
-                acts = [a for a in acts if a["cat"] == self.current_cat]
             if self.search_text:
+                cat_titles = dict((c[0], c[1]) for c in CATEGORIES)
+
                 def match(a):
                     hay = " ".join([a["id"], a["title"], a["desc"], a["cat"],
+                                    cat_titles.get(a["cat"], ""),
                                     a.get("badge", ""), cmd_for(a)]).lower()
                     return all(tok in hay for tok in self.search_text.split())
-                acts = [a for a in acts if match(a)]
+                return [a for a in acts if match(a)]
+            if self.current_cat == "home":
+                acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS
+                        if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
+            else:
+                acts = [a for a in acts if a["cat"] == self.current_cat]
             return acts
 
         def rebuild(self):
@@ -1462,7 +1452,7 @@ def run_gui():
                 row.add(lbl)
                 self.cards.add(row)
             for act in acts:
-                self.cards.add(ActionRow(act, self))
+                self.cards.add(ActionRow(act, self, bool(self.search_text)))
             self.cards.show_all()
 
         def on_row_activated(self, _lb, row):

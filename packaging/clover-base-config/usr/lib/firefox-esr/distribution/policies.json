@@ -2,24 +2,19 @@
   "policies": {
     "Bookmarks": [
       {
-        "Title": "Brasil",
-        "Folder": "Brasil",
-        "Description": "Sites uteis do dia a dia no Brasil (governo, correios e bancos).",
+        "Title": "Work & Study",
+        "Folder": "Work & Study",
+        "Description": "Useful sites for work, study and everyday life, in any country.",
         "Placement": "toolbar",
         "Children": [
-          { "Title": "gov.br", "URL": "https://www.gov.br/", "Placement": "toolbar" },
-          { "Title": "Meu INSS", "URL": "https://meu.inss.gov.br/", "Placement": "toolbar" },
-          { "Title": "Receita Federal (Meu Imposto de Renda)", "URL": "https://www.gov.br/receitafederal/pt-br", "Placement": "toolbar" },
-          { "Title": "Carteira de Trabalho Digital", "URL": "https://www.gov.br/pt-br/servicos/obter-a-carteira-de-trabalho-digital", "Placement": "toolbar" },
-          { "Title": "Correios (rastreio)", "URL": "https://rastreamento.correios.com.br/", "Placement": "toolbar" },
-          { "Title": "Caixa", "URL": "https://www.caixa.gov.br/", "Placement": "toolbar" },
-          { "Title": "Banco do Brasil", "URL": "https://www.bb.com.br/", "Placement": "toolbar" },
-          { "Title": "Itau", "URL": "https://www.itau.com.br/", "Placement": "toolbar" },
-          { "Title": "Bradesco", "URL": "https://www.bradesco.com.br/", "Placement": "toolbar" },
-          { "Title": "Santander", "URL": "https://www.santander.com.br/", "Placement": "toolbar" },
-          { "Title": "Nubank", "URL": "https://nubank.com.br/", "Placement": "toolbar" },
-          { "Title": "Mercado Pago", "URL": "https://www.mercadopago.com.br/", "Placement": "toolbar" },
-          { "Title": "e-Titulo (TSE)", "URL": "https://www.tse.jus.br/" , "Placement": "toolbar" }
+          { "Title": "Google", "URL": "https://www.google.com/", "Placement": "toolbar" },
+          { "Title": "Gmail", "URL": "https://mail.google.com/", "Placement": "toolbar" },
+          { "Title": "Google Drive", "URL": "https://drive.google.com/", "Placement": "toolbar" },
+          { "Title": "Google Maps", "URL": "https://maps.google.com/", "Placement": "toolbar" },
+          { "Title": "Wikipedia", "URL": "https://www.wikipedia.org/", "Placement": "toolbar" },
+          { "Title": "GitHub", "URL": "https://github.com/", "Placement": "toolbar" },
+          { "Title": "Stack Overflow", "URL": "https://stackoverflow.com/", "Placement": "toolbar" },
+          { "Title": "YouTube", "URL": "https://www.youtube.com/", "Placement": "toolbar" }
         ]
       }
     ]

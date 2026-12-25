@@ -1,7 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Clover Help
+Name[pt_BR]=Ajuda do Clover
 Comment=Offline guide: internet, apps, updates, themes, init freedom and more.
+Comment[pt_BR]=Guia offline: internet, apps, atualizações, temas, liberdade de init e mais.
 Exec=/usr/local/bin/clover-help
 Icon=clover-help
 Terminal=false

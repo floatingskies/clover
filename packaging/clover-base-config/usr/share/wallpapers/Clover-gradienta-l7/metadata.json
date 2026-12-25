@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-gradienta-l7",
+        "License": "Unsplash License",
+        "Name": "Gradienta L7"
+    }
+}

@@ -134,15 +134,9 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk
+        from gi.repository import GLib, Gtk
     except Exception:
         return None
-
-    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        try:
-            signal.signal(sig, lambda *_: Gtk.main_quit())
-        except Exception:
-            pass
 
     def show_message(text, kind=Gtk.MessageType.INFO):
         dlg = Gtk.MessageDialog(transient_for=win, modal=True, message_type=kind,
@@ -181,6 +175,11 @@ def run_gui():
     status.set_xalign(0)
     root.pack_start(status, False, False, 0)
 
+    def refresh_status():
+        core, gui = status_lines()
+        status.set_text(f"{core}  |  {gui}")
+        return False
+
     listbox = Gtk.ListBox()
     listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
     sc = Gtk.ScrolledWindow()
@@ -213,9 +212,11 @@ def run_gui():
 
     buttons = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
     btn_run = Gtk.Button(label=tr("Run"))
+    btn_refresh = Gtk.Button(label=tr("Refresh"))
     btn_close = Gtk.Button(label=tr("Close"))
     buttons.pack_end(btn_close, False, False, 0)
     buttons.pack_end(btn_run, False, False, 0)
+    buttons.pack_start(btn_refresh, False, False, 0)
     root.pack_start(buttons, False, False, 0)
 
     def on_select(_lb, row):
@@ -240,14 +241,21 @@ def run_gui():
             return
         if not run_magic(a["title"] + " (Clover AM)", a["cmd"]):
             show_message(tr("clover-magic-cmd was not found."), Gtk.MessageType.ERROR)
+            return
+        # Refresh the install state when the admin command finishes.
+        GLib.timeout_add_seconds(3, refresh_status)
 
     listbox.connect("row-selected", on_select)
     listbox.connect("row-activated", lambda _lb, row: do_action(row.act))
     btn_run.connect("clicked", lambda *_: do_action(selected["act"]))
+    btn_refresh.connect("clicked", lambda *_: refresh_status())
     btn_close.connect("clicked", lambda *_: win.close())
     btn_run.set_sensitive(bool(rows))
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
+    # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
     Gtk.main()
     return True
 

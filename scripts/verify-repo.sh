@@ -302,19 +302,21 @@ for asset in \
     usr/share/themes/Clover/gtk-3.0/gtk.css; do
     [ -s "packaging/clover-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
 done
-WP_ROOT="packaging/clover-wallpapers"
-WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -ge 20 ]; then ok "community wallpapers extra (clover-wallpapers): $WP_COUNT images, including clover-main.jpg"; else fail "too few wallpapers in clover-wallpapers ($WP_COUNT; expected >= 20)"; fi
+WP_ROOT="packaging/clover-base-config"
+WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
+if [ "$WP_COUNT" -eq 31 ]; then ok "new wallpapers: $WP_COUNT project images installed in clover-base-config"; else fail "expected 31 wallpapers in clover-base-config ($WP_COUNT found)"; fi
 if python3 - <<'PYW'
 import json, os
 from pathlib import Path
-root = Path('packaging/clover-wallpapers')
+root = Path('packaging/clover-base-config')
 bg = root/'usr/share/backgrounds/clover'
 wp = root/'usr/share/wallpapers'
 imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
 pkgs = sorted(d for d in wp.iterdir() if d.is_dir())
+assert len(imgs) == 31, imgs
 assert len(pkgs) == len(imgs), (len(pkgs), len(imgs))
 ids = set()
+linked = set()
 for d in pkgs:
     m = d/'metadata.json'
     assert m.is_file(), d
@@ -334,10 +336,13 @@ for d in pkgs:
         assert tgt.startswith('/usr/share/backgrounds/clover/'), tgt
         assert (bg/Path(tgt).name).is_file(), tgt
         assert f.stem.count('x') == 1, f.name
+        linked.add(Path(tgt).name)
     shot_tgt = os.readlink(shots[0])
     assert (bg/Path(shot_tgt).name).is_file(), shot_tgt
+    linked.add(Path(shot_tgt).name)
+assert linked == set(imgs), sorted(set(imgs) - linked)
 PYW
-then ok "community wallpapers extra: $WP_COUNT KDE selector packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in clover-wallpapers"; fi
+then ok "31 Clover wallpapers in base and 31 KDE selector packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in clover-base-config"; fi
 
 # KDE/SDDM vanilla: only the Clover menu-logo icons, typography and the
 # Konsole Clover profile. No custom appletsrc/kwinrc/plasma layout/colour schemes.
@@ -381,7 +386,7 @@ else
     fail "SDDM still offers Wayland, misses the X11 session/kwin-x11/diversion, or live autologin is not protected from /etc/sddm.conf written by live-config"
 fi
 # Default wallpaper: SDDM Breeze theme + Plasma desktop (Breeze global theme).
-DEFWP="clover-eduardo-bresciani-N-S75zDzW2c.jpg"
+DEFWP="dan-lazar-VSC6ju1vb5I-unsplash.jpg"
 SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
 LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
 if [ -s packaging/clover-base-config/usr/share/backgrounds/clover/$DEFWP ] \
@@ -390,13 +395,12 @@ if [ -s packaging/clover-base-config/usr/share/backgrounds/clover/$DEFWP ] \
     && [ -s "$LNFD" ] \
     && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover$/{ok=1} END{exit !ok}' "$LNFD" \
     && grep -q '^\[kdeglobals\]\[Icons\]$' "$LNFD" \
-    && cmp -s packaging/clover-base-config/usr/share/backgrounds/clover/$DEFWP packaging/clover-wallpapers/usr/share/backgrounds/clover/$DEFWP \
     && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover/metadata.json ] \
     && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/$DEFWP" ] \
     && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
-    ok "default wallpaper: Eduardo Bresciani photo in the SDDM Breeze theme (theme.conf.user) and in the Plasma desktop (Breeze global theme Image=Clover)"
+    ok "default wallpaper: Dan Lazar photo in the SDDM Breeze theme (theme.conf.user) and in the Plasma desktop (Breeze global theme Image=Clover)"
 else
     fail "default wallpaper for SDDM/Plasma missing or incomplete"
 fi
@@ -634,7 +638,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo servicos-brasil flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam brasil trabalho financas cidadao apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -917,24 +921,18 @@ else
     fail "dynamic desktop icon sync incomplete"
 fi
 
-# --- Serviços do Brasil app, clover-cidadao, typography sync, SDDM wallpaper and migration ---
-if [ -x packaging/clover-brasil/usr/local/bin/clover-brasil ] \
-    && python3 packaging/clover-brasil/usr/local/bin/clover-brasil --text 2>/dev/null | grep -q 'Serviços do Brasil' \
-    && python3 packaging/clover-brasil/usr/local/bin/clover-brasil --dry-run 2>/dev/null | grep -q 'Meu INSS' \
-    && [ -x packaging/clover-brasil/etc/skel/Desktop/clover-brasil.desktop ] \
-    && grep -q '^/etc/skel/Desktop/clover-brasil.desktop$' packaging/clover-brasil/DEBIAN/conffiles \
-    && grep -q 'clover-brasil.desktop' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q '"id": "servicos-brasil"' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "Serviços do Brasil app (clover-brasil): GUI + --text/--dry-run, desktop shortcut, sync and Control Center action"
+# --- General-use tools: no Brazil-only packages, generic work tools, typography sync, SDDM wallpaper and migration ---
+if [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] && [ ! -e packaging/clover-financas ] \
+    && [ ! -e packaging/clover-cidadao ] && [ ! -e packaging/clover-wallpapers ]; then
+    ok "Brazil-only packages and extra wallpaper package removed"
 else
-    fail "Serviços do Brasil app incomplete"
+    fail "Brazil-only packages or clover-wallpapers still present"
 fi
-if grep -q '^Depends: clover-brasil, chromium, default-jre' packaging/clover-cidadao/DEBIAN/control \
-    && grep -q 'clover-cidadao' scripts/build-repo.sh \
-    && grep -q '"id": "cidadao"' packaging/clover-magic/usr/local/bin/central-clover; then
-    ok "clover-cidadao metapackage (Serviços do Brasil, Chromium, Java, PDF Arranger) in repository and Control Center"
+if grep -q '"id": "work"' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -q '"id": "servicos-brasil"\|"id": "brasil"\|"id": "trabalho"\|"id": "financas"\|"id": "cidadao"' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "Control Center: generic Work and documents action replaces Brazil-only actions"
 else
-    fail "clover-cidadao missing from control, build-repo.sh or Control Center"
+    fail "Control Center still has Brazil-only actions or misses Work and documents"
 fi
 if grep -q 'rustc' packaging/clover-devel/DEBIAN/control && grep -q 'cargo' packaging/clover-devel/DEBIAN/control \
     && grep -q 'clang' packaging/clover-devel/DEBIAN/control && grep -q 'lld' packaging/clover-devel/DEBIAN/control \
@@ -999,7 +997,7 @@ else
     fail "clover-typography-sync did not merge keys correctly"
 fi
 if bash packaging/clover-magic/usr/local/bin/clover-wallpaper-sync --dry-run \
-        --file packaging/clover-base-config/usr/share/backgrounds/clover/clover-eduardo-bresciani-N-S75zDzW2c.jpg 2>/dev/null \
+        --file packaging/clover-base-config/usr/share/backgrounds/clover/dan-lazar-VSC6ju1vb5I-unsplash.jpg 2>/dev/null \
         | grep -q 'tema do SDDM'; then
     ok "clover-wallpaper-sync: copies the Plasma wallpaper to the SDDM Breeze theme (dry-run ok)"
 else
@@ -1068,8 +1066,7 @@ for f in \
     packaging/clover-magic/usr/local/bin/clover-help \
     packaging/clover-magic/usr/local/bin/clover-services \
     packaging/clover-magic/usr/local/bin/clover-rescue \
-    packaging/clover-magic/usr/local/bin/clover-welcome \
-    packaging/clover-brasil/usr/local/bin/clover-brasil; do
+    packaging/clover-magic/usr/local/bin/clover-welcome; do
     grep -q 'signal.SIGTERM' "$f" && grep -q 'GLib.unix_signal_add' "$f" || { SIG_OK=0; fail "$f: missing SIGTERM/SIGINT/SIGHUP handler for logout/shutdown"; }
 done
 [ "$SIG_OK" -eq 1 ] && ok "Clover GTK tools close themselves on SIGTERM/SIGINT/SIGHUP (logout/reboot/shutdown does not wait for them)"
@@ -1079,11 +1076,11 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^themes' \
     && printf '%s\n' "$HELP_DRY" | grep -q '^init' \
     && printf '%s\n' "$HELP_DRY" | grep -q '^migrar' \
-    && printf '%s\n' "$HELP_DRY" | grep -q '^brasil' \
+    && printf '%s\n' "$HELP_DRY" | grep -q '^work' \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
     && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 27.1'; then
-    ok "clover-help: Python/GTK 3 guide with themes, init, migration and Brasil topics"
+    ok "clover-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
 else
     fail "clover-help without text/dry-run or new content"
 fi
@@ -1139,30 +1136,20 @@ if grep -qx 'breeze-gtk-theme' config/packages.list \
 else
     fail "Breeze GTK 3 theme incomplete (package, skel config, clover-look or actions)"
 fi
-if [ -s packaging/clover-brasil/DEBIAN/control ] \
-    && [ -s packaging/clover-trabalho/DEBIAN/control ] \
-    && [ -s packaging/clover-financas/DEBIAN/control ] \
-    && grep -q 'Depends: clover-trabalho, clover-financas, firefox-esr-l10n-pt-br' packaging/clover-brasil/DEBIAN/control \
-    && grep -q 'hunspell-pt-br' packaging/clover-brasil/DEBIAN/control \
-    && grep -q 'libreoffice-l10n-pt-br' packaging/clover-trabalho/DEBIAN/control \
-    && grep -q 'homebank' packaging/clover-financas/DEBIAN/control \
-    && grep -q 'keepassxc' packaging/clover-financas/DEBIAN/control \
-    && grep -q 'ocrmypdf' packaging/clover-financas/DEBIAN/control \
-    && grep -q 'clover-brasil' packaging/clover-extras/DEBIAN/control \
-    && grep -q 'clover-brasil' scripts/build-repo.sh \
-    && grep -q 'clover-trabalho' scripts/build-repo.sh \
-    && grep -q 'clover-financas' scripts/build-repo.sh \
-    && grep -q '"id": "brasil"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q '"id": "trabalho"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q '"id": "financas"' packaging/clover-magic/usr/local/bin/central-clover \
+if grep -q '"id": "work"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'homebank' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'keepassxc' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'ocrmypdf' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'libreoffice-writer' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'fonts-crosextra-carlito' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'org.onlyoffice.desktopeditors' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'us.zoom.Zoom' packaging/clover-magic/usr/local/bin/central-clover \
-    && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^brasil' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-help --dry-run 2>/dev/null | grep -q '^work' \
     && [ -s packaging/clover-base-config/usr/lib/firefox-esr/distribution/policies.json ] \
     && grep -q '/usr/lib/firefox-esr/distribution/policies.json' packaging/clover-base-config/DEBIAN/conffiles; then
-    ok "Brazil expansion: clover-brasil/clover-trabalho/clover-financas metapackages, actions (HomeBank, KeePassXC, PDF/OCR, OnlyOffice/Zoom), help topic and Firefox Brasil bookmarks"
+    ok "general work tools: Work and documents action (LibreOffice, fonts, HomeBank, KeePassXC, PDF/OCR, OnlyOffice/Zoom), help topic and Firefox bookmarks"
 else
-    fail "Brazil expansion incomplete (metapackages, actions, help topic or Firefox bookmarks)"
+    fail "general work tools incomplete (actions, help topic or Firefox bookmarks)"
 fi
 if python3 - <<'PYB'
 import json
@@ -1171,14 +1158,20 @@ p = Path('packaging/clover-base-config/usr/lib/firefox-esr/distribution/policies
 d = json.loads(p.read_text(encoding='utf-8'))
 bm = d['policies']['Bookmarks']
 txt = json.dumps(d, ensure_ascii=False)
-assert bm and bm[0]['Folder'] == 'Brasil', 'Bookmarks folder Brasil missing'
-for site in ('https://www.gov.br/', 'https://meu.inss.gov.br/', 'https://www.caixa.gov.br/', 'https://www.bb.com.br/', 'https://www.mercadopago.com.br/', 'https://rastreamento.correios.com.br/'):
+assert bm and bm[0]['Folder'] == 'Work & Study', 'Bookmarks folder Work & Study missing'
+for site in ('https://www.google.com/', 'https://mail.google.com/', 'https://drive.google.com/', 'https://www.wikipedia.org/', 'https://github.com/', 'https://stackoverflow.com/'):
     assert site in txt, site
+assert 'Brasil' not in txt, 'country-only bookmarks must not remain'
 PYB
 then
-    ok "Firefox ESR policies.json: Brasil bookmarks folder (gov.br, INSS, Receita, Correios, banks) valid JSON"
+    ok "Firefox ESR policies.json: Work & Study bookmarks folder (global sites) valid JSON and no country-only folder"
 else
-    fail "Firefox ESR Brasil bookmarks policies.json invalid or incomplete"
+    fail "Firefox ESR Work & Study bookmarks policies.json invalid or incomplete"
+fi
+if grep -RhsE 'clover-brasil|clover-trabalho|clover-financas|clover-cidadao|clover-wallpapers|Serviços do Brasil|Servicos do Brasil|Kit Brasil' packaging scripts/build-repo.sh config README.md docs 2>/dev/null | grep -q .; then
+    fail "Brazil-only package or documentation references remain"
+else
+    ok "no Brazil-only package or documentation references remain; system is general-purpose for any country"
 fi
 if grep -qx 'plasma-discover' config/packages.list \
     && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
@@ -1218,12 +1211,13 @@ if grep -qx 'kwin-x11' config/packages.list && grep -qx 'kde-plasma-desktop' con
 else
     fail "packages.list missing kwin-x11 or plasma-workspace (X11/Wayland sessions)"
 fi
-if [ "$(sed -n 's/^Package:[[:space:]]*//p' packaging/clover-wallpapers/DEBIAN/control)" = "clover-wallpapers" ] \
-    && grep -q 'clover-wallpapers' packaging/clover-extras/DEBIAN/control \
-    && grep -q 'clover-wallpapers' scripts/build-repo.sh; then
-    ok "community wallpapers: separate clover-wallpapers package, included in clover-extras and repository"
+if [ ! -e packaging/clover-wallpapers ] && [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] \
+    && [ ! -e packaging/clover-financas ] && [ ! -e packaging/clover-cidadao ] \
+    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 31 ] \
+    && ! grep -q 'clover-wallpapers\|clover-brasil' packaging/clover-extras/DEBIAN/control scripts/build-repo.sh; then
+    ok "wallpapers in base: 31 images in clover-base-config; old wallpaper and Brazil packages removed from extras/repository"
 else
-    fail "clover-wallpapers package/listing missing"
+    fail "wallpapers in base or old package removal incomplete"
 fi
 
 # --- Repo pre-installed + clover-update + repository action ---
@@ -1606,7 +1600,7 @@ if [ -n "$REPO_DIR" ]; then
         fi
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then

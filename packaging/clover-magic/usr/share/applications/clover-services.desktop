@@ -7,4 +7,5 @@ Exec=/usr/local/bin/clover-services
 Icon=clover-services
 Terminal=false
 Categories=System;Settings;
+Keywords=clover;services;init;sysvinit;runit;start;stop;servicos;
 StartupNotify=true

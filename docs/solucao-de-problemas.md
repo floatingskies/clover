@@ -30,7 +30,7 @@
 | Atualizar o sistema sem reinstalar | Instalação antiga do Clover | `sudo clover-migrate` (veja `--check` e `--dry-run`); ele atualiza os pacotes e sincroniza tipografia, pastas XDG, perfil do Konsole e SDDM sem sobrescrever preferências |
 | O fundo da tela de login (SDDM) não é o do Plasma | `theme.conf.user` desatualizado | `sudo clover-wallpaper-sync` (ou a ação "Wallpaper do Plasma no SDDM" na Central) |
 | A fonte parece diferente entre KDE, GTK e Konsole | Perfil do usuário sem as chaves de tipografia | `clover-typography-sync` (como o próprio usuário) adiciona só as chaves que faltam; o `clover-migrate` já faz isso para todos os usuários |
-| O app Serviços do Brasil não abre o site | Sem navegador padrão ou `xdg-open` | Instale o Firefox ESR ou o Chromium (o `clover-cidadao` traz o Chromium) e rode `xdg-settings set default-web-browser firefox-esr.desktop` |
+| O LibreOffice ou as ferramentas de trabalho não abriram | Pacote não instalado | `sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3` ou Central Clover > Software > Work and documents. Os favoritos do Firefox não abrem sem navegador padrão: rode `xdg-settings set default-web-browser firefox-esr.desktop` |
 
 ## Instalação no disco
 

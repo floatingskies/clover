@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Jeromey Balderrama"
+            }
+        ],
+        "Id": "Clover-jeromey-balderrama",
+        "License": "Unsplash License",
+        "Name": "Jeromey Balderrama"
+    }
+}

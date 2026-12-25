@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "MIUI 12.5 Stock"
+            }
+        ],
+        "Id": "Clover-miui-wallpaper-2",
+        "License": "MIUI Stock",
+        "Name": "MIUI 12.5 Wallpaper 2"
+    }
+}

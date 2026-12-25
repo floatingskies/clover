@@ -8,4 +8,5 @@ Exec=/usr/local/bin/central-clover
 Icon=clover-center
 Terminal=false
 Categories=System;Settings;
+Keywords=clover;central;control;settings;drivers;themes;update;apps;
 StartupNotify=true

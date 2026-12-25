@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Sergei A"
+            }
+        ],
+        "Id": "Clover-sergei-a",
+        "License": "Unsplash License",
+        "Name": "Sergei A"
+    }
+}

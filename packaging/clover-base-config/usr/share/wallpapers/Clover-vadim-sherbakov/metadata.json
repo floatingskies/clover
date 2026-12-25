@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Vadim Sherbakov"
+            }
+        ],
+        "Id": "Clover-vadim-sherbakov",
+        "License": "Unsplash License",
+        "Name": "Vadim Sherbakov"
+    }
+}

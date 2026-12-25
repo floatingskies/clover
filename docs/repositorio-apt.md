@@ -11,7 +11,7 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
 1. **Pacotes do Clover** (`packaging/`):
    - `clover-base-config`, `clover-magic`, `clover-calamares`, `clover-archive-keyring`, `clover-repo`, `clover-apt-guard`;
-   - metapacotes: `clover-desktop`, `clover-extras`, `clover-brasil`, `clover-trabalho`, `clover-financas`, `clover-cidadao`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-multimedia`, `clover-rescue`;
+   - metapacotes: `clover-desktop`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-multimedia`, `clover-rescue`;
    - editores: `clover-vscode` e `clover-vscodium` (só chave + fonte APT assinada da Microsoft e do VSCodium; o `code` e o `codium` são baixados pelo APT direto dos repositórios oficiais, sem snap e sem `.deb` grande no `gh-pages`);
    - os índices usam `Acquire-By-Hash: yes` (diretório `by-hash/SHA256` com `Packages*` imutáveis) e a página `index.html` lista todos os pacotes com a versão.
 2. **Rebuilds upstream** (`upstream/rebuild.conf` e `upstream/patches/<pacote>/`):
@@ -71,11 +71,7 @@ Sem chave, o script gera um `Release` sem assinatura e avisa. O workflow de publ
 
 ```bash
 sudo apt install clover-desktop   # identidade + Central + Calamares + repo + guarda
-sudo apt install clover-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + ferramentas de desenvolvimento + clover-brasil (o que é pesado fica fora da ISO padrão)
-sudo apt install clover-brasil    # Serviços do Brasil + trabalho + contas e documentos + português pt-BR (Firefox, corretor, LibreOffice)
-sudo apt install clover-trabalho  # LibreOffice em português + fontes compatíveis com Word
-sudo apt install clover-financas  # HomeBank, KeePassXC, PDF Arranger, qpdf, OCRmyPDF, Tesseract pt-BR, Simple Scan
-sudo apt install clover-cidadao   # Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger e corretor
+sudo apt install clover-extras    # LibreOffice Fresh 26.x + GIMP, Inkscape, Krita, Blender, Kdenlive, OBS + ferramentas de desenvolvimento (o que é pesado fica fora da ISO padrão)
 sudo apt install clover-gaming    # GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux)
 sudo apt install clover-devel     # GCC/G++ e Clang/LLD, cmake, ninja, gdb, Rust (rustc/cargo), Python 3, Node.js/npm, git, jq, shellcheck
 sudo apt install clover-design    # GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio

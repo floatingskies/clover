@@ -130,12 +130,15 @@ def run_gui():
     header.set_title(APP_NAME)
     header.set_subtitle(tr("Start, stop and enable services - works with SysVinit (runit optional)"))
     win.set_titlebar(header)
+    refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+    refresh_btn.set_tooltip_text(tr("Refresh"))
+    header.pack_start(refresh_btn)
 
     root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
     win.add(root)
 
     search = Gtk.SearchEntry()
-    search.set_placeholder_text("Filter services...")
+    search.set_placeholder_text(tr("Filter services..."))
     search.set_margin_start(10)
     search.set_margin_end(10)
     search.set_margin_top(8)
@@ -164,12 +167,19 @@ def run_gui():
     selected = {"name": None}
     rows = {}
 
+    def update_sensitivity():
+        active = selected["name"] is not None
+        for b in (btn_status, btn_start, btn_stop, btn_restart, btn_enable, btn_disable):
+            b.set_sensitive(active)
+
     def populate(flt=""):
+        keep = selected["name"]
         for r in listbox.get_children():
             listbox.remove(r)
         rows.clear()
         flt = flt.strip().lower()
         first = None
+        target = None
         for name, enabled in list_services():
             if flt and flt not in name.lower():
                 continue
@@ -188,18 +198,21 @@ def run_gui():
             rows[name] = row
             if first is None:
                 first = row
+            if keep and name == keep:
+                target = row
         listbox.show_all()
-        if first:
-            listbox.select_row(first)
-            selected["name"] = first.svc_name
+        chosen = target or first
+        if chosen:
+            listbox.select_row(chosen)
+            selected["name"] = chosen.svc_name
+            update_sensitivity()
         else:
             selected["name"] = None
+            update_sensitivity()
 
     def on_select(_lb, row):
         selected["name"] = row.svc_name if row is not None else None
-        active = selected["name"] is not None
-        for b in (btn_status, btn_start, btn_stop, btn_restart, btn_enable, btn_disable):
-            b.set_sensitive(active)
+        update_sensitivity()
 
     def do_action(key):
         name = selected["name"]
@@ -216,16 +229,15 @@ def run_gui():
             GLib.timeout_add_seconds(2, lambda: (populate(search.get_text()), False)[1])
 
     listbox.connect("row-selected", on_select)
+    listbox.connect("row-activated", lambda _lb, _row: do_action("status"))
     search.connect("search-changed", lambda e: populate(e.get_text()))
+    refresh_btn.connect("clicked", lambda *_: populate(search.get_text()))
     btn_status.connect("clicked", lambda *_: do_action("status"))
     btn_start.connect("clicked", lambda *_: do_action("start"))
     btn_stop.connect("clicked", lambda *_: do_action("stop"))
     btn_restart.connect("clicked", lambda *_: do_action("restart"))
     btn_enable.connect("clicked", lambda *_: do_action("enable"))
     btn_disable.connect("clicked", lambda *_: do_action("disable"))
-    select_all = Gtk.Button(label=tr("Select all"))
-    buttons.pack_end(select_all, False, False, 0)
-    select_all.hide()
 
     populate()
     win.connect("destroy", Gtk.main_quit)

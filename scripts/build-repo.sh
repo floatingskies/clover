@@ -188,7 +188,7 @@ cat > "$OUT_DIR/index.html" <<EOF
 <style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
 <h1>Repositório APT do Clover (clover)</h1>
-<p><strong>Clover</strong> — distribuição brasileira, tradicional e leve, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6). Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
+<p><strong>Clover</strong> — distribuição Linux para uso geral, leve e amigável, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6), para qualquer país e idioma. Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
 <h2>Como usar</h2>
 <pre>sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
@@ -207,11 +207,8 @@ sudo apt update</pre>
 <li><code>clover-design</code> — design e criação: GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio.</li>
 <li><code>clover-extras</code> — extras sob demanda (fora do ISO padrão): LibreOffice Fresh 26.x, design e desenvolvimento.</li>
 <li><code>clover-gaming</code> — otimização para jogos: GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e sysctl de jogos (estilo MX Linux).</li>
-<li><code>clover-wallpapers</code> — extras da comunidade: papéis de parede do Clover (não vêm no ISO padrão).</li>
-<li><code>clover-brasil</code> — kit Brasil: trabalho, contas e documentos + português (pt-BR), favoritos do Firefox e emojis.</li>
-<li><code>clover-trabalho</code> — trabalho: LibreOffice em português e fontes compatíveis com Word.</li>
-<li><code>clover-financas</code> — contas e documentos: HomeBank, KeePassXC, PDF, OCR em português e scanner.</li>
-<li><code>clover-cidadao</code> — cidadania: Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger e corretor.</li>
+<!-- Os 13 wallpapers do Clover vêm no pacote base (clover-base-config). -->
+<li><strong>Work and documents</strong> — ação na Central Clover: LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF, OCR e scanner, para qualquer país e idioma.</li>
 <li><code>clover-rescue</code> — recuperação: GParted, TestDisk, smartmontools, ddrescue, partclone, fsarchiver, memtest86+, Timeshift.</li>
 </ul>
 <h2>Pacotes neste repositório ($COUNT pacotes)</h2>
@@ -233,7 +230,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-brasil clover-trabalho clover-financas clover-cidadao clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-wallpapers clover-archive-keyring clover-repo clover-apt-guard; do
+for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

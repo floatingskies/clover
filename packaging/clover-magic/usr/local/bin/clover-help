@@ -80,12 +80,12 @@ A theme uses the upstream Breeze (light) or Breeze Dark colour scheme and
 changes the GTK 3 theme and the Breeze/Breeze Dark icons (with the Clover
 logo in the Start menus). The change is live: no logout and no restart.
 
-Wallpapers: the default is a Clover community photo (Eduardo Bresciani),
-both on the Plasma desktop and on the SDDM Breeze login screen. More Clover
-community wallpapers are an extra package (not installed by default):
-  sudo apt install clover-wallpapers
-Then right click the desktop > Configure Desktop > Wallpaper and choose the
-Clover images.
+Wallpapers: 31 Clover wallpapers come in the base package (Unsplash photos,
+MIUI 12.5 Stock images, the project Forest image and the default Dan Lazar
+photo). The default is the Dan Lazar photo, both on the Plasma desktop and on
+the SDDM Breeze login screen. Right click the desktop > Configure Desktop >
+Wallpaper and choose any Clover image (Clover, Clover Adrian Rosco, Clover
+Gradienta, Clover Matterhorn 3, Clover Emanuela Meli, and more).
 
 Use the current Plasma wallpaper on the login screen:
   clover-wallpaper-sync
@@ -203,63 +203,47 @@ Flatpak (universal apps):
   flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
   flatpak install flathub APP_NAME
 
-Brazil kits (Clover repository):
-  clover-brasil     Serviços do Brasil app + work + bills kit + Portuguese packs
-  clover-trabalho   LibreOffice in Portuguese + Word-compatible fonts
-  clover-financas   HomeBank, KeePassXC, PDF tools, OCR in Portuguese, scanner
-  clover-cidadao   Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger
+Work and documents (any country or language):
+  Clover Control Center > Software > Work and documents
+  Installs LibreOffice, Word-compatible fonts, HomeBank, KeePassXC,
+  PDF Arranger, qpdf, OCRmyPDF with Tesseract, Simple Scan and Poppler.
 Apps outside Debian (OnlyOffice and Zoom, from Flathub):
   Clover Control Center > Software > OnlyOffice and Zoom (Flatpak)
 
 Included: Firefox, Dolphin (files), Konsole (terminal), Kate (text), Okular
 (PDF), Ark (zip), calculator, image viewer and KDE utilities.
 """),
-    ("brasil", "Brasil: contas, trabalho e documentos", """Dia a dia no Brasil
+    ("work", "Work, office and documents", """Work, office and documents
 
-Tudo funciona offline, sem nuvem e com os arquivos no seu computador.
+Works offline, without a cloud account and with your files on your computer.
+Works in any country or language: English is built into LibreOffice and the
+Portuguese language pack is included.
 
-Kit completo (repositorio do Clover):
-  sudo apt install clover-brasil
-  ou pelo Clover Control Center > Software > Kit Brasil (clover-brasil).
+Install from Clover Control Center > Software > Work and documents, or:
+  sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress \\
+    libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br \\
+    fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation \\
+    homebank keepassxc pdfarranger qpdf ocrmypdf tesseract-ocr \\
+    simple-scan poppler-utils
 
-Aplicativo Servicos do Brasil (ja incluso no clover-brasil):
-  clover-brasil
-Atalho unico para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Familia,
-Gov.br, Receita Federal (IRPF), Carteira de Trabalho Digital, CNH, TSE,
-Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br, WhatsApp Web,
-e-mail e reunioes. Tudo abre no seu navegador padrao, com busca, sem guardar
-dados e sem nuvem. Atalho na Area de Trabalho e no menu de aplicativos.
+Office (LibreOffice):
+  - Writer, Calc, Impress and Draw for text, spreadsheets and slides.
+  - Word-compatible fonts: Carlito, Caladea and Liberation.
+  - ONLYOFFICE Desktop Editors (via Flatpak) for newer Office files.
 
-Pagar contas e cuidar de documentos (clover-financas):
-  - HomeBank: contas pessoais, boletos e orcamento do mes.
-  - KeePassXC: cofre de senhas e chaves dos bancos (uma senha forte so).
-  - PDF Arranger e qpdf: juntar, dividir ou girar boletos e PDFs.
-  - OCRmyPDF com Tesseract em portugues: deixar PDFs digitalizados
-    pesquisaveis (ex.: comprovantes e contas antigas).
-  - Simple Scan: digitalizar documentos pelo scanner ou pela camera.
+Money, passwords and documents:
+  - HomeBank: personal accounts, bills to pay and monthly budget.
+  - KeePassXC: password and key vault (one strong password).
+  - PDF Arranger and qpdf: merge, split or rotate PDFs.
+  - OCRmyPDF with Tesseract: make scanned PDFs searchable.
+  - Simple Scan: scan documents with a scanner or camera.
 
-Trabalhar e estudar (clover-trabalho):
-  - LibreOffice em portugues do Brasil (Writer, Calc, Impress, Draw).
-  - Fontes compativeis com Word (Carlito, Caladea, Liberation).
-  - ONLYOFFICE Desktop Editors (via Flatpak) para arquivos novos do Office.
+Meetings and remote work:
+  - Zoom and ONLYOFFICE: Clover Control Center > Software > OnlyOffice and Zoom (Flatpak).
+  - Print and scan: Clover Control Center > Network > Printers.
 
-Internet segura para bancos e gov.br:
-  - Use sempre o site oficial digitado por voce ou os favoritos "Brasil"
-    do Firefox: gov.br, Meu INSS, Receita Federal, Carteira de Trabalho
-    Digital, Correios e os principais bancos (Caixa, Banco do Brasil, Itau,
-    Bradesco, Santander, Nubank, Mercado Pago).
-  - Nunca instale extensoes ou programas pedidos por ligacao, SMS ou
-    mensagem de WhatsApp. Banco nao pede senha por telefone.
-  - O cadeado na barra do Firefox mostra que o site e seguro.
-  - Confira o comprovante e guarde o PDF do boleto ou da transferencia.
-
-Reunioes e trabalho remoto:
-  - Zoom e ONLYOFFICE: Clover Control Center > Software >
-    OnlyOffice and Zoom (Flatpak).
-  - Imprimir e digitalizar: Clover Control Center > Network > Printers.
-
-Atualizacoes: mantenha o sistema em dia em Clover Control Center > System >
-Update the system ou no KDE Discover (Updates).
+Updates: keep the system current in Clover Control Center > System >
+Update the system or KDE Discover (Updates).
 """),
     ("update", "Update system and kernel", """Update the system and the kernel
 
@@ -362,7 +346,11 @@ TOPICS_BY_ID = {tid: (title, text) for tid, title, text in TOPICS}
 
 
 def localized_topics():
-    return [(tid, tr_help(tid, title, text)[0], tr_help(tid, title, text)[1]) for tid, title, text in TOPICS]
+    out = []
+    for tid, title, text in TOPICS:
+        ltitle, ltext = tr_help(tid, title, text)
+        out.append((tid, ltitle, ltext))
+    return out
 
 
 def print_text(topic_id=None):
@@ -384,18 +372,22 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import Gtk, GLib
+        from gi.repository import Gdk, Gtk, GLib
     except Exception:
         return None
 
     image_icon = "/usr/share/pixmaps/clover-help.png"
     win = Gtk.Window(title=f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
     win.set_default_size(960, 660)
-    if os.path.isfile(image_icon):
-        try:
-            win.set_icon_from_file(image_icon)
-        except Exception:
-            pass
+    for icon_path in (image_icon,
+                      "/usr/share/icons/hicolor/256x256/apps/clover-help.png",
+                      "/usr/share/pixmaps/clover-logo.png"):
+        if os.path.isfile(icon_path):
+            try:
+                win.set_icon_from_file(icon_path)
+            except Exception:
+                pass
+            break
 
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
@@ -428,10 +420,15 @@ def run_gui():
     right.set_border_width(14)
     root.pack_start(right, True, True, 0)
 
+    head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
     topic_title = Gtk.Label()
     topic_title.set_xalign(0)
     topic_title.set_markup("<b>First steps</b>")
-    right.pack_start(topic_title, False, False, 0)
+    head.pack_start(topic_title, True, True, 0)
+    copy_btn = Gtk.Button(label=tr("Copy"))
+    copy_btn.set_tooltip_text(tr("Copy topic"))
+    head.pack_end(copy_btn, False, False, 0)
+    right.pack_start(head, False, False, 0)
 
     scroller = Gtk.ScrolledWindow()
     scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
@@ -452,13 +449,22 @@ def run_gui():
     right.pack_start(scroller, True, True, 0)
 
     row_by_id = {}
+    current_topic = {"text": ""}
 
     def show_topic(tid):
         title, text = TOPICS_BY_ID.get(tid, TOPICS[0])
         title, text = tr_help(tid, title, text)
+        current_topic["text"] = text
         topic_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
         buf.set_text(text)
         buf.place_cursor(buf.get_start_iter())
+
+    def on_copy(_btn):
+        text = current_topic["text"]
+        if not text:
+            return
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+        copy_btn.set_label(tr("Copied!"))
 
     def on_row(_lb, row):
         if row is not None:
@@ -501,6 +507,19 @@ def run_gui():
         populate(entry.get_text())
 
     search.connect("search-changed", on_search)
+    copy_btn.connect("clicked", on_copy)
+
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        if ctrl and Gdk.keyval_to_lower(event.keyval) == Gdk.KEY_f:
+            search.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_Escape and search.get_text():
+            search.set_text("")
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
     populate()
 
     win.connect("destroy", Gtk.main_quit)

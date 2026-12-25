@@ -95,6 +95,13 @@ UI_PT = {
     "Actions": "Ações",
     "Welcome to Clover": "Bem-vindo ao Clover",
     "Close": "Fechar",
+    "Copy topic": "Copiar tópico",
+    "Refresh": "Atualizar",
+    "Refreshed.": "Atualizado.",
+    "Refresh installed state (F5)": "Atualizar estado instalado (F5)",
+    "Filter services...": "Filtrar serviços...",
+    "File:": "Arquivo:",
+    "Attach this file to a bug report or support request.": "Anexe este arquivo a um relato de erro ou pedido de suporte.",
     "Clover Help": "Ajuda do Clover",
     "Search topics...": "Buscar tópicos...",
     "No topic found": "Nenhum tópico encontrado",
@@ -239,7 +246,7 @@ ACTION_PT = {
     "update": ("Atualizar o sistema", "apt update + upgrade + autoremove + clean. Mantém o Clover atualizado.", "Manutenção"),
     "init": ("Sistema de boot (init)", "Abre o clover-init: SysVinit por padrão, runit opcional para o próximo boot. O systemd nunca é imposto.", "Init"),
     "doctor": ("Diagnóstico do sistema", "Verificação só de leitura: init, APT, backports, GPU, memória, serviços e firmware.", "Só leitura"),
-    "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3 e português.", "Escritório"),
+    "office": ("LibreOffice Fresh", "Instala o LibreOffice Fresh dos backports: Writer, Calc, Impress, Draw, GTK3, com suporte a inglês e português.", "Escritório"),
     "kernel": ("Kernel atual (backports)", "Instala o kernel mais novo do excalibur-backports com headers. O kernel LTS continua no GRUB.", "Backports"),
     "zram": ("zram (mais swap)", "Usa zram com lz4, 75% da RAM e prioridade 100 pelo serviço SysVinit do Clover. Rápido em CPUs antigas e notebooks com pouca RAM.", "Pouca RAM"),
     "rescue": ("Ferramentas de recuperação", "Abre o clover-rescue: GParted, TestDisk, smartctl, ddrescue/fsarchiver, Timeshift e diagnóstico.", "Resgate"),
@@ -254,11 +261,7 @@ ACTION_PT = {
     "store": ("Loja de aplicativos (Discover)", "Abre o KDE Discover: buscar, instalar, remover e atualizar programas dos repositórios do Clover, Devuan e Debian (APT). Apps do Flatpak também aparecem quando o Flatpak está ativo.", "Loja"),
     "am": ("Apps AppImage (AM + AM-GUI)", "Gerencia apps AppImage com o AM (ivan-hc/AM): instala ou atualiza a loja gráfica AM-GUI, abre o AM-GUI, atualiza todos os apps AppImage ou abre o AM no terminal.", "AppImage"),
     "loja-catalogo": ("Atualizar catálogo da Loja", "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.", "Loja"),
-    "servicos-brasil": ("Serviços do Brasil (app)", "Abre o app Serviços do Brasil: atalhos para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família, Gov.br, Receita Federal (IRPF), Carteira de Trabalho, CNH, TSE, Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br e WhatsApp Web.", "Brasil"),
-    "brasil": ("Kit Brasil (clover-brasil)", "Kit do dia a dia no Brasil: português (pt-BR) para Firefox e LibreOffice, corretor, trabalho (clover-trabalho) e contas/documentos (clover-financas).", "Brasil"),
-    "trabalho": ("Trabalho (clover-trabalho)", "LibreOffice em português do Brasil (Writer, Calc, Impress, Draw, ajuda) e fontes compatíveis com Word (Carlito, Caladea, Liberation) para documentos, notas e orçamentos.", "Brasil"),
-    "financas": ("Contas e documentos (clover-financas)", "HomeBank para contas e orçamento do mês, KeePassXC para senhas dos bancos, PDF Arranger/qpdf para boletos, OCR em português (OCRmyPDF) e Simple Scan.", "Brasil"),
-    "cidadao": ("Cidadania (clover-cidadao)", "Serviços do Brasil, Chromium para sites do governo e dos bancos, Java para o IRPF, PDF Arranger e corretor ortográfico em português.", "Brasil"),
+    "work": ("Trabalho e documentos", "Instala LibreOffice (Writer, Calc, Impress, Draw, GTK 3), fontes compatíveis com Word (Carlito, Caladea, Liberation), HomeBank para orçamento, KeePassXC para senhas, PDF Arranger e qpdf para PDFs, OCRmyPDF com Tesseract, Simple Scan e utilitários Poppler. Funciona offline em qualquer país; o pacote de português está incluído e o inglês já vem no LibreOffice.", "Trabalho"),
     "apps-extras": ("OnlyOffice e Zoom (Flatpak)", "Apps que o Debian não traz: ONLYOFFICE Desktop Editors (arquivos Word, Excel e PowerPoint) e reuniões Zoom, do Flathub, mais o backend Flatpak do Discover.", "Flatpak"),
     "codecs": ("Codecs de multimídia", "Vídeo, áudio e streaming: ffmpeg, VLC e plugins do GStreamer (bad/ugly/libav/alsa).", "Multimídia"),
     "jogos": ("Steam e Lutris (Flatpak)", "Instala Flatpak/Flathub, o backend Flatpak do Discover e o KCM do Flatpak, mais os apps Steam e Lutris. Use com o clover-gaming para melhor desempenho.", "Jogos"),
@@ -374,12 +377,11 @@ O tema usa o esquema de cores Breeze (claro) ou Breeze Dark original e muda
 o tema GTK 3 e os ícones Breeze/Breeze Dark (com o logo do Clover nos menus
 Iniciar). A mudança é na hora: sem logout e sem reiniciar.
 
-Papéis de parede: o padrão é uma foto da comunidade Clover (Eduardo
-Bresciani), no desktop do Plasma e na tela de login do SDDM (tema Breeze).
-Mais papéis de parede da comunidade são um pacote extra:
-  sudo apt install clover-wallpapers
-Depois clique com o botão direito no desktop > Configurar Desktop > Papel de
-parede e escolha as imagens do Clover.
+Papéis de parede: 31 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, a imagem Forest do projeto e a foto padrão). O padrão
+é a foto de Dan Lazar, no desktop do Plasma e na tela de login do SDDM (tema
+Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
+de parede e escolha qualquer imagem do Clover (Clover, Clover Adrian Rosco,
+Clover Gradienta e outras).
 
 Usar o papel de parede atual do Plasma na tela de login:
   clover-wallpaper-sync
@@ -498,11 +500,10 @@ Flatpak (apps universais):
   flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
   flatpak install flathub NOME_DO_APP
 
-Kits Brasil (repositório do Clover):
-  clover-brasil     app Serviços do Brasil + trabalho + contas + português
-  clover-trabalho   LibreOffice em português + fontes compatíveis com Word
-  clover-financas   HomeBank, KeePassXC, PDFs, OCR em português, scanner
-  clover-cidadao    Serviços do Brasil, Chromium, Java (IRPF), PDF Arranger
+Work, office and documents (any language/country):
+  Central Clover > Software > Work and documents
+  Instala LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC,
+  PDF Arranger, qpdf, OCRmyPDF com Tesseract, Simple Scan e Poppler.
 Apps fora do Debian (OnlyOffice e Zoom, do Flathub):
   Central Clover > Software > OnlyOffice e Zoom (Flatpak)
 
@@ -510,47 +511,33 @@ Incluídos: Firefox, Dolphin (arquivos), Konsole (terminal), Kate (texto),
 Okular (PDF), Ark (zip), calculadora, visualizador de imagens e utilitários
 do KDE.
 """),
-    "brasil": ("Brasil: contas, trabalho e documentos", """Dia a dia no Brasil
+    "work": ("Trabalho, escritório e documentos", """Trabalho, escritório e documentos
 
-Tudo funciona offline, sem nuvem e com os arquivos no seu computador.
+Funciona offline, sem nuvem e com os arquivos no seu computador. Serve para
+qualquer país e idioma: o inglês já vem no LibreOffice e o pacote de
+português está incluído.
 
-Kit completo (repositório do Clover):
-  sudo apt install clover-brasil
-  ou pela Central Clover > Software > Kit Brasil (clover-brasil).
+Instale pela Central Clover > Software > Trabalho e documentos, ou:
+  sudo apt install libreoffice-writer libreoffice-calc libreoffice-impress \\
+    libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br \\
+    fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation \\
+    homebank keepassxc pdfarranger qpdf ocrmypdf tesseract-ocr \\
+    simple-scan poppler-utils
 
-Aplicativo Serviços do Brasil (já incluído no clover-brasil):
-  clover-brasil
-Atalho único para Caixa, Banco do Brasil, FGTS, Meu INSS, Bolsa Família,
-Gov.br, Receita Federal (IRPF), Carteira de Trabalho Digital, CNH, TSE,
-Correios, MEI, Simples Nacional, eSocial, Consumidor.gov.br, WhatsApp Web,
-e-mail e reuniões. Tudo abre no navegador padrão, com busca, sem guardar
-dados e sem nuvem. Atalho na Área de Trabalho e no menu de aplicativos.
-
-Pagar contas e cuidar de documentos (clover-financas):
-  - HomeBank: contas pessoais, boletos e orçamento do mês.
-  - KeePassXC: cofre de senhas e chaves dos bancos (uma senha forte só).
-  - PDF Arranger e qpdf: juntar, dividir ou girar boletos e PDFs.
-  - OCRmyPDF com Tesseract em português: deixar PDFs digitalizados
-    pesquisáveis.
-  - Simple Scan: digitalizar documentos pelo scanner ou pela câmera.
-
-Trabalhar e estudar (clover-trabalho):
-  - LibreOffice em português do Brasil (Writer, Calc, Impress, Draw).
-  - Fontes compatíveis com Word (Carlito, Caladea, Liberation).
+Escritório (LibreOffice):
+  - Writer, Calc, Impress e Draw para textos, planilhas e apresentações.
+  - Fontes compatíveis com Word: Carlito, Caladea e Liberation.
   - ONLYOFFICE Desktop Editors (via Flatpak) para arquivos novos do Office.
 
-Internet segura para bancos e gov.br:
-  - Use sempre o site oficial digitado por você ou os favoritos "Brasil"
-    do Firefox: gov.br, Meu INSS, Receita Federal, Carteira de Trabalho
-    Digital, Correios e os principais bancos.
-  - Nunca instale extensões ou programas pedidos por ligação, SMS ou
-    mensagem de WhatsApp. Banco não pede senha por telefone.
-  - O cadeado na barra do Firefox mostra que o site é seguro.
-  - Confira o comprovante e guarde o PDF do boleto ou da transferência.
+Contas, senhas e documentos:
+  - HomeBank: contas pessoais, contas a pagar e orçamento do mês.
+  - KeePassXC: cofre de senhas e chaves (uma senha forte só).
+  - PDF Arranger e qpdf: juntar, dividir ou girar PDFs.
+  - OCRmyPDF com Tesseract: deixar PDFs digitalizados pesquisáveis.
+  - Simple Scan: digitalizar documentos pelo scanner ou pela câmera.
 
 Reuniões e trabalho remoto:
-  - Zoom e ONLYOFFICE: Central Clover > Software > OnlyOffice e Zoom
-    (Flatpak).
+  - Zoom e ONLYOFFICE: Central Clover > Software > OnlyOffice e Zoom (Flatpak).
   - Imprimir e digitalizar: Central Clover > Rede > Impressoras.
 
 Atualizações: mantenha o sistema em dia em Central Clover > Sistema >

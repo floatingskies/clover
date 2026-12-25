@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Laminda Nickla"
+            }
+        ],
+        "Id": "Clover-laminda-nickla",
+        "License": "Unsplash License",
+        "Name": "Laminda Nickla"
+    }
+}

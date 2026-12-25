@@ -129,7 +129,7 @@ else
     ok "Panel in the standard Plasma 6 layout (no custom appletsrc)."
 fi
 
-# --- 0c. Clover tools, Serviços do Brasil and pending reboot ---
+# --- 0c. Clover tools and pending reboot ---
 for tool in clover-migrate clover-wallpaper-sync clover-typography-sync clover-desktop-sync central-clover; do
     if [ -x "/usr/local/bin/$tool" ]; then
         ok "Tool available: /usr/local/bin/$tool."
@@ -137,14 +137,6 @@ for tool in clover-migrate clover-wallpaper-sync clover-typography-sync clover-d
         warn "Tool missing: /usr/local/bin/$tool (reinstall clover-magic)."
     fi
 done
-if command -v dpkg-query >/dev/null 2>&1 \
-    && dpkg-query -W -f='${Status}' clover-brasil 2>/dev/null | grep -q "install ok installed"; then
-    if [ -x /usr/local/bin/clover-brasil ]; then
-        ok "Serviços do Brasil app installed (clover-brasil)."
-    else
-        warn "clover-brasil is installed but /usr/local/bin/clover-brasil is missing (reinstall clover-brasil)."
-    fi
-fi
 RUNNING_KERNEL="$(uname -r 2>/dev/null || true)"
 LATEST_KERNEL="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1 | sed 's|.*/vmlinuz-||')"
 if [ -n "$LATEST_KERNEL" ] && [ -n "$RUNNING_KERNEL" ] && [ "$LATEST_KERNEL" != "$RUNNING_KERNEL" ]; then
@@ -378,12 +370,11 @@ if [ -f "$SDDM_CONF" ]; then
 else
     warn "SDDM Breeze theme has no configuration in $SDDM_CONF."
 fi
-if command -v dpkg-query >/dev/null 2>&1; then
-    if dpkg-query -W -f='${Status}' clover-wallpapers 2>/dev/null | grep -q "install ok installed"; then
-        ok "Package clover-wallpapers installed (extra wallpapers in the Plasma selector)."
-    else
-        ok "Extra wallpapers not installed (optional: sudo apt install clover-wallpapers)."
-    fi
+WP_COUNT="$(find /usr/share/backgrounds/clover -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
+if [ "$WP_COUNT" -ge 31 ] && [ -d /usr/share/wallpapers/Clover ]; then
+    ok "Clover wallpapers installed: $WP_COUNT images in the Plasma wallpaper selector."
+else
+    warn "Clover wallpapers incomplete ($WP_COUNT found; reinstall clover-base-config)."
 fi
 
 # --- 8. elogind, audio (PipeWire), session and screen lock ---
@@ -441,9 +432,9 @@ if [ "$TEXT" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -
     printf '%s\n' "$FULL"
 else
     if [ "$FAILS" -gt 0 ]; then
-        zenity --error --title="Clover Doctor" --text="$FULL" --width=640 2>/dev/null || printf '%s\n' "$FULL"
+        zenity --error --no-markup --title="Clover Doctor" --text="$FULL" --width=900 --height=640 2>/dev/null || printf '%s\n' "$FULL"
     else
-        zenity --info --title="Clover Doctor" --text="$FULL" --width=640 2>/dev/null || printf '%s\n' "$FULL"
+        zenity --info --no-markup --title="Clover Doctor" --text="$FULL" --width=900 --height=640 2>/dev/null || printf '%s\n' "$FULL"
     fi
 fi
 

@@ -118,6 +118,7 @@ echo
 sudo mkdir -p /var/log/clover 2>/dev/null || true
 printf '%s | exec | %s | exit=%s | %s\n' "\$(date -Is 2>/dev/null || date)" "\$TITLE" "\$STATUS" "\$CMD" 2>/dev/null | sudo tee -a ${LOG_FILE_Q} >/dev/null 2>&1 || true
 read -r -p "Press ENTER to close this window..." _ || true
+rm -f -- "\$0"
 exit \$STATUS
 EOF
 else
@@ -127,14 +128,18 @@ echo "View-only mode: the command was NOT executed."
 echo "To run it, open a terminal and run the command above with sudo."
 echo
 read -r -p "Press ENTER to close this window..." _ || true
+rm -f -- "$0"
 exit 0
 EOF
 fi
 chmod +x "$RUNNER"
 
+# The runner deletes itself at the end, so a terminal that returns at once
+# (reusing an existing Konsole window) cannot remove the file too early.
 if command -v konsole >/dev/null 2>&1 && [ "$TEXT_MODE" -eq 0 ]; then
     konsole --title "Clover - $TITLE" --hold -e bash "$RUNNER"
+elif command -v x-terminal-emulator >/dev/null 2>&1 && [ "$TEXT_MODE" -eq 0 ]; then
+    x-terminal-emulator -e bash "$RUNNER"
 else
     bash "$RUNNER"
 fi
-rm -f "$RUNNER"

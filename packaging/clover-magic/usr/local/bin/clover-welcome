@@ -31,7 +31,6 @@ RELEASE = "27.1 (Alfredo)"
 CENTRAL = "/usr/local/bin/central-clover"
 HELP = "/usr/local/bin/clover-help"
 RESCUE = "/usr/local/bin/clover-rescue"
-BRASIL = "/usr/local/bin/clover-brasil"
 INSTALL = "/usr/local/bin/clover-install"
 DOCTOR = "/usr/local/bin/clover-doctor"
 INIT = "/usr/local/bin/clover-init"
@@ -68,13 +67,6 @@ def base_actions():
             "desc": "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.",
             "exec": ["/usr/bin/plasma-discover"],
             "icon": "system-software-install",
-        },
-        {
-            "id": "brasil",
-            "title": "Serviços do Brasil",
-            "desc": "Contas, FGTS, INSS, Receita Federal (IRPF), MEI, documentos, Correios e WhatsApp Web em um só lugar.",
-            "exec": [BRASIL],
-            "icon": "internet-web-browser",
         },
         {
             "id": "help",
@@ -155,7 +147,7 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import GdkPixbuf, GLib, Gtk
+        from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
     except Exception:
         return None
 
@@ -302,6 +294,14 @@ def run_gui():
     foot.pack_end(close_btn, False, False, 0)
     root.pack_start(foot, False, False, 0)
 
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        if event.keyval == Gdk.KEY_Escape or (ctrl and Gdk.keyval_to_lower(event.keyval) == Gdk.KEY_w):
+            win.close()
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
     win.show_all()
     win.connect("destroy", Gtk.main_quit)
     # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.

@@ -17,7 +17,7 @@
  - Themes:                clover-look clover|raspberry|pop (+ -dark)
  - Wallpaper to SDDM:     clover-wallpaper-sync
  - Update without reinstall: clover-migrate
- - Serviços do Brasil:    clover-brasil
+ - Work and documents:    Clover Control Center > Software
  - Help:                  clover-help
  - Signed APT repo:       /etc/apt/sources.list.d/clover.list (pre-installed)
 

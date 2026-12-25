@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-plasmanica-6",
+        "License": "Unsplash License",
+        "Name": "Plasmanica 6"
+    }
+}
