@@ -199,7 +199,8 @@ sudo apt update</pre>
 <p><strong>Editores:</strong> o repositório do Clover não hospeda os .deb do VS Code/VSCodium. Instale <code>clover-vscode</code> ou <code>clover-vscodium</code>: eles adicionam a chave e a fonte APT assinada, e o APT baixa <code>code</code>/<code>codium</code> direto do repositório oficial da Microsoft/VSCodium.</p>
 <h2>Metapacotes Clover</h2>
 <ul>
-<li><code>clover-desktop</code> — identidade, Central Clover, Calamares, repositório e guarda.</li>
+<li><code>clover-desktop</code> — identidade, Central Clover, Calamares, Yogurt (CLI + GUI), repositório e guarda.</li>
+<li><code>clover-yogurt</code> — gerenciador de pacotes APT simples: <code>yogurt</code> (CLI) e <code>yogurt-gui</code> (GTK 3).</li>
 <li><code>clover-devel</code> — desenvolvimento: GCC/G++ e Clang/LLD, make, cmake, ninja, gdb, Rust (rustc e cargo), Python 3, Node.js/npm, git, jq, shellcheck.</li>
 <li><code>clover-multimedia</code> — multimidia: VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer.</li>
 <li><code>clover-vscode</code> — repositorio oficial assinado da Microsoft para instalar o VS Code (<code>code</code>) pelo APT.</li>
@@ -230,7 +231,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
+for need in clover-base-config clover-magic clover-calamares clover-yogurt clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

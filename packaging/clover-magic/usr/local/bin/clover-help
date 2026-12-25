@@ -22,11 +22,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.0"
-RELEASE = "26.12.0 (Alfredo)"
+APP_VERSION = "26.12.1"
+RELEASE = "26.12.1 (Alfredo)"
 
 TOPICS = [
-    ("start", "First steps", """Welcome to Clover GNU/Linux 26.12.0 (Alfredo)
+    ("start", "First steps", """Welcome to Clover GNU/Linux 26.12.1 (Alfredo)
 
 Clover is a universal, friendly Linux distribution based on Devuan Excalibur
 (Debian 13 Trixie without systemd). It works with SysVinit by default and lets
@@ -47,8 +47,8 @@ command before it runs. You can close any window and keep working.
 Clover Breath is built on Manjaro Breath
 (https://gitlab.manjaro.org/artwork/themes/breath, CC-BY-SA-4.0):
   - CloverBreath / CloverBreathDark colour schemes and Plasma styles:
-    Manjaro Breath layout and colours adapted with Clover green accents
-    (47,125,58 selection/focus; 78,156,88 hover in dark).
+    original Manjaro Breath colours (same values as Breath Light/Dark),
+    with the Clover logo and Breath layout.
   - Breeze / Breeze Dark icons with the Clover logo in the Start menus
     (Kickoff, Kicker and Dashboard).
   - Breeze window decoration (the same decoration used by Manjaro Breath).

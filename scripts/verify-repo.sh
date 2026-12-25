@@ -129,7 +129,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26\.12\.0$' "$ctl" && ok "$pkg: Version 26.12.0" || fail "$pkg: Version is not 26.12.0"
+        grep -q '^Version: 26\.12\.1$' "$ctl" && ok "$pkg: Version 26.12.1" || fail "$pkg: Version is not 26.12.1"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -151,7 +151,7 @@ for pkgdir in packaging/*/; do
     fi
 done
 
-for f in packaging/clover-magic/usr/local/bin/* packaging/clover-base-config/etc/init.d/*; do
+for f in packaging/clover-magic/usr/local/bin/* packaging/clover-yogurt/usr/local/bin/* packaging/clover-base-config/etc/init.d/*; do
     [ -e "$f" ] || continue
     [ -x "$f" ] && ok "executable: $f" || fail "not executable (chmod +x): $f"
 done
@@ -258,9 +258,9 @@ else
 fi
 OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
-    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12.0' "$OSR" \
+    && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12.1' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12.0 and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12.1 and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -288,7 +288,6 @@ fi
 # --- Assets: Clover logo, Clover symbolic, new wallpapers ---
 for asset in \
     usr/share/pixmaps/clover-logo.png \
-    usr/share/pixmaps/clover-tux.png \
     usr/share/pixmaps/clover-wordmark.png \
     usr/share/pixmaps/distributor-logo.png \
     usr/share/icons/hicolor/256x256/apps/clover-logo.png \
@@ -413,11 +412,13 @@ fi
 # Default wallpaper: SDDM Breeze theme + Plasma desktop (Clover Breath, Bamboo).
 DEFWP="Bamboo.jpg"
 DEFWP_PATH="/usr/share/backgrounds/breath/$DEFWP"
+SDDM_BG="/usr/share/sddm/themes/breeze/Bamboo.jpg"
 SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
 LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
 if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
+    && [ -s "packaging/clover-base-config$SDDM_BG" ] \
     && [ -s "$SDDMU" ] && grep -q '^type=image$' "$SDDMU" \
-    && grep -qx "background=$DEFWP_PATH" "$SDDMU" \
+    && grep -qx "background=$SDDM_BG" "$SDDMU" \
     && [ -s "$LNFD" ] \
     && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Bamboo$/{ok=1} END{exit !ok}' "$LNFD" \
     && grep -q '^\[kdeglobals\]\[General\]$' "$LNFD" \
@@ -432,7 +433,7 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
-    ok "default wallpaper + look: Bamboo (Manjaro Breath) in SDDM and Plasma, CloverBreath scheme + Breeze icons + Breeze decoration + Image=Bamboo"
+    ok "default wallpaper + look: edited Bamboo (Manjaro Breath) in SDDM, Plasma, GRUB and splash; original Breath colours in CloverBreath + Breeze icons + Breeze decoration"
 else
     fail "default wallpaper for SDDM/Plasma missing or incomplete"
 fi
@@ -453,7 +454,7 @@ for t in Breath Breath-Dark Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-
     fi
 done
 THEME_OK=1
-for c in CloverBreath CloverBreathDark BreathLight BreathDark Bamboo Blender BreathDarkNeutral GimpDark Mojito YouTube; do
+for c in CloverBreath CloverBreathLight CloverBreathDark BreathLight BreathDark Bamboo Blender BreathDarkNeutral GimpDark Mojito YouTube; do
     [ -s "packaging/clover-base-config/usr/share/color-schemes/$c.colors" ] || { THEME_OK=0; fail "color scheme missing: $c"; }
 done
 for t in breath breath-dark breath-light CloverBreath CloverBreathDark CloverBreathLight; do
@@ -465,19 +466,31 @@ for l in org.clover.breath.desktop org.clover.breath-dark.desktop org.clover.bre
         && [ -s "packaging/clover-base-config/usr/share/plasma/look-and-feel/$l/contents/defaults" ] \
         || { THEME_OK=0; fail "Plasma look-and-feel missing: $l"; }
 done
-grep -q '^BackgroundNormal=47,125,58$' packaging/clover-base-config/usr/share/color-schemes/CloverBreath.colors \
-    && grep -q '^BackgroundNormal=47,125,58$' packaging/clover-base-config/usr/share/color-schemes/CloverBreathDark.colors \
-    && grep -q '^DecorationHover=78,156,88$' packaging/clover-base-config/usr/share/color-schemes/CloverBreathDark.colors \
-    || { THEME_OK=0; fail "Clover Breath color schemes are not based on Clover green"; }
+diff -q <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/CloverBreath.colors) <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/BreathLight.colors) >/dev/null \
+    && diff -q <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/CloverBreathLight.colors) <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/BreathLight.colors) >/dev/null \
+    && diff -q <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/CloverBreathDark.colors) <(tail -n +4 packaging/clover-base-config/usr/share/color-schemes/BreathDark.colors) >/dev/null \
+    && diff -q <(tail -n +4 packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreathLight/colors) <(tail -n +4 packaging/clover-base-config/usr/share/plasma/desktoptheme/breath-light/colors) >/dev/null \
+    && diff -q <(tail -n +4 packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreathDark/colors) <(tail -n +4 packaging/clover-base-config/usr/share/plasma/desktoptheme/breath-dark/colors) >/dev/null \
+    && grep -q '^ColorScheme=CloverBreath$' packaging/clover-base-config/usr/share/color-schemes/CloverBreath.colors \
+    && grep -q '^ColorScheme=CloverBreathDark$' packaging/clover-base-config/usr/share/color-schemes/CloverBreathDark.colors \
+    || { THEME_OK=0; fail "Clover Breath color schemes must use the original Manjaro Breath colors"; }
+grep -q '^ColorScheme=CloverBreathLight$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath-light.desktop/contents/defaults \
+    && grep -q '^ColorScheme=CloverBreathDark$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath-dark.desktop/contents/defaults \
+    && grep -q '^Theme=org.clover.breath-dark.desktop$' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath-dark.desktop/contents/defaults \
+    || { THEME_OK=0; fail "Clover Breath look-and-feel defaults incomplete"; }
 LOGO_OK=1
 for lf in packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/icons/manjaro.svgz \
     packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/icons/start.svgz \
     packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/splash/images/manjarologo.svgz; do
     gzip -cd "$lf" > "$TMP/clover-breath-logo.svg" 2>/dev/null && grep -q 'Clover GNU/Linux' "$TMP/clover-breath-logo.svg" || LOGO_OK=0
 done
+for lf in org.clover.breath.desktop org.clover.breath-dark.desktop; do
+    [ -s "packaging/clover-base-config/usr/share/plasma/look-and-feel/$lf/contents/splash/images/background.png" ] || LOGO_OK=0
+    grep -q 'Kirigami.Units.gridUnit \* 6' "packaging/clover-base-config/usr/share/plasma/look-and-feel/$lf/contents/splash/Splash.qml" || LOGO_OK=0
+done
 if [ "$LOGO_OK" -eq 1 ] \
     && ! grep -REqs 'pamac' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts; then
-    ok "Clover Breath assets: Clover logo in Plasma style and splash, layouts use KDE Discover instead of Pamac"
+    ok "Clover Breath assets: Bamboo splash backgrounds with bigger Clover logo, Clover logo in Plasma style, layouts use KDE Discover instead of Pamac"
 else
     THEME_OK=0; fail "Clover Breath logo/splash or Discover launcher missing"
 fi
@@ -493,7 +506,7 @@ if [ -s packaging/clover-base-config/etc/skel/.config/kwinrc ] \
 else
     THEME_OK=0; fail "skel kwinrc missing Breeze decoration (or extra plasma/lock overrides present)"
 fi
-[ "$THEME_OK" -eq 1 ] && ok "Clover Breath default: Manjaro Breath assets adapted with Clover green, Breeze icons/decoration, Breath GTK, Clover look-and-feel and upstream Breath options" \
+[ "$THEME_OK" -eq 1 ] && ok "Clover Breath default: Manjaro Breath assets with original Breath colours, Breeze icons/decoration, Breath GTK, Clover look-and-feel and upstream Breath options" \
     || fail "Clover Breath theme integration incomplete"
 if [ -s packaging/clover-base-config/etc/fonts/conf.d/99-clover-hinting.conf ] \
     && [ -s packaging/clover-base-config/etc/gtk-3.0/settings.ini ] \
@@ -525,39 +538,43 @@ else
 fi
 BE="packaging/clover-calamares/etc/calamares/branding/clover"
 if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
-    && grep -q 'SidebarBackground:         "#eef5ef"' "$BE/branding.desc" \
+    && grep -q 'SidebarBackground:         "#f4f7fb"' "$BE/branding.desc" \
+    && grep -q 'SidebarBackgroundCurrent:  "#35bfa4"' "$BE/branding.desc" \
     && grep -q 'QWidget#mainApp' "$BE/stylesheet.qss" \
     && grep -q 'QWidget#sidebarApp' "$BE/stylesheet.qss" \
-    && grep -q 'Clover GNU/Linux 26.12.0 (Alfredo)' "$BE/branding.desc" \
+    && grep -q 'Clover GNU/Linux 26.12.1 (Alfredo)' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26\.12\.1$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
-    && [ -s "$BE/show.qml" ] && grep -q 'clovertextlogo.png' "$BE/show.qml" \
+    && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
     && grep -q 'FontLoader' "$BE/show.qml" \
     && grep -q 'fonts/ZillaSlab-Regular.ttf' "$BE/show.qml" \
     && grep -q 'fonts/ZillaSlab-Bold.ttf' "$BE/show.qml" \
-    && [ -s "$BE/clovertextlogo.png" ] \
+    && [ -s "$BE/clover-wordmark.png" ] \
+    && [ ! -e "$BE/clovertextlogo.png" ] && [ ! -e "$BE/clover-welcome.png" ] \
     && [ -s "$BE/fonts/ZillaSlab-Regular.ttf" ] && [ -s "$BE/fonts/ZillaSlab-Bold.ttf" ] \
     && [ -s "$BE/fonts/ZillaSlab-SemiBold.ttf" ] && [ -s "$BE/fonts/ZillaSlab-Italic.ttf" ] \
     && [ -s "$BE/fonts/OFL.txt" ] \
-    && [ "$(grep -c '^    Slide {' "$BE/show.qml")" -ge 4 ] \
+    && [ "$(grep -c '^    Slide {' "$BE/show.qml")" -ge 6 ] \
     && grep -q 'activatedInCalamares' "$BE/show.qml" \
     && grep -q 'function onActivate' "$BE/show.qml" \
     && grep -q 'function onLeave' "$BE/show.qml" \
     && grep -q 'SysVinit' "$BE/show.qml" \
     && grep -q 'clover-migrate' "$BE/show.qml" \
     && [ ! -e "$BE/clover-banner.jpg" ] \
-    && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12.0 (Alfredo) branding, slideshow show.qml with clovertextlogo.png, Zilla Slab fonts and 6 feature slides"
+    && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
+    && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
+    ok "Calamares: Clover GNU/Linux 26.12.1 (Alfredo) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
-    fail "Calamares without 26.12.0 (Alfredo) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
+    fail "Calamares without 26.12.1 (Alfredo) branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
-if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-logo.png \
-    && cmp -s "$BE/clover-welcome.png" packaging/clover-base-config/usr/share/icons/hicolor/512x512/apps/clover-tux.png \
-    && grep -q 'productWelcome:.*clover-welcome.png' "$BE/branding.desc" \
+if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/pixmaps/clover-logo.png \
+    && cmp -s "$BE/clover-wordmark.png" packaging/clover-base-config/usr/share/pixmaps/clover-wordmark.png \
+    && grep -q 'productWelcome:.*clover-wordmark.png' "$BE/branding.desc" \
     && grep -q 'productLogo:.*clover-logo.png' "$BE/branding.desc"; then
-    ok "Calamares branding uses the Clover logo and the Tux+Clover image (no Kurani artwork)"
+    ok "Calamares branding uses the configured clover-logo.png and clover-wordmark.png (no Tux/Kurani artwork)"
 else
-    fail "Calamares branding images are not the Clover artwork"
+    fail "Calamares branding images are not the configured Clover artwork"
 fi
 AUDIO_OK=1
 for ap in plasma-pa pipewire pipewire-pulse wireplumber alsa-utils; do
@@ -676,13 +693,13 @@ def check_embedded(p, src):
 for n in ('clover-logo.svg','distributor-logo.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_embedded(f'{base}/{n}', 'usr/share/icons/hicolor/512x512/apps/clover-logo.png')
-for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
+for base in ('usr/share/icons/hicolor/scalable/apps',):
     check_embedded(f'{base}/clover-tux.svg', 'usr/share/icons/hicolor/512x512/apps/clover-tux.png')
 for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_plain(f'{base}/{n}', 'light')
 dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
-assert 'Icon=clover-center' in dk
+assert 'Icon=preferences-system' in dk
 for icon in ('clover-center','clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
         check_embedded(f'{base}/{icon}.svg', f'usr/share/icons/hicolor/512x512/apps/{icon}.png')
@@ -820,6 +837,40 @@ then
     ok "AM: vendored core in /opt/am (APP-MANAGER + 4 modules, GPL license), am wrapper with AMSYNC=1, deps (libfuse2t64...), Control Center action am and pt-BR translation"
 else
     fail "AM vendored core, wrapper, dependencies or Control Center action missing"
+fi
+if [ -x packaging/clover-yogurt/usr/local/bin/yogurt ] \
+    && [ -x packaging/clover-yogurt/usr/local/bin/yogurt-gui ] \
+    && python3 -m py_compile packaging/clover-yogurt/usr/local/bin/yogurt packaging/clover-yogurt/usr/local/bin/yogurt-gui \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
+    && grep -q '26.12.1' "$TMP/yogver" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
+    && grep -q 'yogurt install' "$TMP/yogtxt" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run install test-pkg >"$TMP/yoginst" 2>&1 \
+    && grep -q 'apt-get install -y test-pkg' "$TMP/yoginst" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run update >"$TMP/yogupd" 2>&1 \
+    && grep -q 'apt-get update' "$TMP/yogupd" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run remove test-pkg >"$TMP/yogrem" 2>&1 \
+    && grep -q 'apt-get remove -y test-pkg' "$TMP/yogrem" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt-gui --text >"$TMP/yoggui" 2>&1 \
+    && grep -q 'yogurt install' "$TMP/yoggui" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt-gui --dry-run >"$TMP/yoggdry" 2>&1 \
+    && grep -q 'clean | /usr/local/bin/yogurt clean' "$TMP/yoggdry" \
+    && [ -s packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop ] \
+    && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop \
+    && grep -q '^Icon=system-software-install$' packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop \
+    && grep -q 'clover-yogurt' packaging/clover-desktop/DEBIAN/control \
+    && grep -q 'clover-yogurt_\*\.deb' scripts/02-chroot-setup.sh \
+    && grep -q 'for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares clover-yogurt' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-yogurt' scripts/build-repo.sh \
+    && grep -q '^\s*"id": "yogurt"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"yogurt": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/yogcentral" 2>&1 \
+    && grep -q '^yogurt ' "$TMP/yogcentral" \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run yogurt >"$TMP/yogcentral2" 2>&1 \
+    && grep -q '^/usr/local/bin/yogurt-gui$' "$TMP/yogcentral2"; then
+    ok "Yogurt: CLI (search/info/list/update/upgrade/install/remove/purge/autoremove/clean/doctor + --dry-run) and GTK 3 GUI, desktop entry, clover-yogurt package in clover-desktop/ISO/repo and Control Center action"
+else
+    fail "Yogurt CLI/GUI, packaging or Control Center integration incomplete"
 fi
 python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/svcdry" 2>&1 \
     && grep -q 'update-rc.d SERVICE defaults' "$TMP/svcdry" \
@@ -1153,7 +1204,7 @@ if [ -x packaging/clover-magic/usr/local/bin/clover-help ] \
     && printf '%s\n' "$HELP_DRY" | grep -q '^work' \
     && printf '%s\n' "$HELP_TEXT" | grep -q 'sudo clover-migrate' \
     && grep -q '75% of RAM, lz4' packaging/clover-magic/usr/local/bin/clover-help \
-    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12.0'; then
+    && printf '%s\n' "$HELP_TEXT" | grep -q 'Clover GNU/Linux 26.12.1'; then
     ok "clover-help: Python/GTK 3 guide with themes, init, migration and Work and documents topics"
 else
     fail "clover-help without text/dry-run or new content"
@@ -1326,24 +1377,36 @@ else
 fi
 for pair in \
     "packaging/clover-magic/usr/share/applications/clover-doctor.desktop:clover-doctor" \
-    "packaging/clover-magic/usr/share/applications/clover-services.desktop:clover-services" \
-    "packaging/clover-magic/usr/share/applications/clover-help.desktop:clover-help" \
-    "packaging/clover-magic/usr/share/applications/clover-rescue.desktop:clover-rescue" \
-    "packaging/clover-magic/usr/share/applications/clover-install.desktop:clover-install" \
-    "packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop:clover-help" \
-    "packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop:clover-rescue" \
-    "packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop:clover-install"; do
+    "packaging/clover-magic/usr/share/applications/clover-services.desktop:clover-services"; do
     dsk="${pair%%:*}"; ic="${pair##*:}"
     grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry without its own icon ($ic): $dsk"
+done
+for pair in \
+    "packaging/clover-magic/usr/share/applications/central-clover.desktop:preferences-system" \
+    "packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop:preferences-system" \
+    "packaging/clover-magic/usr/share/applications/clover-help.desktop:help-contents" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop:help-contents" \
+    "packaging/clover-magic/usr/share/applications/clover-rescue.desktop:drive-harddisk" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop:drive-harddisk" \
+    "packaging/clover-magic/usr/share/applications/clover-install.desktop:system-software-install" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop:system-software-install"; do
+    dsk="${pair%%:*}"; ic="${pair##*:}"
+    grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry should use Breeze icon $ic: $dsk"
 done
 if grep -q 'clover-services.png' packaging/clover-magic/usr/local/bin/clover-services \
     && grep -q 'clover-rescue.png' packaging/clover-magic/usr/local/bin/clover-rescue \
     && grep -q 'clover-help.png' packaging/clover-magic/usr/local/bin/clover-help \
     && grep -q 'clover-center.png' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'productWelcome:.*clover-welcome.png' packaging/clover-calamares/etc/calamares/branding/clover/branding.desc; then
-    ok "Distinct Clover icons on the tools (desktop entries and window icons)"
+    && grep -q 'productWelcome:.*clover-wordmark.png' packaging/clover-calamares/etc/calamares/branding/clover/branding.desc; then
+    ok "desktop/menu icons: Central, Help, Rescue and Install use colorful Breeze icons; Clover icons remain on window entries and Calamares"
 else
-    fail "Tool icons missing or still repeated"
+    fail "Tool window icons missing or still repeated"
+fi
+if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'plasma-apply-colorscheme' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
+    ok "clover-desktop-sync migrates old Clover desktop icons and re-applies the Clover Breath color scheme"
+else
+    fail "clover-desktop-sync missing icon/color migration"
 fi
 if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q 'clover-archive-keyring clover-repo' packaging/clover-magic/usr/local/bin/central-clover \
@@ -1373,7 +1436,7 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'Clover GNU/Linux 26.12.0 (Alfredo)' scripts/03-build-iso.sh; then
+    && grep -q 'Clover GNU/Linux 26.12.1 (Alfredo)' scripts/03-build-iso.sh; then
     ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
 else
     fail "universal defaults incomplete"
@@ -1392,16 +1455,16 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.0"' VERSION && grep -q '^CLOVER_CODENAME="Alfredo"' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.1"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Alfredo"' VERSION \
-    && grep -q '^CLOVER_RELEASE_NAME="26.12.0 (Alfredo)"' VERSION; then
-    ok "VERSION: 26.12.0 Alfredo current and 26.12.1 hotpatch next (YY.MM.x scheme)"
+if grep -q '^CLOVER_VERSION="26.12.1"' VERSION && grep -q '^CLOVER_CODENAME="Alfredo"' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.2"' VERSION && grep -q '^CLOVER_NEXT_CODENAME="Alfredo"' VERSION \
+    && grep -q '^CLOVER_RELEASE_NAME="26.12.1 (Alfredo)"' VERSION; then
+    ok "VERSION: 26.12.1 Alfredo current and 26.12.2 hotpatch next (YY.MM.x scheme)"
 else
-    fail "VERSION missing or not in the 26.12.0 Alfredo / 26.12.1 hotpatch plan"
+    fail "VERSION missing or not in the 26.12.1 Alfredo / 26.12.2 hotpatch plan"
 fi
-grep -q 'Clover GNU/Linux 26.12.0 (Alfredo)' packaging/clover-base-config/etc/motd \
-    && grep -q 'Clover GNU/Linux 26.12.0' packaging/clover-magic/usr/local/bin/central-clover \
-    && ok "motd and Control Center show version 26.12.0 (Alfredo)" || fail "26.12.0 (Alfredo) version text missing (motd/Control Center)"
+grep -q 'Clover GNU/Linux 26.12.1 (Alfredo)' packaging/clover-base-config/etc/motd \
+    && grep -q 'Clover GNU/Linux 26.12.1' packaging/clover-magic/usr/local/bin/central-clover \
+    && ok "motd and Control Center show version 26.12.1 (Alfredo)" || fail "26.12.1 (Alfredo) version text missing (motd/Control Center)"
 grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/default/grub.d/99-clover-branding.cfg \
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
@@ -1415,8 +1478,11 @@ assert 'GRUB_THEME="/boot/grub/themes/clover/theme.txt"' in cfg
 assert 'GRUB_DEFAULT=saved' in cfg and 'GRUB_SAVEDEFAULT=true' in cfg
 assert 'GRUB_DISABLE_OS_PROBER=false' in cfg
 assert 'desktop-image: "background.jpg"' in theme
-assert 'desktop-color: "#08120c"' in theme
+assert 'desktop-color: "#0a1822"' in theme
 assert 'boot_menu' in theme and 'progress_bar' in theme
+assert 'Bamboo' in theme and 'Breath' in theme and 'menu_pixmap_style = "menu_*.png"' in theme
+assert 'selected_item_pixmap_style = "select_*.png"' in theme
+assert 'terminal-box: "terminal_box_*.png"' in theme
 for font in ('Zilla Slab Regular 18', 'Zilla Slab Bold 18', 'Zilla Slab Bold 24', 'Zilla Slab Regular 14'):
     assert font in theme, font
 assert (t / 'background.jpg').stat().st_size > 20000
@@ -1431,6 +1497,17 @@ while i < len(b) - 9:
     if m in (0xC0, 0xC1, 0xC2):
         h, w = struct.unpack('>HH', b[i+5:i+9])
         assert (w, h) == (1920, 1080), (w, h)
+        # GRUB's JPEG reader requires baseline SOF0 and 1x1 sampling on chroma;
+        # luma may use 1x1, 2x1, 1x2 or 2x2. Anything else gives
+        # "jpeg: sampling method not supported" at boot.
+        assert m == 0xC0, f'background must be baseline JPEG, got SOF{hex(m)}'
+        n = b[i+9]
+        comps = [(b[i+10+3*c], b[i+11+3*c] >> 4, b[i+11+3*c] & 0x0F) for c in range(n)]
+        assert n == 3, comps
+        _, hs, vs = comps[0]
+        assert hs in (1, 2) and vs in (1, 2), comps
+        for _, chs, cvs in comps[1:]:
+            assert (chs, cvs) == (1, 1), comps
         break
     if m in (0xD8, 0xD9):
         i += 2
@@ -1459,7 +1536,7 @@ iso = Path('scripts/03-build-iso.sh').read_text()
 assert 'boot/grub/themes/clover' in iso and 'set theme=($root)/boot/grub/themes/clover/theme.txt' in iso
 PYGRUB
 then
-    ok "GRUB theme: default wallpaper darkened to 1920x1080 background, Clover logo, Zilla Slab PF2 fonts, green 9-slice menu/selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
+    ok "GRUB theme: edited Bamboo 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), Clover logo, Zilla Slab PF2 fonts, Manjaro-style 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
 else
     fail "GRUB Clover theme files, settings or ISO theme missing"
 fi

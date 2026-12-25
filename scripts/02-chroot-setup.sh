@@ -107,13 +107,13 @@ bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
 rm -f "$CHROOT_DIR"/tmp/clover-*.deb
 cp "$WORK_DIR"/pkgs/clover-*.deb "$CHROOT_DIR/tmp/"
 
-log "Instalando clover-base-config, clover-magic e clover-calamares via dpkg -i..."
+log "Instalando clover-base-config, clover-magic, clover-calamares e clover-yogurt via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
 # são conffiles do base-files desviados no preinst (dpkg os vê como "apagados
 # por um script"); sem isso o dpkg abre prompt interativo e o dpkg -i falha.
 # Com a opção, a versão nova do Clover é usada sem perguntar.
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-magic_*.deb /tmp/clover-calamares_*.deb' \
+in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-magic_*.deb /tmp/clover-calamares_*.deb /tmp/clover-yogurt_*.deb' \
     || die "Falha ao instalar os pacotes locais do Clover (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
@@ -122,7 +122,7 @@ in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após
 log "Atualizando initramfs (modulos MacBook e GPUs antigas)..."
 in_chroot update-initramfs -u -k all >/dev/null 2>&1 \
     || die "Falha ao atualizar o initramfs com o hook de hardware do Clover."
-for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares; do
+for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares clover-yogurt; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done

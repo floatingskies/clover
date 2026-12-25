@@ -1,7 +1,8 @@
 /* Clover GNU/Linux - slideshow do Calamares (slideshowAPI 2)
- * Apresenta a distro, suas melhorias e recursos durante a instalacao.
- * Usa a arte clovertextlogo.png e a fonte Zilla Slab (Google Fonts, OFL 1.1).
- * Textos em ingles neutro por padrao; em portugues quando o idioma e pt-BR.
+ * Apresenta a distro, suas melhorias, recursos e dicas úteis durante a instalação.
+ * Usa clover-wordmark.png (o wordmark configurado do Clover) e a fonte Zilla Slab
+ * (Google Fonts, OFL 1.1). Textos em inglês neutro por padrão; em pt-BR quando
+ * o idioma do instalador é português.
  */
 import QtQuick 2.5;
 import calamares.slideshow 1.0;
@@ -10,15 +11,22 @@ Presentation
 {
     id: presentation
     property string localeName: Qt.locale().name
+    property string cBg: "#f4f7fb"
+    property string cCard: "#ffffff"
+    property string cInk: "#16242f"
+    property string cMuted: "#5a6a78"
+    property string cAccent: "#35bfa4"
+    property string cAccentDark: "#1f7a6b"
+    property string cBorder: "#d5e0e8"
 
     function t(en, pt) {
-        // Forca a reevaluacao dos bindings quando o idioma muda no Calamares.
+        // Força a reavaliação dos bindings quando o idioma muda no Calamares.
         presentation.localeName;
         return presentation.localeName.toLowerCase().indexOf("pt") === 0 ? pt : en;
     }
 
-    textColor: "#16281d"
-    titleColor: "#143524"
+    textColor: cInk
+    titleColor: cAccentDark
     fontFamily: zillaRegular.name
 
     FontLoader { id: zillaRegular; source: "fonts/ZillaSlab-Regular.ttf" }
@@ -29,7 +37,7 @@ Presentation
 
     Timer {
         id: advanceTimer
-        interval: 14000
+        interval: 13000
         running: presentation.activatedInCalamares
         repeat: true
         onTriggered: presentation.goToNextSlide()
@@ -44,306 +52,279 @@ Presentation
     function onLeave() {
     }
 
-    // --- 1. Abertura com o logo Clover ---
+    // --- 1. Capa com o wordmark Clover ---
     Slide {
         x: 0; y: 0
         width: presentation.width; height: presentation.height
-        Rectangle { anchors.fill: parent; color: "#eef5ef" }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#f8fbfd" }
+                GradientStop { position: 1.0; color: "#e8f5f2" }
+            }
+        }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.05)
-            width: Math.min(parent.width * 0.86, 720)
-            spacing: Math.max(6, parent.height * 0.018)
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(parent.width * 0.86, 680)
+            spacing: Math.max(7, parent.height * 0.020)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width * 0.62, 480)
+                width: Math.min(parent.width * 0.68, parent.height * 1.35, 430)
                 height: width * 0.427
-                source: "clovertextlogo.png"
+                source: "clover-wordmark.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
             Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: t("Clover GNU/Linux 26.12.0 (Alfredo)", "Clover GNU/Linux 26.12.0 (Alfredo)")
-                font.family: zillaBold.name
-                font.bold: true
-                font.pixelSize: Math.max(18, Math.min(30, presentation.height * 0.055))
-                color: "#143524"
-                wrapMode: Text.WordWrap
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("Clover GNU/Linux 26.12.1 (Alfredo)", "Clover GNU/Linux 26.12.1 (Alfredo)")
+                font.family: zillaBold.name; font.bold: true
+                font.pixelSize: Math.max(17, Math.min(28, presentation.height * 0.052))
+                color: presentation.cInk
             }
             Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: t("Simple, free and built to last.", "Simples, livre e feita para durar.")
-                font.family: zillaItalic.name
-                font.italic: true
+                font.family: zillaItalic.name; font.italic: true
                 font.pixelSize: Math.max(13, Math.min(20, presentation.height * 0.034))
-                color: "#2f7d3a"
-                wrapMode: Text.WordWrap
+                color: presentation.cAccentDark
             }
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: t("Devuan Excalibur base  •  SysVinit  •  KDE Plasma 6",
-                        "Base Devuan Excalibur  •  SysVinit  •  KDE Plasma 6")
-                font.family: zillaMedium.name
-                font.pixelSize: Math.max(11, Math.min(16, presentation.height * 0.026))
-                color: "#16281d"
-                wrapMode: Text.WordWrap
+            Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 8
+                Rectangle {
+                    width: b1.implicitWidth + 22; height: 28; radius: 14
+                    color: presentation.cCard; border.width: 1; border.color: presentation.cAccent
+                    Text { id: b1; anchors.centerIn: parent; text: "Devuan Excalibur"; font.family: zillaMedium.name; font.pixelSize: Math.max(10, Math.min(13, presentation.height * 0.024)); color: presentation.cInk }
+                }
+                Rectangle {
+                    width: b2.implicitWidth + 22; height: 28; radius: 14
+                    color: presentation.cCard; border.width: 1; border.color: presentation.cAccent
+                    Text { id: b2; anchors.centerIn: parent; text: "SysVinit"; font.family: zillaMedium.name; font.pixelSize: Math.max(10, Math.min(13, presentation.height * 0.024)); color: presentation.cInk }
+                }
+                Rectangle {
+                    width: b3.implicitWidth + 22; height: 28; radius: 14
+                    color: presentation.cCard; border.width: 1; border.color: presentation.cAccent
+                    Text { id: b3; anchors.centerIn: parent; text: "KDE Plasma 6"; font.family: zillaMedium.name; font.pixelSize: Math.max(10, Math.min(13, presentation.height * 0.024)); color: presentation.cInk }
+                }
             }
         }
     }
 
-    // --- 2. Liberdade de init ---
+    // --- 2. Liberdade de init e desempenho ---
     Slide {
         x: 0; y: 0
         width: presentation.width; height: presentation.height
-        Rectangle { anchors.fill: parent; color: "#eef5ef" }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#f8fbfd" }
+                GradientStop { position: 1.0; color: "#e8f5f2" }
+            }
+        }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.05)
-            width: Math.min(parent.width * 0.86, 760)
-            spacing: Math.max(5, parent.height * 0.018)
+            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            width: Math.min(parent.width * 0.86, 720)
+            spacing: Math.max(6, parent.height * 0.014)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width * 0.34, 250)
+                width: Math.min(parent.width * 0.36, parent.height * 0.72, 260)
                 height: width * 0.427
-                source: "clovertextlogo.png"
+                source: "clover-wordmark.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
             Text {
-                width: parent.width
-                text: t("Init freedom, without systemd", "Liberdade de init, sem systemd")
-                font.family: zillaBold.name
-                font.bold: true
-                font.pixelSize: Math.max(18, Math.min(28, presentation.height * 0.052))
-                color: "#143524"
-                wrapMode: Text.WordWrap
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("Init freedom, fast on old PCs", "Liberdade de init, rápido em PCs antigos")
+                font.family: zillaBold.name; font.bold: true
+                font.pixelSize: Math.max(16, Math.min(25, presentation.height * 0.046))
+                color: presentation.cAccentDark
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("SysVinit by default: a simple, predictable boot.",
-                                "SysVinit por padrão: boot simples e previsível.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r2a.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r2a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("SysVinit by default: a simple, predictable boot. runit is optional with clover-init.", "SysVinit por padrão: boot simples e previsível. runit é opcional com clover-init.") }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("runit is optional at any time with clover-init.",
-                                "runit é opcional a qualquer momento com o clover-init.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r2b.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r2b; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("zram with lz4 at 75% of RAM and low-RAM tuning: more swap, no disk wear.", "zram com lz4 em 75% da RAM e ajustes para pouca RAM: mais swap, sem desgastar o disco.") }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("No systemd, no snap and no hidden dependencies.",
-                                "Sem systemd, sem snap e sem dependências escondidas.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
-            }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("PipeWire, WirePlumber and Plasma audio start with the session.",
-                                "PipeWire, WirePlumber e o som do Plasma iniciam junto com a sessão.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r2c.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r2c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("No systemd, no snap, no telemetry and no hidden dependencies.", "Sem systemd, sem snap, sem telemetria e sem dependências escondidas.") }
             }
         }
     }
 
-    // --- 3. KDE Plasma 6 original e loja ---
+    // --- 3. Desktop, loja e Yogurt ---
     Slide {
         x: 0; y: 0
         width: presentation.width; height: presentation.height
-        Rectangle { anchors.fill: parent; color: "#eef5ef" }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#f8fbfd" }
+                GradientStop { position: 1.0; color: "#e8f5f2" }
+            }
+        }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.05)
-            width: Math.min(parent.width * 0.86, 760)
-            spacing: Math.max(5, parent.height * 0.018)
+            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            width: Math.min(parent.width * 0.86, 720)
+            spacing: Math.max(6, parent.height * 0.014)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width * 0.34, 250)
+                width: Math.min(parent.width * 0.36, parent.height * 0.72, 260)
                 height: width * 0.427
-                source: "clovertextlogo.png"
+                source: "clover-wordmark.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
             Text {
-                width: parent.width
-                text: t("KDE Plasma 6, kept original", "KDE Plasma 6, sem descaracterizar")
-                font.family: zillaBold.name
-                font.bold: true
-                font.pixelSize: Math.max(18, Math.min(28, presentation.height * 0.052))
-                color: "#143524"
-                wrapMode: Text.WordWrap
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("KDE Plasma 6, Breath and Bamboo", "KDE Plasma 6, Breath e Bamboo")
+                font.family: zillaBold.name; font.bold: true
+                font.pixelSize: Math.max(16, Math.min(25, presentation.height * 0.046))
+                color: presentation.cAccentDark
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Dolphin, Konsole, Kate, Discover, Spectacle and Gwenview.",
-                                "Dolphin, Konsole, Kate, Discover, Spectacle e Gwenview.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r3a.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r3a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Plasma 6 with the original Breath colour scheme, Bamboo wallpaper and Breeze icons.", "Plasma 6 com o esquema de cores original do Breath, papel de parede Bamboo e ícones Breeze.") }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Original Breeze theme, with the Clover logo in the menus.",
-                                "Tema Breeze original, com o logo Clover nos menus.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r3b.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r3b; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Yogurt: simple APT package manager. Use yogurt in the terminal or yogurt-gui on the desktop.", "Yogurt: gerenciador de pacotes APT simples. Use yogurt no terminal ou yogurt-gui na área de trabalho.") }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Discover store: APT, signed Clover repository and optional Flatpak.",
-                                "Loja Discover: APT, repositório Clover assinado e Flatpak opcional.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
-            }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Audio volume applet working with PipeWire and WirePlumber.",
-                                "Controle de volume do Plasma funcionando com PipeWire e WirePlumber.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r3c.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r3c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("KDE Discover with APT, Flatpak opt-in, AM for AppImage apps and Clover Central.", "KDE Discover com APT, Flatpak opcional, AM para apps AppImage e a Central Clover.") }
             }
         }
     }
 
-    // --- 4. Central Clover e ferramentas ---
+    // --- 4. Ferramentas e cuidado ---
     Slide {
         x: 0; y: 0
         width: presentation.width; height: presentation.height
-        Rectangle { anchors.fill: parent; color: "#eef5ef" }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#f8fbfd" }
+                GradientStop { position: 1.0; color: "#e8f5f2" }
+            }
+        }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.05)
-            width: Math.min(parent.width * 0.86, 760)
-            spacing: Math.max(5, parent.height * 0.018)
+            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            width: Math.min(parent.width * 0.86, 720)
+            spacing: Math.max(6, parent.height * 0.014)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width * 0.34, 250)
+                width: Math.min(parent.width * 0.36, parent.height * 0.72, 260)
                 height: width * 0.427
-                source: "clovertextlogo.png"
+                source: "clover-wordmark.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
             Text {
-                width: parent.width
-                text: t("Clover Control Center", "Central Clover")
-                font.family: zillaBold.name
-                font.bold: true
-                font.pixelSize: Math.max(18, Math.min(28, presentation.height * 0.052))
-                color: "#143524"
-                wrapMode: Text.WordWrap
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("Tools that help you", "Ferramentas que ajudam")
+                font.family: zillaBold.name; font.bold: true
+                font.pixelSize: Math.max(16, Math.min(25, presentation.height * 0.046))
+                color: presentation.cAccentDark
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Drivers, firmware, apps, themes and maintenance in one place.",
-                                "Drivers, firmware, apps, temas e manutenção em um só lugar.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r4a.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r4a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Clover Central: apps, drivers, themes, updates and settings in one window.", "Central Clover: apps, drivers, temas, atualizações e ajustes em uma janela.") }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Safe updates with backup and rollback (clover-backup, clover-migrate).",
-                                "Atualização segura com backup e rollback (clover-backup, clover-migrate).")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r4b.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r4b; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Clover Help, Rescue, Services, Doctor, Backup and update check: offline help and care.", "Ajuda, Recuperação, Serviços, Diagnóstico, Backup e aviso de atualizações: ajuda e cuidado offline.") }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Brazilian Portuguese and neutral English: choose on first run.",
-                                "Português do Brasil e inglês neutro: você escolhe na primeira execução.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
-            }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Help, rescue and diagnosis made to solve problems without the terminal.",
-                                "Ajuda, resgate e diagnóstico feitos para resolver sem terminal.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(36, r4c.implicitHeight + 16); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r4c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("clover-migrate updates and syncs without reinstalling; --rollback restores /etc.", "clover-migrate atualiza e sincroniza sem reinstalar; --rollback restaura /etc.") }
             }
         }
     }
 
-    // --- 5. PCs antigos e notebooks atuais ---
+    // --- 5. Dicas para o primeiro boot ---
     Slide {
         x: 0; y: 0
         width: presentation.width; height: presentation.height
-        Rectangle { anchors.fill: parent; color: "#eef5ef" }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#f8fbfd" }
+                GradientStop { position: 1.0; color: "#e8f5f2" }
+            }
+        }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.05)
-            width: Math.min(parent.width * 0.86, 760)
-            spacing: Math.max(5, parent.height * 0.018)
+            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            width: Math.min(parent.width * 0.86, 720)
+            spacing: Math.max(6, parent.height * 0.014)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width * 0.34, 250)
+                width: Math.min(parent.width * 0.36, parent.height * 0.72, 260)
                 height: width * 0.427
-                source: "clovertextlogo.png"
+                source: "clover-wordmark.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
             Text {
-                width: parent.width
-                text: t("For older PCs and current laptops", "Para PCs antigos e notebooks atuais")
-                font.family: zillaBold.name
-                font.bold: true
-                font.pixelSize: Math.max(18, Math.min(28, presentation.height * 0.052))
-                color: "#143524"
-                wrapMode: Text.WordWrap
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("First boot: useful commands", "Primeiro boot: comandos úteis")
+                font.family: zillaBold.name; font.bold: true
+                font.pixelSize: Math.max(16, Math.min(25, presentation.height * 0.046))
+                color: presentation.cAccentDark
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("zram with lz4 (75% of RAM), LTS kernel and backports.",
-                                "zram com lz4 (75% da RAM), kernel LTS e backports.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(34, r5a.implicitHeight + 14); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r5a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 7; anchors.bottomMargin: 7; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: "yogurt search app   •   yogurt install app   •   yogurt update   •   yogurt upgrade" }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("Intel/AMD microcode and MediaTek, Realtek, Intel and Broadcom firmware.",
-                                "Microcódigo Intel/AMD e firmware MediaTek, Realtek, Intel e Broadcom.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(34, r5b.implicitHeight + 14); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r5b; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 7; anchors.bottomMargin: 7; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: "clover-migrate --check   •   clover-doctor --text   •   clover-init status" }
             }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("MacBook support (applespi, bcm5974, hid-apple, apple-gmux).",
-                                "Suporte a MacBooks (applespi, bcm5974, hid-apple, apple-gmux).")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
-            }
-            Text {
-                width: parent.width; wrapMode: Text.WordWrap
-                text: "•  " + t("BIOS or UEFI installation, with GRUB configured for both modes.",
-                                "Instalação em BIOS ou UEFI, com GRUB configurado para os dois modos.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
+            Rectangle {
+                width: parent.width; height: Math.max(34, r5c.implicitHeight + 14); radius: 8
+                color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
+                Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
+                Text { id: r5c; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 7; anchors.bottomMargin: 7; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Open Clover Help on the desktop or Start menu for offline guides. Use Clover Central for drivers, themes and updates.", "Abra a Ajuda do Clover na área de trabalho ou no menu Iniciar para guias offline. Use a Central Clover para drivers, temas e atualizações.") }
             }
         }
     }
@@ -352,53 +333,47 @@ Presentation
     Slide {
         x: 0; y: 0
         width: presentation.width; height: presentation.height
-        Rectangle { anchors.fill: parent; color: "#eef5ef" }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#f8fbfd" }
+                GradientStop { position: 1.0; color: "#e8f5f2" }
+            }
+        }
+        Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(parent.width * 0.86, 760)
-            spacing: Math.max(6, parent.height * 0.022)
-            Text {
-                width: parent.width
-                horizontalAlignment: Text.AlignHCenter
-                text: t("Ready for everyday use", "Pronta para o dia a dia")
-                font.family: zillaBold.name
-                font.bold: true
-                font.pixelSize: Math.max(18, Math.min(30, presentation.height * 0.055))
-                color: "#143524"
-                wrapMode: Text.WordWrap
-            }
-            Text {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Signed APT repository with +clover1 packages (nano, fastfetch, htop, tmux, tree).",
-                        "Repositório APT assinado com pacotes +clover1 (nano, fastfetch, htop, tmux, tree).")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
-            }
-            Text {
-                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Upgrade without reinstalling, and a backup of your home folder.",
-                        "Atualização sem reinstalar e backup da sua pasta pessoal.")
-                font.family: zillaRegular.name
-                font.pixelSize: Math.max(12, Math.min(18, presentation.height * 0.030))
-                color: "#16281d"
-            }
+            width: Math.min(parent.width * 0.86, 680)
+            spacing: Math.max(8, parent.height * 0.022)
             Image {
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width * 0.46, 360)
+                width: Math.min(parent.width * 0.58, parent.height * 1.10, 380)
                 height: width * 0.427
-                source: "clovertextlogo.png"
+                source: "clover-wordmark.png"
                 fillMode: Image.PreserveAspectFit
                 smooth: true
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("Clover GNU/Linux 26.12.1 (Alfredo)", "Clover GNU/Linux 26.12.1 (Alfredo)")
+                font.family: zillaBold.name; font.bold: true
+                font.pixelSize: Math.max(15, Math.min(23, presentation.height * 0.042))
+                color: presentation.cAccentDark
+            }
+            Text {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: t("Thank you for choosing freedom.", "Obrigado por escolher a liberdade.")
-                font.family: zillaItalic.name
-                font.italic: true
+                font.family: zillaItalic.name; font.italic: true
                 font.pixelSize: Math.max(13, Math.min(20, presentation.height * 0.034))
-                color: "#2f7d3a"
+                color: presentation.cInk
+            }
+            Text {
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                text: t("Reboot and enjoy Clover. Help is always one click away.", "Reinicie e aproveite o Clover. A ajuda está sempre a um clique.")
+                font.family: zillaRegular.name
+                font.pixelSize: Math.max(11, Math.min(15, presentation.height * 0.028))
+                color: presentation.cMuted
             }
         }
     }

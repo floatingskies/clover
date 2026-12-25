@@ -1,5 +1,5 @@
 /* Clover GNU/Linux - Calamares stylesheet
- * Light, high contrast, Clover green (#2f7d3a).
+ * Light, high contrast, original Breath teal (#35bfa4).
  * The sidebar uses the colours from branding.desc. */
 
 QWidget {
@@ -15,9 +15,9 @@ QScrollArea, QScrollArea > QWidget > QWidget, QStackedWidget {
 
 /* Sidebar and Clover logo */
 QWidget#sidebarApp {
-    background-color: #eef5ef;
+    background-color: #f4f7fb;
     color: #16242f;
-    border-right: 1px solid #d5e4d8;
+    border-right: 1px solid #d5e0e8;
 }
 
 QWidget#sidebarApp QListView, QWidget#sidebarApp QListWidget,
@@ -38,19 +38,19 @@ QWidget#sidebarApp QTreeView::item {
 QWidget#sidebarApp QListView::item:selected,
 QWidget#sidebarApp QListWidget::item:selected,
 QWidget#sidebarApp QTreeView::item:selected {
-    background-color: #2f7d3a;
+    background-color: #35bfa4;
     color: #ffffff;
     font-weight: 700;
-    border-left: 3px solid #143524;
+    border-left: 3px solid #1f7a6b;
 }
 
 QWidget#sidebarApp QListView::item:hover,
 QWidget#sidebarApp QListWidget::item:hover {
-    background-color: #e2f1e6;
+    background-color: #e6f6f3;
 }
 
 QWidget#logoApp {
-    background-color: #eef5ef;
+    background-color: #f4f7fb;
 }
 
 QCheckBox, QRadioButton {
@@ -71,16 +71,16 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit, QPlainTextEdit,
 QListView, QTreeView, QTableView, QListWidget {
     background-color: #ffffff;
     color: #16242f;
-    border: 1px solid #b8c8d8;
+    border: 1px solid #c5d2dc;
     border-radius: 6px;
     padding: 5px 8px;
-    selection-background-color: #2f7d3a;
+    selection-background-color: #35bfa4;
     selection-color: #ffffff;
 }
 
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus,
 QTextEdit:focus, QPlainTextEdit:focus {
-    border: 2px solid #2f7d3a;
+    border: 2px solid #35bfa4;
 }
 
 QLineEdit:disabled, QComboBox:disabled, QPushButton:disabled {
@@ -91,35 +91,35 @@ QLineEdit:disabled, QComboBox:disabled, QPushButton:disabled {
 QPushButton {
     background-color: #ffffff;
     color: #16242f;
-    border: 1px solid #b8c8d8;
+    border: 1px solid #c5d2dc;
     border-radius: 8px;
     padding: 7px 18px;
     font-weight: 600;
 }
 
 QPushButton:hover {
-    background-color: #eef7ef;
-    border-color: #2f7d3a;
+    background-color: #f0fbf8;
+    border-color: #35bfa4;
 }
 
 QPushButton:pressed {
-    background-color: #dcefe0;
+    background-color: #d6f2ed;
 }
 
 QPushButton:default, QPushButton:focus {
-    background-color: #2f7d3a;
+    background-color: #35bfa4;
     color: #ffffff;
-    border-color: #2f7d3a;
+    border-color: #35bfa4;
 }
 
 QPushButton:default:hover, QPushButton:focus:hover {
-    background-color: #276a32;
+    background-color: #2aa88f;
 }
 
 QProgressBar {
-    background-color: #e3ebf3;
+    background-color: #e8eff4;
     color: #16242f;
-    border: 1px solid #b8c8d8;
+    border: 1px solid #c5d2dc;
     border-radius: 8px;
     text-align: center;
     min-height: 20px;
@@ -127,12 +127,12 @@ QProgressBar {
 }
 
 QProgressBar::chunk {
-    background-color: #2f7d3a;
+    background-color: #35bfa4;
     border-radius: 7px;
 }
 
 QTabBar::tab {
-    background-color: #e3ebf3;
+    background-color: #e8eff4;
     color: #16242f;
     padding: 7px 14px;
     border-top-left-radius: 6px;
@@ -141,12 +141,12 @@ QTabBar::tab {
 
 QTabBar::tab:selected {
     background-color: #ffffff;
-    color: #143524;
+    color: #1f7a6b;
     font-weight: 700;
 }
 
 QGroupBox {
-    border: 1px solid #c9d6e3;
+    border: 1px solid #cfdbe4;
     border-radius: 8px;
     margin-top: 10px;
     padding-top: 8px;
@@ -157,37 +157,37 @@ QGroupBox::title {
     subcontrol-origin: margin;
     left: 10px;
     padding: 0 4px;
-    color: #143524;
+    color: #1f7a6b;
 }
 
 QToolTip {
     background-color: #16242f;
     color: #ffffff;
-    border: 1px solid #2f7d3a;
+    border: 1px solid #35bfa4;
     padding: 4px;
 }
 
 QComboBox QAbstractItemView, QMenu {
     background-color: #ffffff;
     color: #16242f;
-    border: 1px solid #b8c8d8;
-    selection-background-color: #2f7d3a;
+    border: 1px solid #c5d2dc;
+    selection-background-color: #35bfa4;
     selection-color: #ffffff;
 }
 
 QHeaderView::section {
-    background-color: #e3ebf3;
+    background-color: #e8eff4;
     color: #16242f;
-    border: 1px solid #c9d6e3;
+    border: 1px solid #cfdbe4;
     padding: 4px 8px;
 }
 
 QListWidget::item:selected, QListView::item:selected,
 QTreeView::item:selected, QTableView::item:selected {
-    background-color: #2f7d3a;
+    background-color: #35bfa4;
     color: #ffffff;
 }
 
 QListWidget::item:hover, QListView::item:hover {
-    background-color: #eef7ef;
+    background-color: #f0fbf8;
 }

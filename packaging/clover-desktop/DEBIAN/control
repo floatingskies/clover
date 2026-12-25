@@ -1,13 +1,13 @@
 Package: clover-desktop
-Version: 26.12.0
+Version: 26.12.1
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-base-config, clover-magic, clover-calamares, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
+Depends: clover-base-config, clover-magic, clover-calamares, clover-yogurt, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
 Section: metapackages
 Priority: optional
 Description: Conjunto completo do desktop Clover (metapacote)
  Instala a identidade, a Central Clover, o instalador Calamares, o
- repositorio APT assinado, a protecao contra quebras (apt-guard) e a loja
- KDE Discover com catalogo AppStream. O sistema e para uso geral, em
- qualquer pais ou idioma.
+ gerenciador de pacotes Yogurt (CLI + GUI), o repositorio APT assinado,
+ a protecao contra quebras (apt-guard) e a loja KDE Discover com catalogo
+ AppStream. O sistema e para uso geral, em qualquer pais ou idioma.

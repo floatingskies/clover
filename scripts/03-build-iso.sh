@@ -141,7 +141,7 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Clover GNU/Linux 26.12.0 (Alfredo) - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+printf 'Clover GNU/Linux 26.12.1 (Alfredo) - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Tema do GRUB (o mesmo do sistema instalado) ---

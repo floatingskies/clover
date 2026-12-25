@@ -265,6 +265,7 @@ ACTION_PT = {
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
     "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
     "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
+    "yogurt": ("Gerenciador de pacotes Yogurt", "Abre o Yogurt, o gerenciador de pacotes APT simples do Clover: buscar, ver detalhes, instalar, remover, atualizar e melhorar pacotes. O terminal auxiliar mostra o comando exato.", "APT"),
     "store": ("Loja de aplicativos (Discover)", "Abre o KDE Discover: buscar, instalar, remover e atualizar programas dos repositórios do Clover, Devuan e Debian (APT). Apps do Flatpak também aparecem quando o Flatpak está ativo.", "Loja"),
     "am": ("Apps AppImage (AM + AM-GUI)", "Gerencia apps AppImage com o AM (ivan-hc/AM): instala ou atualiza a loja gráfica AM-GUI, abre o AM-GUI, atualiza todos os apps AppImage ou abre o AM no terminal.", "AppImage"),
     "loja-catalogo": ("Atualizar catálogo da Loja", "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.", "Loja"),
@@ -279,7 +280,7 @@ ACTION_PT = {
     "multimedia": ("Multimídia (clover-multimedia)", "VLC, MPV, Audacity, FFmpeg, HandBrake, yt-dlp e plugins do GStreamer para tocar, editar, converter e baixar vídeo e áudio.", "Metapacote"),
     "vscode": ("VS Code (clover-vscode)", "Adiciona o repositório assinado da Microsoft (vscode.sources + chave microsoft.gpg) e instala o Visual Studio Code como pacote code. As atualizações vêm pelo APT; sem snap.", "Editor"),
     "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
-    "theme-breath": ("Clover Breath (padrão, baseado no Manjaro Breath)", "Visual padrão do Clover: esquema Clover Breath (baseado no Manjaro Breath, com verde Clover nos destaques), ícones Breeze com o logo do Clover nos menus Iniciar, estilo Plasma Clover Breath, decoração de janelas Breeze e tema GTK Breath para apps GTK.", "Padrão"),
+    "theme-breath": ("Clover Breath (padrão, baseado no Manjaro Breath)", "Visual padrão do Clover: esquema Clover Breath (cores originais do Manjaro Breath, sem verde extra), ícones Breeze com o logo do Clover nos menus Iniciar, estilo Plasma Clover Breath, decoração de janelas Breeze e tema GTK Breath para apps GTK.", "Padrão"),
     "theme-breath-dark": ("Clover Breath Dark", "Clover Breath escuro: esquema e estilo Plasma Clover Breath Dark (baseados no Manjaro Breath), ícones Breeze Dark com o logo do Clover, decoração Breeze e tema GTK Breath Dark. Os temas Breath Light e Breath Dark originais também estão instalados.", "Escuro"),
     "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
     "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
@@ -330,7 +331,7 @@ ACTION_PT = {
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
 HELP_PT = {
-    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.0 (Alfredo)
+    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.1 (Alfredo)
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
 Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
@@ -353,8 +354,8 @@ exato antes de rodar. Você pode fechar qualquer janela e continuar.
 O Clover Breath é construído sobre o Manjaro Breath
 (https://gitlab.manjaro.org/artwork/themes/breath, CC-BY-SA-4.0):
   - Esquemas de cor e estilos Plasma CloverBreath / CloverBreathDark: visual e
-    cores do Manjaro Breath adaptados com verde Clover nos destaques
-    (47,125,58 na seleção/foco; 78,156,88 no hover do tema escuro).
+    cores originais do Manjaro Breath (os mesmos valores de Breath Light e
+    Breath Dark), com o layout Breath e o logo do Clover.
   - Ícones Breeze / Breeze Dark com o logo do Clover nos menus Iniciar
     (Kickoff, Kicker e Dashboard).
   - Decoração de janelas Breeze (a mesma usada pelo Manjaro Breath).

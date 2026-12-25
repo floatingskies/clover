@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU/Linux - yogurt (CLI)
+=====================================================================
+Simple APT package manager for Clover GNU/Linux.
+
+Usage:
+  yogurt search <term>       search packages in the APT cache
+  yogurt info <package>      show package details
+  yogurt list                list installed packages
+  yogurt update              update the APT package lists
+  yogurt upgrade             upgrade installed packages
+  yogurt install <package>   install one or more packages
+  yogurt remove <package>    remove one or more packages
+  yogurt purge <package>     remove packages and their config files
+  yogurt autoremove          remove unused dependencies
+  yogurt clean               clean the APT download cache
+  yogurt doctor              check the package database
+  yogurt --dry-run <action>  show the exact command, do not run it
+  yogurt --text              show this help and the commands
+  yogurt --version
+"""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Yogurt"
+APP_VERSION = "26.12.1"
+BIN_DIR = "/usr/local/bin"
+
+
+def tr(en, pt):
+    lang = os.environ.get("CLOVER_LANG", "").strip().lower()
+    if not lang:
+        try:
+            base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
+            lang = (Path(base) / "clover" / "language").read_text(encoding="utf-8").strip().lower()
+        except OSError:
+            lang = ""
+    return pt if lang.startswith("pt") else en
+
+
+def have(name):
+    return shutil.which(name)
+
+
+def apt_cmd(name):
+    found = have(name)
+    if found:
+        return found
+    fallback = "/usr/bin/" + name
+    return fallback if os.path.isfile(fallback) else name
+
+
+def root_prefix():
+    if os.geteuid() == 0:
+        return []
+    if have("sudo"):
+        return ["sudo"]
+    return []
+
+
+def run(args, dry_run=False, elevate=False):
+    cmd = (root_prefix() if elevate else []) + args
+    if dry_run:
+        print(" ".join(cmd))
+        return 0
+    if elevate and os.geteuid() != 0 and not root_prefix():
+        print(tr("Error: root is required. Run with sudo.", "Erro: precisa de root. Rode com sudo."), file=sys.stderr)
+        return 1
+    if elevate and not dry_run:
+        print("$ " + " ".join(cmd), flush=True)
+    try:
+        return subprocess.call(cmd)
+    except OSError as exc:
+        print(tr("Error running command: ", "Erro ao rodar comando: ") + str(exc), file=sys.stderr)
+        return 1
+
+
+def installed_set():
+    cmd = [apt_cmd("dpkg-query"), "-W", "-f=${Package}\t${Status}\n"]
+    try:
+        out = subprocess.run(cmd, capture_output=True, text=True, check=False).stdout
+    except OSError:
+        return set()
+    names = set()
+    for line in out.splitlines():
+        if "\t" not in line:
+            continue
+        name, status = line.split("\t", 1)
+        if "install ok installed" in status:
+            names.add(name)
+    return names
+
+
+def cmd_search(terms, as_json=False):
+    del as_json
+    if not terms:
+        print(tr("Usage: yogurt search <term>", "Uso: yogurt search <termo>"))
+        return 1
+    cmd = [apt_cmd("apt-cache"), "search", " ".join(terms)]
+    try:
+        res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    except OSError as exc:
+        print(tr("Error: apt-cache not found: ", "Erro: apt-cache não encontrado: ") + str(exc), file=sys.stderr)
+        return 1
+    if res.returncode != 0 and not res.stdout.strip():
+        print(res.stderr.strip() or tr("No packages found.", "Nenhum pacote encontrado."), file=sys.stderr)
+        return res.returncode or 1
+    installed = installed_set()
+    lines = res.stdout.splitlines()
+    if not lines:
+        print(tr("No packages found.", "Nenhum pacote encontrado."))
+        return 0
+    for line in lines:
+        if " - " in line:
+            name, desc = line.split(" - ", 1)
+            name = name.strip().split(",")[0]
+            mark = " [installed]" if name in installed else ""
+            print(f"{name}{mark} - {desc.strip()}")
+        else:
+            print(line)
+    return 0
+
+
+def cmd_info(packages):
+    if not packages:
+        print(tr("Usage: yogurt info <package>", "Uso: yogurt info <pacote>"))
+        return 1
+    pkg = packages[0]
+    try:
+        res = subprocess.run([apt_cmd("apt-cache"), "show", pkg], capture_output=True, text=True, check=False)
+    except OSError as exc:
+        print(tr("Error: apt-cache not found: ", "Erro: apt-cache não encontrado: ") + str(exc), file=sys.stderr)
+        return 1
+    if res.returncode != 0 or not res.stdout.strip():
+        print(tr("Package not found: ", "Pacote não encontrado: ") + pkg, file=sys.stderr)
+        return 1
+    stanza = res.stdout.split("\n\n", 1)[0]
+    fields = {}
+    key = None
+    for line in stanza.splitlines():
+        if line[:1].isspace() and key:
+            fields[key] += "\n" + line.strip()
+        elif ":" in line:
+            key, val = line.split(":", 1)
+            fields[key.strip()] = val.strip()
+    installed = pkg in installed_set()
+    print(f"{tr('Package', 'Pacote')}: {fields.get('Package', pkg)}")
+    print(f"{tr('Version', 'Versão')}: {fields.get('Version', '?')}")
+    print(f"{tr('Status', 'Estado')}: {tr('installed', 'instalado') if installed else tr('not installed', 'não instalado')}")
+    if fields.get("Installed-Size"):
+        print(f"{tr('Installed size', 'Tamanho instalado')}: {fields['Installed-Size']} KiB")
+    if fields.get("Section"):
+        print(f"{tr('Section', 'Seção')}: {fields['Section']}")
+    if fields.get("Depends"):
+        print(f"{tr('Depends', 'Depende')}: {fields['Depends']}")
+    if fields.get("Description"):
+        print()
+        print(fields["Description"])
+    return 0
+
+
+def cmd_list():
+    try:
+        res = subprocess.run([apt_cmd("dpkg-query"), "-W", "-f=${Package}\t${Version}\t${Status}\n"],
+                             capture_output=True, text=True, check=False)
+    except OSError as exc:
+        print(tr("Error: dpkg-query not found: ", "Erro: dpkg-query não encontrado: ") + str(exc), file=sys.stderr)
+        return 1
+    rows = []
+    for line in res.stdout.splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3 and "install ok installed" in parts[2]:
+            rows.append((parts[0], parts[1]))
+    rows.sort()
+    print(tr("Installed packages: ", "Pacotes instalados: ") + str(len(rows)))
+    for name, ver in rows:
+        print(f"{name}\t{ver}")
+    return 0
+
+
+def cmd_doctor(dry_run=False):
+    if dry_run:
+        print("dpkg --audit")
+        print("apt-get check")
+        return 0
+    status = 0
+    audit = subprocess.run([apt_cmd("dpkg"), "--audit"], capture_output=True, text=True, check=False)
+    if audit.stdout.strip():
+        print(tr("dpkg audit found problems:", "dpkg --audit encontrou problemas:"))
+        print(audit.stdout.strip())
+        status = 1
+    else:
+        print(tr("dpkg database: OK", "Banco do dpkg: OK"))
+    check = subprocess.run([apt_cmd("apt-get"), "check"], capture_output=True, text=True, check=False)
+    if check.returncode == 0:
+        print(tr("APT dependencies: OK", "Dependências do APT: OK"))
+    else:
+        print(tr("APT check:", "Verificação do APT:") + " " + (check.stderr.strip() or str(check.returncode)))
+        status = 1
+    return status
+
+
+def cmd_text():
+    print(f"{APP_NAME} {APP_VERSION} - {tr('Clover package manager (APT)', 'Gerenciador de pacotes do Clover (APT)')}")
+    print()
+    print(tr("Commands:", "Comandos:"))
+    rows = [
+        ("search <term>", "search packages", "buscar pacotes"),
+        ("info <package>", "show package details", "mostrar detalhes do pacote"),
+        ("list", "list installed packages", "listar pacotes instalados"),
+        ("update", "update package lists", "atualizar as listas de pacotes"),
+        ("upgrade", "upgrade installed packages", "atualizar os pacotes instalados"),
+        ("install <package>", "install packages", "instalar pacotes"),
+        ("remove <package>", "remove packages", "remover pacotes"),
+        ("purge <package>", "remove packages and config files", "remover pacotes e arquivos de configuração"),
+        ("autoremove", "remove unused dependencies", "remover dependências sem uso"),
+        ("clean", "clean the APT cache", "limpar o cache do APT"),
+        ("doctor", "check the package database", "verificar o banco de pacotes"),
+    ]
+    for cmd, en, pt in rows:
+        print(f"  yogurt {cmd:<24} {tr(en, pt)}")
+    print()
+    print(tr("Examples:", "Exemplos:"))
+    print("  yogurt search browser")
+    print("  yogurt install mpv")
+    print("  sudo yogurt upgrade")
+    print("  yogurt --dry-run install mpv")
+    return 0
+
+
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    dry_run = False
+    if "--version" in args or "-v" in args:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "--text" in args or "-h" in args or "--help" in args:
+        return cmd_text()
+    if "--dry-run" in args:
+        dry_run = True
+        args = [a for a in args if a != "--dry-run"]
+    if not args:
+        return cmd_text()
+    action = args[0]
+    rest = args[1:]
+    if action == "search":
+        return cmd_search(rest)
+    if action == "info":
+        return cmd_info(rest)
+    if action in ("list", "list-installed"):
+        return cmd_list()
+    if action == "doctor":
+        return cmd_doctor(dry_run)
+    apt_actions = {
+        "update": ["update"],
+        "upgrade": ["upgrade", "-y"],
+        "full-upgrade": ["full-upgrade", "-y"],
+        "install": ["install", "-y"] + rest,
+        "remove": ["remove", "-y"] + rest,
+        "purge": ["purge", "-y"] + rest,
+        "autoremove": ["autoremove", "-y"],
+        "clean": ["clean"],
+    }
+    if action in apt_actions:
+        if action in ("install", "remove", "purge") and not rest:
+            print(tr("Usage: yogurt ", "Uso: yogurt ") + action + " <package>")
+            return 1
+        return run([apt_cmd("apt-get")] + apt_actions[action], dry_run=dry_run,
+                   elevate=(action not in ("clean",)))
+    print(tr("Unknown command: ", "Comando desconhecido: ") + action, file=sys.stderr)
+    print(tr("Use 'yogurt --text' to see the commands.", "Use 'yogurt --text' para ver os comandos."), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

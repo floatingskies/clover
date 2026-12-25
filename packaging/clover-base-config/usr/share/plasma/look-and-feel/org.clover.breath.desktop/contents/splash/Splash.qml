@@ -28,7 +28,7 @@ Image {
         Image {
             id: logo
 
-            readonly property real size: Kirigami.Units.gridUnit * 4
+            readonly property real size: Kirigami.Units.gridUnit * 6
 
             anchors.centerIn: parent
             asynchronous: true

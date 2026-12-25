@@ -1,5 +1,5 @@
 Package: clover-calamares
-Version: 26.12.0
+Version: 26.12.1
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -10,7 +10,7 @@ Section: admin
 Priority: optional
 Description: Calamares installer configuration and branding for Clover GNU/Linux
  Calamares configuration for Clover GNU/Linux (SysVinit): Clover branding,
- slideshow presenting the distro with clovertextlogo.png and Zilla Slab font,
+ slideshow presenting the distro with clover-wordmark.png and Zilla Slab font,
  partitioning, GRUB bootloader (BIOS+UEFI), post-install cleanup (remove live
  leftovers, autologin, live sudoers, installer shortcut and enable services
  with update-rc.d). Universal: locale and keyboard are chosen by the user in

@@ -26,4 +26,4 @@ library=org.kde.breeze
 Image=Bamboo
 
 [ksplashrc][KSplash]
-Theme=org.clover.breath.desktop
+Theme=org.clover.breath-dark.desktop

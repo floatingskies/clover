@@ -7,7 +7,7 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 ## O que importa no uso diário
 
 - **KDE Plasma 6 pronto a usar:** Dolphin, Konsole, Kate, Spectacle, Gwenview, Okular, Ark, KCalc e restantes utilitários do dia a dia, com Configurações do Sistema completas (`kscreen`, `powerdevil`, `bluedevil`, atualizações, cor de monitor, Flatpak e firewall).
-- **Tema Clover Breath por padrão:** base Manjaro Breath com verde Clover, ícones Breeze com o logo do Clover nos menus Iniciar, decoração Breeze, tema GTK Breath e papel de parede padrão Bamboo (Manjaro Breath). O `clover-look` alterna entre Clover Breath (claro/escuro) e os temas extras Breeze, Clover, Raspberry e Pop. A base é o Devuan Excalibur estável, com backports opcionais (prioridade 100).
+- **Tema Clover Breath por padrão:** cores originais do Manjaro Breath, ícones Breeze com o logo do Clover nos menus Iniciar, decoração Breeze, tema GTK Breath e papel de parede Bamboo (Manjaro Breath) no desktop, no SDDM, no GRUB e no splash. O `clover-look` alterna entre Clover Breath (claro/escuro) e os temas extras Breeze, Clover, Raspberry e Pop. A base é o Devuan Excalibur estável, com backports opcionais (prioridade 100).
 - **Loja de aplicações funcional:** o KDE Discover usa o catálogo AppStream do Debian Trixie ajustado para o Devuan (`clover-store-catalog`) e suporta Flatpak/Flathub quando ativado.
 - **Sessão X11 (`kwin-x11`):** o SDDM expõe apenas a sessão `plasmax11`; sessões Wayland são removidas com `dpkg-divert`.
 - **Trabalho e documentos offline:** a ação *Work and documents* da Central Clover instala LibreOffice (com inglês e pacote de português), fontes compatíveis com Word (Carlito, Caladea e Liberation), HomeBank, KeePassXC, PDF Arranger, `qpdf`, `ocrmypdf` com Tesseract, Simple Scan e utilitários Poppler. O Firefox ESR inclui a pasta inicial *Work & Study*, e extras como ONLYOFFICE e Zoom entram por Flatpak.
@@ -18,9 +18,9 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 - **Longevidade em hardware antigo:** ajustes de memória, `watchdog` e Baloo desligados, entrada com `nomodeset` e kernel LTS no GRUB para máquinas de 10 a 15 anos. Em MacBooks, teclado, *touchpad*, brilho e vídeo funcionam de início, com teclas F1–F12 diretas.
 - **Instalação direta:** padrões iniciais em US, UTC e `en_US.UTF-8` (ajustáveis no instalador ou depois), sem regras artificiais de palavra-passe.
 
-Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync` e `clover-wallpaper-sync`.
+Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `yogurt` e `yogurt-gui`.
 
-**Versão atual:** `26.12.0 "Alfredo"` (esquema `AA.MM.x`: ano/mês + hotpatch; próximo hotpatch: `26.12.1`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.1 "Alfredo"` (esquema `AA.MM.x`: ano/mês + hotpatch; próximo hotpatch: `26.12.2`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 

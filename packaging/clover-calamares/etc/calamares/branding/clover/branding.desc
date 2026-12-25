@@ -2,18 +2,18 @@
 componentName: clover
 
 welcomeStyleCalamares: true
-welcomeExpandingLogo: true
+welcomeExpandingLogo: false
 windowExpanding: normal
-windowSize: 900px, 590px
+windowSize: 940px, 620px
 windowPlacement: center
 
 strings:
     productName:         Clover GNU/Linux
     shortProductName:    Clover
-    version:             27
-    shortVersion:        27
-    versionedName:       Clover GNU/Linux 26.12.0 (Alfredo)
-    shortVersionedName:  Clover 26.12.0 (Alfredo)
+    version:             26.12.1
+    shortVersion:        26.12.1
+    versionedName:       Clover GNU/Linux 26.12.1 (Alfredo)
+    shortVersionedName:  Clover 26.12.1 (Alfredo)
     bootloaderEntryName: Clover GNU/Linux
     productUrl:          https://github.com/floatingskies/clover
     supportUrl:          https://github.com/floatingskies/clover/issues
@@ -27,16 +27,16 @@ navigation: widget
 images:
     productLogo:         "clover-logo.png"
     productIcon:         "clover-logo.png"
-    productWelcome:      "clover-welcome.png"
+    productWelcome:      "clover-wordmark.png"
 
 style:
-    SidebarBackground:         "#eef5ef"
-    SidebarText:               "#16281d"
+    SidebarBackground:         "#f4f7fb"
+    SidebarText:               "#16242f"
     SidebarTextCurrent:        "#ffffff"
-    SidebarBackgroundCurrent:  "#2f7d3a"
+    SidebarBackgroundCurrent:  "#35bfa4"
 
 # O Calamares 3.3 exige a chave slideshow. O show.qml apresenta a distro,
-# suas melhorias e recursos com o clovertextlogo.png e a fonte Zilla Slab.
+# suas melhorias e recursos com o clover-wordmark.png e a fonte Zilla Slab.
 slideshow:               "show.qml"
 slideshowAPI:            2
 

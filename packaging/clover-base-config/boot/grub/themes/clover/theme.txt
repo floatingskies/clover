@@ -1,67 +1,88 @@
-# Clover GNU/Linux - minimal GRUB theme
+# Clover GNU/Linux - Manjaro-style GRUB theme with the Clover assets
+# Edited Bamboo wallpaper (Manjaro Breath), Breath teal selection, Zilla Slab and Clover logo.
 title-text: ""
 desktop-image: "background.jpg"
-desktop-color: "#08120c"
+desktop-color: "#0a1822"
+desktop-image-scale-method: "stretch"
 
 terminal-font: "Zilla Slab Regular 14"
-terminal-left: "18%"
-terminal-top: "20%"
-terminal-width: "64%"
-terminal-height: "62%"
-terminal-border: 0
+terminal-box: "terminal_box_*.png"
+terminal-left: "20%"
+terminal-top: "22%"
+terminal-width: "60%"
+terminal-height: "60%"
+terminal-border: "2"
+message-font: "Zilla Slab Regular 14"
+message-color: "#eef5f7"
+message-bg-color: "#0b1822"
 
 + image {
-    top = 6%
-    left = 5%
-    width = 72
-    height = 72
+    top = 4%
+    left = 6%
+    width = 96
+    height = 96
     file = "clover-logo.png"
 }
 
 + label {
-    top = 6%
-    left = 15%
-    width = 80%
-    align = "center"
-    text = "Clover GNU/Linux 26.12.0 (Alfredo)"
+    top = 4%
+    left = 13%
+    width = 70%
+    align = "left"
+    text = "Clover GNU/Linux"
     font = "Zilla Slab Bold 24"
-    color = "#eef5ef"
+    color = "#ffffff"
 }
 
 + label {
-    top = 12%
-    left = 15%
-    width = 80%
-    align = "center"
-    text = "Simple, free and friendly  -  SysVinit  -  KDE Plasma 6"
+    top = 9%
+    left = 13%
+    width = 70%
+    align = "left"
+    text = "26.12.1 (Alfredo)  -  Bamboo  -  Breath  -  SysVinit"
     font = "Zilla Slab Regular 14"
-    color = "#a9d3b8"
+    color = "#c7e8e2"
 }
 
 + boot_menu {
-    left = 21%
-    top = 24%
-    width = 58%
-    height = 52%
+    left = 20%
+    top = 22%
+    width = 60%
+    height = 54%
     item_font = "Zilla Slab Regular 18"
-    item_color = "#dfeee4"
+    item_color = "#d8e7ea"
     selected_item_color = "#ffffff"
     selected_item_font = "Zilla Slab Bold 18"
     item_height = 38
-    item_padding = 8
-    item_spacing = 6
+    item_padding = 10
+    item_spacing = 12
+    icon_width = 0
+    icon_height = 0
+    menu_pixmap_style = "menu_*.png"
+    selected_item_pixmap_style = "select_*.png"
     scrollbar = false
 }
 
 + progress_bar {
     id = "__timeout__"
-    left = 28%
-    top = 84%
-    width = 44%
-    height = 14
+    left = 24%
+    top = 80%
+    width = 52%
+    height = 20
     font = "Zilla Slab Regular 14"
-    text_color = "#eef5ef"
-    fg_color = "#2f7d3a"
-    bg_color = "#16281d"
-    text = ""
+    text_color = "#eef5f7"
+    fg_color = "#35bfa4"
+    bg_color = "#122c3a"
+    border_color = "#3d6a75"
+    text = "Automatic boot in %d seconds"
+}
+
++ label {
+    left = 16%
+    top = 90%
+    width = 68%
+    align = "center"
+    text = "Up/Down: select    Enter: boot    E: edit    C: GRUB console    Esc: back"
+    font = "Zilla Slab Regular 14"
+    color = "#a9c5cc"
 }

@@ -119,16 +119,44 @@ EOF
     fix_owner "$HIDE_MENU"
 fi
 
-# Garante os icones do Clover na Area de Trabalho (live e instalado):
-# Central de Controle, Ajuda, Recuperacao e Loja.
+# Mantem os atalhos da Area de Trabalho (live e instalado) com os
+# icones Breeze coloridos de Central, Ajuda, Recuperacao e Loja.
 for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clover-store.desktop; do
     dst="$DESKTOP_DIR/$name"
-    if [ ! -e "$dst" ] && [ -f "/etc/skel/Desktop/$name" ]; then
-        cp "/etc/skel/Desktop/$name" "$dst" 2>/dev/null || true
+    src="/etc/skel/Desktop/$name"
+    [ -f "$src" ] || continue
+    if [ ! -e "$dst" ]; then
+        cp "$src" "$dst" 2>/dev/null || true
+        chmod 0755 "$dst" 2>/dev/null || true
+        fix_owner "$dst"
+    elif grep -q '^Icon=clover-' "$dst" 2>/dev/null; then
+        # Migra atalhos antigos com o logo do Clover para os icones Breeze coloridos.
+        cp "$src" "$dst" 2>/dev/null || true
         chmod 0755 "$dst" 2>/dev/null || true
         fix_owner "$dst"
     fi
 done
+
+# Atualiza a sessao para o esquema de cores Clover Breath (cores originais do
+# Manjaro Breath) sem trocar a preferencia do utilizador por outro tema.
+KDEGLOBALS_USER="$TARGET_HOME/.config/kdeglobals"
+if [ -f "$KDEGLOBALS_USER" ] && command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+    SCHEME="$(sed -n 's/^ColorScheme=//p' "$KDEGLOBALS_USER" 2>/dev/null | head -1)"
+    case "$SCHEME" in
+        CloverBreath|CloverBreathDark|CloverBreathLight)
+            if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+                uid_user="$(id -u "$TARGET_USER")"
+                runuser -u "$TARGET_USER" -- env HOME="$TARGET_HOME" \
+                    XDG_RUNTIME_DIR="/run/user/$uid_user" \
+                    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid_user/bus" \
+                    DISPLAY="${DISPLAY:-:0}" \
+                    plasma-apply-colorscheme "$SCHEME" >/dev/null 2>&1 || true
+            else
+                plasma-apply-colorscheme "$SCHEME" >/dev/null 2>&1 || true
+            fi
+            ;;
+    esac
+fi
 
 # Recarrega a Area de Trabalho do Plasma, se houver sessao
 if command -v qdbus6 >/dev/null 2>&1; then

@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.0 Alfredo, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.1 Alfredo, esquema AA.MM.x)](versoes.md)
 - [Arquitetura e pacotes](arquitetura.md)
 - [Build da ISO e testes](build.md)
 - [Repositório APT e rebuilds upstream](repositorio-apt.md)
@@ -23,4 +23,6 @@ clover-rescue
 clover-help
 clover-install
 clover-update
+yogurt search app              # Yogurt CLI (APT)
+yogurt-gui                     # Yogurt GUI (GTK 3)
 ```
