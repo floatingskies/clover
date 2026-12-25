@@ -265,7 +265,7 @@ ACTION_PT = {
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
     "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
     "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
-    "yogurt": ("Gerenciador de pacotes Yogurt", "Abre o Yogurt, o gerenciador de pacotes APT simples do Clover: buscar, ver detalhes, instalar, remover, atualizar e melhorar pacotes. O terminal auxiliar mostra o comando exato.", "APT"),
+    "yogurt": ("Gerenciador de pacotes Yogurt", "Abre o Yogurt, o gerenciador unificado do Clover: buscar, ver detalhes, instalar, remover, atualizar e melhorar pacotes do APT, Flatpak, Homebrew e AM, e gerar pacotes .deb de releases GitHub/GitLab. O terminal auxiliar mostra o comando exato.", "Pacotes"),
     "store": ("Loja de aplicativos (Discover)", "Abre o KDE Discover: buscar, instalar, remover e atualizar programas dos repositórios do Clover, Devuan e Debian (APT). Apps do Flatpak também aparecem quando o Flatpak está ativo.", "Loja"),
     "am": ("Apps AppImage (AM + AM-GUI)", "Gerencia apps AppImage com o AM (ivan-hc/AM): instala ou atualiza a loja gráfica AM-GUI, abre o AM-GUI, atualiza todos os apps AppImage ou abre o AM no terminal.", "AppImage"),
     "loja-catalogo": ("Atualizar catálogo da Loja", "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.", "Loja"),

@@ -838,26 +838,35 @@ then
 else
     fail "AM vendored core, wrapper, dependencies or Control Center action missing"
 fi
+YOG_CORE="packaging/clover-yogurt/usr/lib/clover/yogurt/yogurt_core.py"
 if [ -x packaging/clover-yogurt/usr/local/bin/yogurt ] \
     && [ -x packaging/clover-yogurt/usr/local/bin/yogurt-gui ] \
-    && python3 -m py_compile packaging/clover-yogurt/usr/local/bin/yogurt packaging/clover-yogurt/usr/local/bin/yogurt-gui \
+    && [ -s "$YOG_CORE" ] \
+    && python3 -m py_compile "$YOG_CORE" packaging/clover-yogurt/usr/local/bin/yogurt packaging/clover-yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'gi.require_version("Gtk", "3.0")' packaging/clover-yogurt/usr/local/bin/yogurt-gui \
+    && ! grep -qE 'PyQt|CssProvider|set_style_sheet|set_css' packaging/clover-yogurt/usr/local/bin/yogurt-gui \
     && python3 packaging/clover-yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
     && grep -q '26.12.1' "$TMP/yogver" \
     && python3 packaging/clover-yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
-    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run install test-pkg >"$TMP/yoginst" 2>&1 \
+    && grep -q 'yogurt build' "$TMP/yogtxt" \
+    && grep -q 'Flatpak' "$TMP/yogtxt" && grep -q 'Homebrew' "$TMP/yogtxt" && grep -q 'AM' "$TMP/yogtxt" \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run install apt:test-pkg >"$TMP/yoginst" 2>&1 \
     && grep -q 'apt-get install -y test-pkg' "$TMP/yoginst" \
     && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run update >"$TMP/yogupd" 2>&1 \
     && grep -q 'apt-get update' "$TMP/yogupd" \
-    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run remove test-pkg >"$TMP/yogrem" 2>&1 \
+    && python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run remove apt:test-pkg >"$TMP/yogrem" 2>&1 \
     && grep -q 'apt-get remove -y test-pkg' "$TMP/yogrem" \
     && python3 packaging/clover-yogurt/usr/local/bin/yogurt-gui --text >"$TMP/yoggui" 2>&1 \
-    && grep -q 'yogurt install' "$TMP/yoggui" \
+    && grep -q 'APT' "$TMP/yoggui" && grep -q 'Flatpak' "$TMP/yoggui" && grep -q 'Homebrew' "$TMP/yoggui" && grep -q 'AM' "$TMP/yoggui" \
     && python3 packaging/clover-yogurt/usr/local/bin/yogurt-gui --dry-run >"$TMP/yoggdry" 2>&1 \
     && grep -q 'clean | /usr/local/bin/yogurt clean' "$TMP/yoggdry" \
+    && grep -q 'build | /usr/local/bin/yogurt install <github|gitlab URL>' "$TMP/yoggdry" \
     && [ -s packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop ] \
     && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q '^Icon=system-software-install$' packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop \
+    && grep -q 'flatpak' packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop \
+    && grep -q 'github' packaging/clover-yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q 'clover-yogurt' packaging/clover-desktop/DEBIAN/control \
     && grep -q 'clover-yogurt_\*\.deb' scripts/02-chroot-setup.sh \
     && grep -q 'for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares clover-yogurt' scripts/02-chroot-setup.sh \
@@ -868,9 +877,186 @@ if [ -x packaging/clover-yogurt/usr/local/bin/yogurt ] \
     && grep -q '^yogurt ' "$TMP/yogcentral" \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run yogurt >"$TMP/yogcentral2" 2>&1 \
     && grep -q '^/usr/local/bin/yogurt-gui$' "$TMP/yogcentral2"; then
-    ok "Yogurt: CLI (search/info/list/update/upgrade/install/remove/purge/autoremove/clean/doctor + --dry-run) and GTK 3 GUI, desktop entry, clover-yogurt package in clover-desktop/ISO/repo and Control Center action"
+    ok "Yogurt: unified CLI + GTK 3 GUI (Pamac/Shelly layout), source filters, desktop entry, clover-yogurt package in clover-desktop/ISO/repo and Control Center action"
 else
     fail "Yogurt CLI/GUI, packaging or Control Center integration incomplete"
+fi
+
+# Unified parser test with fake apt/flatpak/brew/am commands (all four sources).
+YB="$TMP/yogurt-fakebin"
+rm -rf "$YB"; mkdir -p "$YB"
+cat > "$YB/apt-cache" <<'SH'
+#!/bin/sh
+case "$1" in
+  search) echo "demo-apt - APT demo package" ;;
+  show) printf 'Package: %s\nVersion: 1.0\nDescription: APT demo package\n' "${2:-demo-apt}" ;;
+esac
+SH
+cat > "$YB/dpkg-query" <<'SH'
+#!/bin/sh
+printf 'demo-apt\t1.0\tinstall ok installed\n'
+SH
+cat > "$YB/apt-get" <<'SH'
+#!/bin/sh
+if [ "$1" = "check" ]; then exit 0; fi
+echo "fake apt-get $*"
+SH
+cat > "$YB/flatpak" <<'SH'
+#!/bin/sh
+case "$1" in
+  remotes) echo flathub ;;
+  list) printf 'org.demo.Flatpak\t1.0\tflathub\n' ;;
+  search) printf 'org.demo.Flatpak\tDemo Flatpak\tA demo flatpak app\t1.0\tflathub\n' ;;
+  info) printf 'ID: org.demo.Flatpak\nRef: app/org.demo.Flatpak/x86_64/stable\nArch: x86_64\nBranch: stable\nVersion: 1.0\nOrigin: flathub\n' ;;
+esac
+SH
+cat > "$YB/brew" <<'SH'
+#!/bin/sh
+case "$1" in
+  search) printf 'demo-brew\nother-brew\n' ;;
+  list) printf 'demo-brew 1.2.3\n' ;;
+  info) printf 'demo-brew: demo-brew 1.2.3\nHomebrew demo package\n' ;;
+esac
+SH
+cat > "$YB/am" <<'SH'
+#!/bin/sh
+case "$1" in
+  -l) printf 'demo-am\n' ;;
+  -q) printf 'demo-am - AM demo app\n' ;;
+esac
+SH
+chmod +x "$YB"/*
+if PATH="$YB:$PATH" python3 packaging/clover-yogurt/usr/local/bin/yogurt search demo >"$TMP/yogsearch" 2>&1 \
+    && grep -q '^apt:demo-apt' "$TMP/yogsearch" \
+    && grep -q '^flatpak:org.demo.Flatpak' "$TMP/yogsearch" \
+    && grep -q '^brew:demo-brew' "$TMP/yogsearch" \
+    && grep -q '^am:demo-am' "$TMP/yogsearch" \
+    && PATH="$YB:$PATH" python3 packaging/clover-yogurt/usr/local/bin/yogurt --source flatpak search demo >"$TMP/yogsrc" 2>&1 \
+    && grep -q '^flatpak:org.demo.Flatpak' "$TMP/yogsrc" \
+    && ! grep -q '^apt:' "$TMP/yogsrc" \
+    && PATH="$YB:$PATH" python3 packaging/clover-yogurt/usr/local/bin/yogurt list >"$TMP/yoglist" 2>&1 \
+    && grep -q '^apt:demo-apt' "$TMP/yoglist" && grep -q '^flatpak:org.demo.Flatpak' "$TMP/yoglist" \
+    && grep -q '^brew:demo-brew' "$TMP/yoglist" && grep -q '^am:demo-am' "$TMP/yoglist" \
+    && PATH="$YB:$PATH" python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run install apt:demo-apt flatpak:org.demo.Flatpak brew:demo-brew am:demo-am >"$TMP/yogmix" 2>&1 \
+    && grep -q 'apt-get install -y demo-apt' "$TMP/yogmix" \
+    && grep -q 'flatpak install -y --system flathub org.demo.Flatpak' "$TMP/yogmix" \
+    && grep -q 'brew install demo-brew' "$TMP/yogmix" \
+    && grep -q 'am -y -i demo-am' "$TMP/yogmix" \
+    && PATH="$YB:$PATH" python3 packaging/clover-yogurt/usr/local/bin/yogurt --dry-run remove brew:demo-brew am:demo-am >"$TMP/yogrm" 2>&1 \
+    && grep -q 'brew uninstall demo-brew' "$TMP/yogrm" \
+    && grep -q 'am -y -r demo-am' "$TMP/yogrm" \
+    && PATH="$YB:$PATH" python3 packaging/clover-yogurt/usr/local/bin/yogurt doctor >"$TMP/yogdoc" 2>&1 \
+    && grep -q '\[OK\] APT' "$TMP/yogdoc" && grep -q '\[OK\] Flatpak' "$TMP/yogdoc" \
+    && grep -q '\[OK\] Homebrew' "$TMP/yogdoc" && grep -q '\[OK\] AM' "$TMP/yogdoc"; then
+    ok "Yogurt unified parser: search/list across APT + Flatpak + Homebrew + AM, source filter, unified install/remove commands and doctor"
+else
+    fail "Yogurt unified parser failed for APT/Flatpak/Homebrew/AM"
+fi
+
+# GitHub/GitLab release -> binary .deb builder test (offline, no network).
+if python3 - <<'PYGH'
+import os, shutil, subprocess, sys, tarfile, tempfile
+from pathlib import Path
+sys.path.insert(0, 'packaging/clover-yogurt/usr/lib/clover/yogurt')
+import yogurt_core as y
+
+gh = y.detect_repo('https://github.com/acme/demo')
+assert gh['host'] == 'github' and gh['project_path'] == 'acme/demo' and gh['slug'] == 'demo', gh
+gl = y.detect_repo('https://gitlab.com/group/sub/demo')
+assert gl['host'] == 'gitlab' and gl['project_path'] == 'group/sub/demo' and gl['slug'] == 'demo', gl
+assert y.detect_repo('gh:acme/demo')['api_url'] == 'https://api.github.com/repos/acme/demo'
+assert y.detect_repo('gl:group/demo')['host'] == 'gitlab'
+
+orig = y._http_json
+def fake_gh(url, headers, timeout=30):
+    assert 'api.github.com/repos/acme/demo/releases' in url, url
+    return {
+        'tag_name': 'v2.3.4', 'name': 'Demo 2.3.4', 'body': '# Demo\nFast Linux tool.',
+        'html_url': 'https://github.com/acme/demo/releases/tag/v2.3.4',
+        'assets': [
+            {'name': 'demo-2.3.4-windows-x64.zip', 'browser_download_url': 'https://example.invalid/win.zip', 'size': 10},
+            {'name': 'demo-2.3.4-linux-amd64', 'browser_download_url': 'https://example.invalid/demo', 'size': 10},
+        ],
+    }
+y._http_json = fake_gh
+rel = y.fetch_release('gh:acme/demo')
+assert rel.host == 'github' and rel.tag == 'v2.3.4' and len(rel.assets) == 2
+assert y.select_asset(rel.assets, arch='amd64')['name'] == 'demo-2.3.4-linux-amd64'
+assert y.asset_is_compatible('demo-2.3.4-linux-amd64.deb', 'amd64')
+assert y.asset_is_compatible('demo-2.3.4-linux-x86_64.tar.gz', 'amd64')
+assert not y.asset_is_compatible('demo-2.3.4-linux-386.deb', 'amd64')
+assert not y.asset_is_compatible('demo-2.3.4-linux-arm64.deb', 'amd64')
+assert not y.asset_is_compatible('demo-2.3.4-windows-x64.zip', 'amd64')
+assert y.asset_is_compatible('demo-2.3.4-linux-amd64.deb', 'arm64') is False
+
+def fake_gl(url, headers, timeout=30):
+    assert '/api/v4/projects/group%2Fsub%2Fdemo/releases/' in url, url
+    return {
+        'tag_name': 'v3.0.0', 'name': 'Demo GL', 'description': 'GitLab demo tool',
+        'assets': {'links': [
+            {'name': 'demo-3.0.0-linux-amd64.tar.gz',
+             'url': 'https://gitlab.com/group/sub/demo/-/releases/v3.0.0/downloads/demo-3.0.0-linux-amd64.tar.gz',
+             'direct_asset_url': 'https://gitlab.com/group/sub/demo/-/releases/v3.0.0/downloads/demo-3.0.0-linux-amd64.tar.gz'},
+        ]},
+    }
+y._http_json = fake_gl
+rel2 = y.fetch_release('https://gitlab.com/group/sub/demo')
+assert rel2.host == 'gitlab' and rel2.tag == 'v3.0.0' and len(rel2.assets) == 1, rel2
+y._http_json = orig
+
+with tempfile.TemporaryDirectory(prefix='yogurt-test-') as td:
+    td = Path(td)
+    asset = td / 'demo-linux-amd64'
+    asset.write_text('#!/bin/sh\necho demo "$@"\n')
+    os.chmod(asset, 0o755)
+    res = y.build_deb_from_asset(asset, 'demo-linux-amd64', 'demo', 'v2.3.4', 'amd64', rel,
+                                 'Fast Linux tool', td / 'out')
+    deb = Path(res['path'])
+    assert deb.is_file() and deb.name == 'demo_2.3.4_amd64.deb', res
+    meta = subprocess.run(['dpkg-deb', '-f', str(deb), 'Package', 'Version', 'Architecture', 'Description'],
+                          capture_output=True, text=True, check=True).stdout
+    assert 'Package: demo' in meta and 'Version: 2.3.4' in meta and 'Architecture: amd64' in meta, meta
+    contents = subprocess.run(['dpkg-deb', '-c', str(deb)], capture_output=True, text=True, check=True).stdout
+    assert './opt/demo/demo-linux-amd64' in contents and './usr/local/bin/demo' in contents, contents
+    xdir = td / 'x'
+    subprocess.run(['dpkg-deb', '-x', str(deb), str(xdir)], check=True)
+    assert (xdir / 'usr/local/bin/demo').is_file()
+    wrapper = (xdir / 'usr/local/bin/demo').read_text()
+    assert 'exec "/opt/demo/demo-linux-amd64"' in wrapper, wrapper
+
+    # Archive with an ELF binary + lib folder.
+    src = td / 'src' / 'demo-2.3.4'
+    (src / 'bin').mkdir(parents=True)
+    (src / 'lib').mkdir()
+    shutil.copy('/bin/true', src / 'bin' / 'demotool')
+    os.chmod(src / 'bin' / 'demotool', 0o755)
+    (src / 'lib' / 'libdemo.so').write_bytes(b'x')
+    arc = td / 'demo-2.3.4-linux-amd64.tar.gz'
+    with tarfile.open(arc, 'w:gz') as tf:
+        tf.add(src, arcname='demo-2.3.4')
+    res2 = y.build_deb_from_asset(arc, arc.name, 'demo-archive', 'v2.3.4', 'amd64', rel,
+                                  'Archive tool', td / 'out')
+    assert Path(res2['path']).is_file(), res2
+    contents2 = subprocess.run(['dpkg-deb', '-c', res2['path']], capture_output=True, text=True, check=True).stdout
+    assert './opt/demo-archive/bin/demotool' in contents2 and './usr/local/bin/demotool' in contents2, contents2
+    xdir2 = td / 'x2'
+    subprocess.run(['dpkg-deb', '-x', res2['path'], str(xdir2)], check=True)
+    wrapper2 = (xdir2 / 'usr/local/bin/demotool').read_text()
+    assert 'LD_LIBRARY_PATH="/opt/demo-archive/lib' in wrapper2, wrapper2
+
+    # Pass-through upstream .deb.
+    res3 = y.build_deb_from_asset(deb, deb.name, 'demo', 'v2.3.4', 'amd64', rel, 'Fast Linux tool', td / 'out2')
+    assert res3['upstream_deb'] and Path(res3['path']).is_file(), res3
+
+    # Local .deb install command goes through APT.
+    cmds = y.build_commands('install', [str(deb)])
+    assert cmds and cmds[0][0][:3] == ['apt-get', 'install', '-y'] and str(deb) in cmds[0][0], cmds
+print('github/gitlab packaging ok')
+PYGH
+then
+    ok "Yogurt GitHub/GitLab builder: detects GitHub/GitLab URLs, parses releases/assets (mock API), picks Linux/arch asset, builds .deb (ELF + archive + upstream .deb) with control metadata and /opt + /usr/local/bin wrapper; local .deb installs through APT"
+else
+    fail "Yogurt GitHub/GitLab .deb builder or unified parser core test failed"
 fi
 python3 packaging/clover-magic/usr/local/bin/clover-services --dry-run >"$TMP/svcdry" 2>&1 \
     && grep -q 'update-rc.d SERVICE defaults' "$TMP/svcdry" \

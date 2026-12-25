@@ -285,7 +285,7 @@ ACTIONS = [
     {
         "id": "yogurt",
         "title": "Yogurt package manager",
-        "desc": "Opens Yogurt, the simple APT package manager of Clover: search, inspect, install, remove, update and upgrade packages. The terminal helper shows the exact command.",
+        "desc": "Opens Yogurt, the unified package manager of Clover: search, inspect, install, remove, update and upgrade packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases. The terminal helper shows the exact command.",
         "cat": "software",
         "icon": "system-software-install",
         "badge": "APT",

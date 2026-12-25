@@ -23,6 +23,7 @@ clover-rescue
 clover-help
 clover-install
 clover-update
-yogurt search app              # Yogurt CLI (APT)
-yogurt-gui                     # Yogurt GUI (GTK 3)
+yogurt search app              # Yogurt: APT + Flatpak + Homebrew + AM
+yogurt install gh:owner/repo   # release GitHub/GitLab -> .deb -> APT
+yogurt-gui                     # Yogurt GUI (GTK 3, Pamac/Shelly style)
 ```

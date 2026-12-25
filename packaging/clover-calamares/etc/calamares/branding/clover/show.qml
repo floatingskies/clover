@@ -127,8 +127,7 @@ Presentation
         Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            anchors.verticalCenter: parent.verticalCenter
             width: Math.min(parent.width * 0.86, 720)
             spacing: Math.max(6, parent.height * 0.014)
             Image {
@@ -181,8 +180,7 @@ Presentation
         Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            anchors.verticalCenter: parent.verticalCenter
             width: Math.min(parent.width * 0.86, 720)
             spacing: Math.max(6, parent.height * 0.014)
             Image {
@@ -210,7 +208,7 @@ Presentation
                 width: parent.width; height: Math.max(36, r3b.implicitHeight + 16); radius: 8
                 color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
                 Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
-                Text { id: r3b; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Yogurt: simple APT package manager. Use yogurt in the terminal or yogurt-gui on the desktop.", "Yogurt: gerenciador de pacotes APT simples. Use yogurt no terminal ou yogurt-gui na área de trabalho.") }
+                Text { id: r3b; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Yogurt: one package manager for APT, Flatpak, Homebrew and AM. Install GitHub/GitLab releases as .deb packages.", "Yogurt: um só gerenciador para APT, Flatpak, Homebrew e AM. Instale releases do GitHub/GitLab como pacotes .deb.") }
             }
             Rectangle {
                 width: parent.width; height: Math.max(36, r3c.implicitHeight + 16); radius: 8
@@ -235,8 +233,7 @@ Presentation
         Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            anchors.verticalCenter: parent.verticalCenter
             width: Math.min(parent.width * 0.86, 720)
             spacing: Math.max(6, parent.height * 0.014)
             Image {
@@ -289,8 +286,7 @@ Presentation
         Rectangle { anchors.left: parent.left; anchors.top: parent.top; anchors.bottom: parent.bottom; width: 8; color: presentation.cAccent }
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: parent.top
-            anchors.topMargin: Math.max(10, parent.height * 0.045)
+            anchors.verticalCenter: parent.verticalCenter
             width: Math.min(parent.width * 0.86, 720)
             spacing: Math.max(6, parent.height * 0.014)
             Image {
