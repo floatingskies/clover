@@ -38,7 +38,7 @@ import subprocess
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.1"
+APP_VERSION = "26.12.3"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -116,6 +116,16 @@ CATEGORIES = [
 ]
 if get_language() == "pt-BR":
     CATEGORIES = [(cid, CAT_PT.get(cid, label), CAT_DESC_PT.get(cid, desc)) for cid, label, desc in CATEGORIES]
+CAT_ICONS = {
+    "home": "user-home",
+    "hardware": "computer",
+    "software": "applications-other",
+    "appearance": "preferences-desktop-theme",
+    "system": "preferences-system",
+    "network": "network-wireless",
+    "settings": "preferences-other",
+    "tools": "utilities-system-monitor",
+}
 
 ACTIONS = [
     # ------------------------------ Home / system ------------------------------
@@ -289,7 +299,7 @@ ACTIONS = [
         "cat": "software",
         "icon": "system-software-install",
         "badge": "APT",
-        "pkgs": ["clover-yogurt"],
+        "pkgs": ["yogurt"],
         "cmd": "/usr/local/bin/yogurt-gui",
         "user": True,
     },
@@ -438,7 +448,7 @@ ACTIONS = [
     {
         "id": "theme-breath-dark",
         "title": "Clover Breath Dark",
-        "desc": "Dark Clover Breath: Clover Breath Dark colour scheme and Plasma style (based on Manjaro Breath), Breeze Dark icons with the Clover logo, Breeze window decoration and Breath GTK Dark. Upstream Breath Light/Dark schemes and Plasma styles are also installed.",
+        "desc": "Dark Clover Breath: Clover Breath Dark colour scheme and Plasma style (based on Manjaro Breath), Breeze Dark icons with the Clover logo, Breeze window decoration and Breath GTK Dark. The default light and dark options use the Clover Breath Light and Clover Breath Dark themes.",
         "cat": "appearance",
         "icon": "preferences-desktop-color",
         "badge": "Dark",
@@ -1123,38 +1133,28 @@ def run_gui():
         flags=Gio.ApplicationFlags.NON_UNIQUE,
     )
 
-    class ActionRow(Gtk.ListBoxRow):
+    class ActionCard(Gtk.Button):
+        """A compact card for the component grid."""
         def __init__(self, action, parent_window, show_cat=False):
             super().__init__()
             self.action = action
             self.parent_window = parent_window
-            self.set_activatable(True)
-            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-            box.set_border_width(10)
+            self.set_relief(Gtk.ReliefStyle.NONE)
+            self.set_can_focus(True)
+            self.set_halign(Gtk.Align.FILL)
+            self.set_valign(Gtk.Align.FILL)
+            self.set_tooltip_text(action["desc"])
+            self.set_size_request(270, 170)
+
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            box.set_border_width(14)
             self.add(box)
 
+            top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             ic = Gtk.Image.new_from_icon_name(action.get("icon", "application-x-executable"),
-                                              Gtk.IconSize.DND)
-            box.pack_start(ic, False, False, 0)
-
-            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            title = Gtk.Label()
-            title.set_markup(f"<b>{GLib.markup_escape_text(action['title'])}</b>")
-            title.set_xalign(0)
-            desc = Gtk.Label(label=action["desc"])
-            desc.set_xalign(0)
-            desc.set_line_wrap(True)
-            desc.set_max_width_chars(72)
-            desc.get_style_context().add_class("dim-label")
-            col.pack_start(title, False, False, 0)
-            col.pack_start(desc, False, False, 0)
-            box.pack_start(col, True, True, 0)
-
-            state = self._state()
-            if state[0]:
-                st = Gtk.Label(label=tr(state[0]))
-                st.get_style_context().add_class("dim-label")
-                box.pack_end(st, False, False, 0)
+                                              Gtk.IconSize.DIALOG)
+            ic.set_pixel_size(40)
+            top.pack_start(ic, False, False, 0)
             badge_text = action.get("badge") or ""
             if show_cat:
                 cat_title = dict((c[0], c[1]) for c in CATEGORIES).get(action.get("cat"), "")
@@ -1162,7 +1162,35 @@ def run_gui():
             if badge_text:
                 badge = Gtk.Label(label=badge_text)
                 badge.get_style_context().add_class("dim-label")
-                box.pack_end(badge, False, False, 6)
+                badge.set_valign(Gtk.Align.CENTER)
+                badge.set_halign(Gtk.Align.END)
+                top.pack_end(badge, False, False, 0)
+            box.pack_start(top, False, False, 0)
+
+            title = Gtk.Label()
+            title.set_markup(f"<b>{GLib.markup_escape_text(action['title'])}</b>")
+            title.set_xalign(0)
+            title.set_line_wrap(True)
+            title.set_max_width_chars(32)
+            box.pack_start(title, False, False, 0)
+
+            desc = Gtk.Label(label=action["desc"])
+            desc.set_xalign(0)
+            desc.set_line_wrap(True)
+            desc.set_max_width_chars(38)
+            desc.set_lines(3)
+            desc.set_ellipsize(Pango.EllipsizeMode.END)
+            desc.get_style_context().add_class("dim-label")
+            box.pack_start(desc, True, True, 0)
+
+            state = self._state()
+            if state[0]:
+                st = Gtk.Label(label=tr(state[0]))
+                st.set_xalign(0)
+                st.get_style_context().add_class("dim-label")
+                box.pack_end(st, False, False, 0)
+
+            self.connect("clicked", lambda *_: open_action(self.action, self.parent_window))
 
         def _state(self):
             if self.action.get("tool") or self.action.get("internal"):
@@ -1306,7 +1334,7 @@ def run_gui():
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
             header.set_title(tr(APP_NAME))
-            header.set_subtitle(f"Clover GNU/Linux 26.12.1 - kernel {kernel_version()} - init {init_state()}")
+            header.set_subtitle(f"Clover GNU/Linux 26.12.3 (Alfredo) - kernel {kernel_version()} - init {init_state()}")
             self.set_titlebar(header)
             self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
             self.refresh_btn.set_tooltip_text(tr("Refresh installed state (F5)"))
@@ -1323,40 +1351,48 @@ def run_gui():
             root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
             self.add(root)
 
-            # Sidebar
+            # Left sidebar: compact brand, categories with icons and counts.
             side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            side.set_size_request(220, -1)
-            side.set_border_width(10)
+            side.set_size_request(232, -1)
+            side.set_border_width(12)
             root.pack_start(side, False, False, 0)
 
             brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             if lp:
                 logo = Gtk.Image.new_from_file(lp)
-                logo.set_pixel_size(40)
+                logo.set_pixel_size(24)
                 brand.pack_start(logo, False, False, 0)
             bcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             bt = Gtk.Label()
             bt.set_markup("<b>Clover</b>")
             bt.set_xalign(0)
-            bs = Gtk.Label(label="GNU/Linux")
+            bs = Gtk.Label(label=tr("Control Center"))
             bs.set_xalign(0)
             bs.get_style_context().add_class("dim-label")
             bcol.pack_start(bt, False, False, 0)
             bcol.pack_start(bs, False, False, 0)
             brand.pack_start(bcol, False, False, 0)
-            side.pack_start(brand, False, False, 4)
+            side.pack_start(brand, False, False, 2)
+            side.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 2)
 
+            cat_counts = {cid: sum(1 for a in ACTIONS if a.get("cat") == cid) for cid, _t, _d in CATEGORIES}
+            cat_counts["home"] = len([i for i in SHORTCUT_IDS if i in ACTIONS_BY_ID])
             self.nav = Gtk.ListBox()
             self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            self.nav.set_activate_on_single_click(True)
             for cid, title, _desc in CATEGORIES:
                 row = Gtk.ListBoxRow()
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                hb.set_border_width(7)
+                ic = Gtk.Image.new_from_icon_name(CAT_ICONS.get(cid, "application-x-executable"), Gtk.IconSize.MENU)
+                hb.pack_start(ic, False, False, 0)
                 lbl = Gtk.Label(label=title)
                 lbl.set_xalign(0)
-                lbl.set_margin_start(8)
-                lbl.set_margin_end(8)
-                lbl.set_margin_top(6)
-                lbl.set_margin_bottom(6)
-                row.add(lbl)
+                hb.pack_start(lbl, True, True, 0)
+                cnt = Gtk.Label(label=str(cat_counts.get(cid, 0)))
+                cnt.get_style_context().add_class("dim-label")
+                hb.pack_end(cnt, False, False, 0)
+                row.add(hb)
                 row.cat_id = cid
                 self.nav.add(row)
             self.nav.connect("row-selected", self.on_nav)
@@ -1369,17 +1405,16 @@ def run_gui():
             foot.get_style_context().add_class("dim-label")
             side.pack_end(foot, False, False, 0)
 
-            sep = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
-            root.pack_start(sep, False, False, 0)
+            root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL), False, False, 0)
 
-            # Content
-            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            content.set_border_width(14)
+            # Content: page title + responsive card grid.
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            content.set_border_width(18)
             root.pack_start(content, True, True, 0)
 
             self.page_title = Gtk.Label()
             self.page_title.set_xalign(0)
-            self.page_title.set_markup(f"<b>{tr('Hello! What do you want to do?')}</b>")
+            self.page_title.set_line_wrap(True)
             content.pack_start(self.page_title, False, False, 0)
             self.page_desc = Gtk.Label()
             self.page_desc.set_xalign(0)
@@ -1389,9 +1424,16 @@ def run_gui():
 
             self.scroll = Gtk.ScrolledWindow()
             self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-            self.cards = Gtk.ListBox()
-            self.cards.set_selection_mode(Gtk.SelectionMode.SINGLE)
-            self.cards.connect("row-activated", self.on_row_activated)
+            self.cards = Gtk.FlowBox()
+            self.cards.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.cards.set_homogeneous(True)
+            self.cards.set_min_children_per_line(1)
+            self.cards.set_max_children_per_line(3)
+            self.cards.set_row_spacing(12)
+            self.cards.set_column_spacing(12)
+            self.cards.set_valign(Gtk.Align.START)
+            self.cards.set_halign(Gtk.Align.FILL)
+            self.cards.set_can_focus(True)
             self.scroll.add(self.cards)
             content.pack_start(self.scroll, True, True, 0)
 
@@ -1441,6 +1483,9 @@ def run_gui():
             if event.keyval == Gdk.KEY_Escape and self.search.has_focus():
                 self.cards.grab_focus()
                 return True
+            if event.keyval == Gdk.KEY_Escape:
+                self.close()
+                return True
             return False
 
         def on_nav(self, _lb, row):
@@ -1483,10 +1528,10 @@ def run_gui():
                 self.cards.remove(child)
             acts = self.visible_actions()
             if self.search_text:
-                self.page_title.set_markup(f"<b>{tr('Search')}</b>")
+                self.page_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Search'))}</span>")
                 self.page_desc.set_text(f"{tr('Search results')}: {len(acts)} - \"{self.search_text}\"")
             elif self.current_cat == "home":
-                self.page_title.set_markup(f"<b>{tr('Hello! What do you want to do?')}</b>")
+                self.page_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Overview'))}</span>")
                 self.page_desc.set_text(tr(
                     "Recommended Clover actions. Every action is safe to repeat and shows the "
                     "exact command before it runs."
@@ -1494,24 +1539,22 @@ def run_gui():
             else:
                 for cid, title, desc in CATEGORIES:
                     if cid == self.current_cat:
-                        self.page_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
+                        self.page_title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(title)}</span>")
                         self.page_desc.set_text(desc)
                         break
             if not acts:
-                row = Gtk.ListBoxRow()
-                row.set_activatable(False)
-                lbl = Gtk.Label(label=tr("No action found for this search."))
-                lbl.set_margin_top(20)
-                lbl.get_style_context().add_class("dim-label")
-                row.add(lbl)
-                self.cards.add(row)
+                empty = Gtk.Label(label=tr("No action found for this search."))
+                empty.set_margin_top(24)
+                empty.get_style_context().add_class("dim-label")
+                fc = Gtk.FlowBoxChild()
+                fc.add(empty)
+                self.cards.add(fc)
             for act in acts:
-                self.cards.add(ActionRow(act, self, bool(self.search_text)))
+                card = ActionCard(act, self, bool(self.search_text))
+                fc = Gtk.FlowBoxChild()
+                fc.add(card)
+                self.cards.add(fc)
             self.cards.show_all()
-
-        def on_row_activated(self, _lb, row):
-            if isinstance(row, ActionRow):
-                open_action(row.action, self)
 
     def on_activate(application):
         win = MainWindow(application)

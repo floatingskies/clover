@@ -104,16 +104,16 @@ log "Kernels no /boot: $(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmli
 # pacotes registrados no dpkg (clover-base-config e clover-magic).
 log "Construindo os pacotes locais do Clover (.deb)..."
 bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
-rm -f "$CHROOT_DIR"/tmp/clover-*.deb
-cp "$WORK_DIR"/pkgs/clover-*.deb "$CHROOT_DIR/tmp/"
+rm -f "$CHROOT_DIR"/tmp/clover-*.deb "$CHROOT_DIR"/tmp/yogurt_*.deb
+cp "$WORK_DIR"/pkgs/clover-*.deb "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
 
-log "Instalando clover-base-config, clover-magic, clover-calamares e clover-yogurt via dpkg -i..."
+log "Instalando clover-base-config, clover-magic, clover-calamares e yogurt via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
 # são conffiles do base-files desviados no preinst (dpkg os vê como "apagados
 # por um script"); sem isso o dpkg abre prompt interativo e o dpkg -i falha.
 # Com a opção, a versão nova do Clover é usada sem perguntar.
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-magic_*.deb /tmp/clover-calamares_*.deb /tmp/clover-yogurt_*.deb' \
+in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-magic_*.deb /tmp/clover-calamares_*.deb /tmp/yogurt_*.deb' \
     || die "Falha ao instalar os pacotes locais do Clover (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
@@ -122,7 +122,7 @@ in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após
 log "Atualizando initramfs (modulos MacBook e GPUs antigas)..."
 in_chroot update-initramfs -u -k all >/dev/null 2>&1 \
     || die "Falha ao atualizar o initramfs com o hook de hardware do Clover."
-for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares clover-yogurt; do
+for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares yogurt; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
@@ -130,7 +130,7 @@ done
 log "Baixando o catalogo AppStream da Loja (Discover)..."
 in_chroot /usr/local/bin/clover-store-catalog >/dev/null 2>&1 \
     || log "AVISO: catalogo da Loja nao baixado agora (o clover-store-catalog tenta de novo depois)."
-rm -f "$CHROOT_DIR"/tmp/clover-*.deb
+rm -f "$CHROOT_DIR"/tmp/clover-*.deb "$CHROOT_DIR"/tmp/yogurt_*.deb
 
 # --- Repositorio APT do Clover pre-instalado no ISO e no sistema instalado ---
 log "Validando o repositorio APT do Clover (lista + chave assinada)..."

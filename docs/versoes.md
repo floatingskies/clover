@@ -2,9 +2,10 @@
 
 | Versão | Nome | Situação | Novidades |
 |---|---|---|---|
-| **26.12.1** | **Alfredo** | **Atual** | Hotfix do GRUB 2: fundo `Bamboo` editado em JPEG baseline SOF0 4:2:0 (luma 2x2, chroma 1x1), corrigindo `jpeg: sampling method not supported`; tema estilo Manjaro com logo Clover, painel translúcido, seleção teal do Breath, barra de timeout e atalhos. O splash do Breath e o SDDM também usam o `Bamboo` editado, com o logo do Clover maior no splash. Esquemas de cor e estilos Plasma `CloverBreath`/`CloverBreathDark` passam a usar exatamente as cores originais do Manjaro Breath (BreathLight/BreathDark). Ícones de Central, Ajuda, Recuperação e Instalar no desktop/menu trocados para ícones Breeze coloridos; migração de atalhos e esquema de cor pelo `clover-desktop-sync`/`clover-migrate`. Versão 26.12.1 (Alfredo) em pacotes, GRUB, Calamares, ferramentas e docs |
+| **26.12.3** | **Alfredo** | **Atual** | Pacote `yogurt` publicado no repositório APT (renomeado de `clover-yogurt`); Central Clover redesenhada com barra lateral à esquerda (ícones e contadores) e grade de cartões de componentes, sem logo grande; Boas-vindas com grade de cartões e mais ícones; temas Breath duplicados removidos (só Clover Breath, com Quick Settings apontando Clover Breath Light/Dark); seletor de wallpapers sem symlinks de screenshot duplicados; `bzip2` na base; versão 26.12.3 (Alfredo) em pacotes, GRUB, Calamares, ferramentas e docs |
+| 26.12.1 | Alfredo | Anterior | Hotfix do GRUB 2: fundo `Bamboo` editado em JPEG baseline SOF0 4:2:0 (luma 2x2, chroma 1x1), corrigindo `jpeg: sampling method not supported`; tema estilo Manjaro com logo Clover, painel translúcido, seleção teal do Breath, barra de timeout e atalhos. O splash do Breath e o SDDM também usam o `Bamboo` editado, com o logo do Clover maior no splash. Esquemas de cor e estilos Plasma `CloverBreath`/`CloverBreathDark` passam a usar exatamente as cores originais do Manjaro Breath (BreathLight/BreathDark). Ícones de Central, Ajuda, Recuperação e Instalar no desktop/menu trocados para ícones Breeze coloridos; migração de atalhos e esquema de cor pelo `clover-desktop-sync`/`clover-migrate`. Versão 26.12.1 (Alfredo) em pacotes, GRUB, Calamares, ferramentas e docs |
 | 26.12.0 | Alfredo | Lançamento base | Base completa, ISO única SysVinit (`clover-amd64.iso`) com runit opcional pelo `clover-init`, loja KDE Discover (APT; Flatpak opcional), AM + AM-GUI para apps AppImage integrados à Central Clover, tema próprio do GRUB 2 com o wallpaper padrão escurecido, ferramentas em GTK 3 com tema nativo, KDE Plasma 6 com o tema Manjaro Breath adaptado (Clover Breath (no 26.12.1 migrado para as cores originais do Breath), ícones Breeze com logo do Clover, decoração Breeze, tema GTK Breath), SDDM original, tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB), perfil Clover do Konsole, contraste discreto no Breeze, papel de parede do Plasma no SDDM (`clover-wallpaper-sync`), atualização sem reinstalar (`clover-migrate`), 37 papéis de parede do Clover e wallpapers do Manjaro Breath (Bamboo padrão, Bamboo at Night, North, Foreland) no pacote base, temas GTK (Raspberry, Clover, Pop; claro e escuro), ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
-| 26.12.x | Alfredo | Hotpatches | Correções e ajustes de dezembro de 2026 (`26.12.1`, `26.12.2`, ...) |
+| 26.12.x | Alfredo | Hotpatches | Correções e ajustes de dezembro de 2026 (`26.12.1`, `26.12.2`, `26.12.3`, ...) |
 
 ## Esquema de versão `AA.MM.x`
 
@@ -13,8 +14,17 @@ O Clover usa versão baseada em ano e mês, com hotpatch:
 - `AA` = dois últimos dígitos do ano (2026 -> `26`).
 - `MM` = mês de lançamento (dezembro -> `12`).
 - `x` = hotpatch: `0` no primeiro lançamento do mês e `1`, `2`, ... nas correções seguintes do mesmo mês.
-- Exemplos: `26.12.0` (primeiro lançamento de dezembro de 2026), `26.12.1` (hotpatch de dezembro), `27.01.0` (primeiro lançamento de janeiro de 2027).
-- Pacotes `.deb`, `VERSION`, `os-release` e textos usam a mesma versão (`26.12.1`).
+- Exemplos: `26.12.0` (primeiro lançamento de dezembro de 2026), `26.12.3` (hotpatch de dezembro), `27.01.0` (primeiro lançamento de janeiro de 2027).
+- Pacotes `.deb`, `VERSION`, `os-release` e textos usam a mesma versão (`26.12.3`).
+
+## 26.12.3 "Alfredo"
+
+- Yogurt publicado no repositório APT como pacote `yogurt` (diretório `packaging/yogurt`, `Package: yogurt`), também usado em `clover-desktop`, na Central, no build da ISO e nas docs; `bzip2` entra na base para o `dpkg -i` do Yogurt funcionar na ISO.
+- Central Clover (`central-clover`) redesenhada: barra lateral à esquerda com categorias, ícones e contadores; grade responsiva (`Gtk.FlowBox`) de cartões de componentes com ícone, título, descrição e estado; marca compacta de 24 px no lugar do logo gigante; busca, `Esc` e todos os IDs/ações/CLI preservados.
+- Boas-vindas (`clover-welcome`) redesenhadas: cabeçalho compacto e grade de cartões com ícones grandes para Central, Loja (Discover), Yogurt, Atualizar sistema, Configurações, Ajuda, Recuperação, Diagnóstico, Arquivos (Dolphin), Navegador (Firefox) e Terminal (Konsole); Instalar aparece só no modo live.
+- Temas Breath duplicados removidos do KDE: look-and-feel `org.manjaro.breath*`, estilos Plasma `breath`, `breath-dark` e `breath-light`, e esquemas `BreathLight`, `BreathDark` e `BreathDarkNeutral`; ficam só `CloverBreath*` e `org.clover.breath*`. O `/etc/xdg/kdeglobals` aponta o Quick Settings para Clover Breath, Clover Breath Light e Clover Breath Dark.
+- Seletor de papéis de parede sem symlinks `contents/screenshot.*` duplicados (41 pacotes, só a imagem em `contents/images`).
+- `os-release`, `lsb-release`, `issue`, `issue.net`, `motd`, `VERSION`, pacotes `.deb`, Calamares, GRUB, ferramentas e docs em `26.12.3 (Alfredo)`; próximo hotpatch: `26.12.4`.
 
 ## 26.12.1 "Alfredo"
 
@@ -25,7 +35,7 @@ O Clover usa versão baseada em ano e mês, com hotpatch:
 - Ícones do desktop/menu: Central (`preferences-system`), Ajuda (`help-contents`), Recuperação (`drive-harddisk`) e Instalar (`system-software-install`) usam ícones Breeze coloridos; atalhos antigos com o logo do Clover são migrados pelo `clover-desktop-sync`.
 - Calamares: inclui `btrfs-progs` e `xfsprogs` no ISO e nas dependências do `clover-calamares`, para criar os sistemas de arquivos btrfs e xfs oferecidos em `partition.conf` (corrige a falha ao criar a partição btrfs em `/dev/vda1`).
 - Calamares: branding usa `clover-wordmark.png` (sem Tux), `clover-logo.png` novo, cores teal originais do Breath e apresentação em 6 telas com o wordmark, recursos, Yogurt unificado, GitHub/GitLab e dicas úteis; telas verificadas visualmente em render Qt Quick offscreen.
-- Yogurt (`clover-yogurt`): gerenciador unificado com parser para APT, Flatpak, Homebrew e AM (`apt:`, `flatpak:`, `brew:`, `am:`, `--source`), CLI (`yogurt search/info/list/update/upgrade/install/remove/purge/autoremove/clean/doctor/repos/build`, `--dry-run`), conversão de releases compatíveis GitHub/GitLab em `.deb` instalável por APT/yogurt (`yogurt build` / `yogurt install URL|gh:owner/repo|gl:grupo/repo`) e GUI GTK 3 estilo Pamac/Shelly (`yogurt-gui`) com filtros de fonte, detalhes, ações e diálogo GitHub/GitLab; ação na Central Clover e entrada no menu.
+- Yogurt (`yogurt`): gerenciador unificado com parser para APT, Flatpak, Homebrew e AM (`apt:`, `flatpak:`, `brew:`, `am:`, `--source`), CLI (`yogurt search/info/list/update/upgrade/install/remove/purge/autoremove/clean/doctor/repos/build`, `--dry-run`), conversão de releases compatíveis GitHub/GitLab em `.deb` instalável por APT/yogurt (`yogurt build` / `yogurt install URL|gh:owner/repo|gl:grupo/repo`) e GUI GTK 3 estilo Pamac/Shelly (`yogurt-gui`) com filtros de fonte, detalhes, ações e diálogo GitHub/GitLab; ação na Central Clover e entrada no menu.
 - `os-release`, `lsb-release`, `issue`, `issue.net`, `motd`, `VERSION`, pacotes `.deb`, Calamares, GRUB, ferramentas e docs em `26.12.1 (Alfredo)`; próximo hotpatch: `26.12.2`.
 
 ## 26.12.0 "Alfredo"

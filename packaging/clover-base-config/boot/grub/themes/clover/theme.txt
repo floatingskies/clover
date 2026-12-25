@@ -39,7 +39,7 @@ message-bg-color: "#0b1822"
     left = 13%
     width = 70%
     align = "left"
-    text = "26.12.1 (Alfredo)  -  Bamboo  -  Breath  -  SysVinit"
+    text = "26.12.3 (Alfredo)  -  Bamboo  -  Breath  -  SysVinit"
     font = "Zilla Slab Regular 14"
     color = "#c7e8e2"
 }

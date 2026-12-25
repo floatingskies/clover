@@ -14,13 +14,13 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 - **Desenvolvimento e multimédia no APT:** repositórios assinados e metapacotes cobrem `clover-devel` (GCC/G++, Clang/LLD, `make`, `cmake`, `ninja`, GDB, Rust, Python 3, Node.js/npm, `git`, `jq`, `shellcheck`), `clover-multimedia` (VLC, MPV, Audacity, FFmpeg, HandBrake, `yt-dlp`, GStreamer), `clover-vscode` e `clover-vscodium` (sem telemetria), tudo atualizável via `apt upgrade`.
 - **Init sob controlo:** ISO única (`clover-amd64.iso`) com **SysVinit** por defeito e `runit` opcional via `clover-init set runit` (cria entrada no GRUB mantendo o arranque SysVinit intacto).
 - **Tipografia e ecrã de início coerentes:** alinhamento de fontes entre KDE, GTK 3/4, Konsole e Firefox, perfil de baixo contraste no Konsole e sincronização do papel de parede do Plasma com o SDDM (`clover-wallpaper-sync`).
-- **Central Clover com transparência:** `central-clover` reúne drivers (NVIDIA, Wi-Fi Broadcom, firmware), escolha de kernel, `zram` (`lz4`), TRIM, energia e software. Cada ação apresenta o comando antes de executar e regista *logs* em `/var/log/clover/`.
+- **Central Clover com transparência:** `central-clover` tem barra lateral à esquerda com categorias e contadores, e uma grade de cartões de componentes para drivers (NVIDIA, Wi-Fi Broadcom, firmware), kernel, `zram` (`lz4`), TRIM, energia, software e configurações. Sem logo gigante; cada ação apresenta o comando antes de executar e regista *logs* em `/var/log/clover/`. As Boas-vindas usam uma grade de ícones com atalhos para a Central, Loja, Yogurt, Ajuda, Recuperação, Configurações, arquivos, navegador e terminal.
 - **Longevidade em hardware antigo:** ajustes de memória, `watchdog` e Baloo desligados, entrada com `nomodeset` e kernel LTS no GRUB para máquinas de 10 a 15 anos. Em MacBooks, teclado, *touchpad*, brilho e vídeo funcionam de início, com teclas F1–F12 diretas.
 - **Instalação direta:** padrões iniciais em US, UTC e `en_US.UTF-8` (ajustáveis no instalador ou depois), sem regras artificiais de palavra-passe.
 
 Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `yogurt` e `yogurt-gui`.
 
-**Versão atual:** `26.12.1 "Alfredo"` (esquema `AA.MM.x`: ano/mês + hotpatch; próximo hotpatch: `26.12.2`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.3 "Alfredo"` (esquema `AA.MM.x`: ano/mês + hotpatch; próximo hotpatch: `26.12.4`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 

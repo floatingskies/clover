@@ -55,6 +55,7 @@ unzip
 zip
 file
 xz-utils
+bzip2
 desktop-file-utils
 libfuse2t64
 

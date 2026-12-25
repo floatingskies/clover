@@ -25,8 +25,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import has_language_choice, set_language, tr
 
 APP_NAME = "Welcome to Clover GNU/Linux"
-APP_VERSION = "26.12.1"
-RELEASE = "26.12.1 (Alfredo)"
+APP_VERSION = "26.12.3"
+RELEASE = "26.12.3 (Alfredo)"
 
 CENTRAL = "/usr/local/bin/central-clover"
 HELP = "/usr/local/bin/clover-help"
@@ -34,6 +34,7 @@ RESCUE = "/usr/local/bin/clover-rescue"
 INSTALL = "/usr/local/bin/clover-install"
 DOCTOR = "/usr/local/bin/clover-doctor"
 INIT = "/usr/local/bin/clover-init"
+MAGIC = "/usr/local/bin/clover-magic-cmd"
 
 
 def is_live():
@@ -58,7 +59,7 @@ def base_actions():
             "title": "Open Clover Control Center",
             "desc": "Drivers, firmware, apps, themes (Raspberry, Clover, Pop), settings and maintenance in one place.",
             "exec": [CENTRAL],
-            "icon": "system-software-install",
+            "icon": "preferences-system",
             "primary": True,
         },
         {
@@ -67,6 +68,27 @@ def base_actions():
             "desc": "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.",
             "exec": ["/usr/bin/plasma-discover"],
             "icon": "system-software-install",
+        },
+        {
+            "id": "yogurt",
+            "title": "Yogurt package manager",
+            "desc": "Search, install, remove and update packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases.",
+            "exec": ["/usr/local/bin/yogurt-gui"],
+            "icon": "package-x-generic",
+        },
+        {
+            "id": "update",
+            "title": "Update the system",
+            "desc": "apt update + upgrade + autoremove + clean through the official Clover, Devuan and Debian repositories.",
+            "exec": [MAGIC, "Clover: update", "apt-get update && apt-get upgrade -y && apt-get autoremove --purge -y && apt-get clean"],
+            "icon": "system-software-update",
+        },
+        {
+            "id": "settings",
+            "title": "System settings",
+            "desc": "Display, sound, keyboard, network, users, appearance and every KDE Plasma setting.",
+            "exec": ["/usr/bin/systemsettings"],
+            "icon": "preferences-other",
         },
         {
             "id": "help",
@@ -88,6 +110,27 @@ def base_actions():
             "desc": "Checks the boot system (init), APT, backports, GPU, memory and services.",
             "exec": [DOCTOR],
             "icon": "utilities-system-monitor",
+        },
+        {
+            "id": "files",
+            "title": "Files (Dolphin)",
+            "desc": "Browse disks, folders, USB drives and network shares.",
+            "exec": ["/usr/bin/dolphin"],
+            "icon": "system-file-manager",
+        },
+        {
+            "id": "browser",
+            "title": "Web browser (Firefox)",
+            "desc": "Firefox ESR with the Clover work and study bookmarks.",
+            "exec": ["/usr/bin/firefox-esr"],
+            "icon": "internet-web-browser",
+        },
+        {
+            "id": "terminal",
+            "title": "Terminal (Konsole)",
+            "desc": "Open the Clover Konsole profile with the DejaVu Sans Mono 10 font.",
+            "exec": ["/usr/bin/konsole"],
+            "icon": "utilities-terminal",
         },
     ]
     if is_live():
@@ -148,7 +191,7 @@ def run_gui():
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("Gdk", "3.0")
-        from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
+        from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango
     except Exception:
         return None
 
@@ -185,7 +228,7 @@ def run_gui():
 
     image_icon = "clover-tux"
     win = Gtk.Window(title=tr(APP_NAME))
-    win.set_default_size(760, 520)
+    win.set_default_size(960, 680)
     win.set_border_width(18)
     for p in ("/usr/share/pixmaps/clover-logo.png",
               "/usr/share/icons/hicolor/256x256/apps/clover-logo.png"):
@@ -205,7 +248,9 @@ def run_gui():
         if os.path.isfile(p):
             try:
                 pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 64, 64, True)
-                head.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
+                logo = Gtk.Image.new_from_pixbuf(pix)
+                logo.set_valign(Gtk.Align.CENTER)
+                head.pack_start(logo, False, False, 0)
                 break
             except Exception:
                 pass
@@ -214,8 +259,9 @@ def run_gui():
     kicker.set_xalign(0)
     kicker.get_style_context().add_class("dim-label")
     title = Gtk.Label()
-    title.set_markup(f"<big><b>{tr('Welcome to Clover {release}').format(release=RELEASE)}</b></big>")
+    title.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(tr('Welcome to Clover {release}').format(release=RELEASE))}</span>")
     title.set_xalign(0)
+    title.set_line_wrap(True)
     if is_live():
         sub_txt = tr("Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone.")
     else:
@@ -229,9 +275,17 @@ def run_gui():
     col.pack_start(sub, False, False, 0)
     head.pack_start(col, True, True, 0)
     root.pack_start(head, False, False, 0)
+    root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
 
-    listbox = Gtk.ListBox()
-    listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+    grid = Gtk.FlowBox()
+    grid.set_selection_mode(Gtk.SelectionMode.NONE)
+    grid.set_homogeneous(True)
+    grid.set_min_children_per_line(1)
+    grid.set_max_children_per_line(3)
+    grid.set_row_spacing(12)
+    grid.set_column_spacing(12)
+    grid.set_valign(Gtk.Align.START)
+    grid.set_halign(Gtk.Align.FILL)
 
     def show_error(msg):
         box = Gtk.MessageDialog(transient_for=win, modal=True,
@@ -249,42 +303,45 @@ def run_gui():
             return
         win.close()
 
+    first_btn = None
     for a in base_actions():
-        row = Gtk.ListBoxRow()
-        row.set_activatable(True)
-        box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
-        box.set_border_width(10)
-        row.add(box)
-        ic = Gtk.Image.new_from_icon_name(a["icon"], Gtk.IconSize.DND)
-        box.pack_start(ic, False, False, 0)
-        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        card = Gtk.Button()
+        card.set_relief(Gtk.ReliefStyle.NONE)
+        card.set_size_request(260, 150)
+        card.set_tooltip_text(tr(a["desc"]))
+        if a.get("primary"):
+            card.get_style_context().add_class("suggested-action")
+        cb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        cb.set_border_width(14)
+        ic = Gtk.Image.new_from_icon_name(a["icon"], Gtk.IconSize.DIALOG)
+        ic.set_pixel_size(48)
+        ic.set_halign(Gtk.Align.START)
+        cb.pack_start(ic, False, False, 0)
         t = Gtk.Label()
-        t.set_markup(f"<b>{tr(a['title'])}</b>")
+        t.set_markup(f"<b>{GLib.markup_escape_text(tr(a['title']))}</b>")
         t.set_xalign(0)
+        t.set_line_wrap(True)
+        t.set_max_width_chars(30)
         d = Gtk.Label(label=tr(a["desc"]))
         d.set_xalign(0)
         d.set_line_wrap(True)
-        d.set_max_width_chars(64)
+        d.set_max_width_chars(34)
+        d.set_lines(3)
+        d.set_ellipsize(Pango.EllipsizeMode.END)
         d.get_style_context().add_class("dim-label")
-        c.pack_start(t, False, False, 0)
-        c.pack_start(d, False, False, 0)
-        box.pack_start(c, True, True, 0)
-        if a.get("primary"):
-            arrow = Gtk.Image.new_from_icon_name("go-next-symbolic", Gtk.IconSize.BUTTON)
-            box.pack_end(arrow, False, False, 0)
-        row.action = a
-        listbox.add(row)
+        cb.pack_start(t, False, False, 0)
+        cb.pack_start(d, True, True, 0)
+        card.add(cb)
+        card.connect("clicked", lambda _b, act=a: on_click(act))
+        fc = Gtk.FlowBoxChild()
+        fc.add(card)
+        grid.add(fc)
+        if first_btn is None:
+            first_btn = card
 
-    first_row = listbox.get_row_at_index(0)
-
-    def on_row(_lb, row):
-        if row is not None:
-            on_click(row.action)
-
-    listbox.connect("row-activated", on_row)
     sc = Gtk.ScrolledWindow()
     sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-    sc.add(listbox)
+    sc.add(grid)
     root.pack_start(sc, True, True, 0)
 
     foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -307,16 +364,14 @@ def run_gui():
 
     win.connect("key-press-event", on_key)
     win.show_all()
-    if first_row is not None:
-        listbox.select_row(first_row)
-        listbox.grab_focus()
+    if first_btn is not None:
+        first_btn.grab_focus()
     win.connect("destroy", Gtk.main_quit)
     # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
     for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
     Gtk.main()
     return 0
-
 
 def main():
     args = sys.argv[1:]

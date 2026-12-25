@@ -244,6 +244,22 @@ UI_PT.update({
     "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.": "Instale, remova e atualize apps dos repositórios do Clover, Devuan e Debian. Apps do Flatpak aparecem quando o Flatpak está ativo.",
     "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.": "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e recuperação.",
     "available actions:": "ações disponíveis:",
+    "Control Center": "Central de Controle",
+    "Overview": "Visão geral",
+    "Yogurt package manager": "Gerenciador de pacotes Yogurt",
+    "Search, install, remove and update packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases.": "Pesquise, instale, remova e atualize pacotes do APT, Flatpak, Homebrew e AM, e gere pacotes .deb de releases GitHub/GitLab.",
+    "Update the system": "Atualizar o sistema",
+    "apt update + upgrade + autoremove + clean through the official Clover, Devuan and Debian repositories.": "apt update + upgrade + autoremove + clean pelos repositórios oficiais do Clover, Devuan e Debian.",
+    "System settings": "Configurações do sistema",
+    "Display, sound, keyboard, network, users, appearance and every KDE Plasma setting.": "Tela, som, teclado, rede, usuários, aparência e todas as configurações do KDE Plasma.",
+    "Files (Dolphin)": "Arquivos (Dolphin)",
+    "Browse disks, folders, USB drives and network shares.": "Navegue por discos, pastas, pendrives e compartilhamentos de rede.",
+    "Web browser (Firefox)": "Navegador (Firefox)",
+    "Firefox ESR with the Clover work and study bookmarks.": "Firefox ESR com os favoritos de trabalho e estudo do Clover.",
+    "Terminal (Konsole)": "Terminal (Konsole)",
+    "Open the Clover Konsole profile with the DejaVu Sans Mono 10 font.": "Abre o perfil Clover do Konsole com a fonte DejaVu Sans Mono 10.",
+    "Not installed": "Não instalado",
+    "Partly installed": "Parcialmente instalado",
 })
 
 CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
@@ -281,7 +297,7 @@ ACTION_PT = {
     "vscode": ("VS Code (clover-vscode)", "Adiciona o repositório assinado da Microsoft (vscode.sources + chave microsoft.gpg) e instala o Visual Studio Code como pacote code. As atualizações vêm pelo APT; sem snap.", "Editor"),
     "vscodium": ("VSCodium (clover-vscodium)", "Adiciona o repositório assinado do VSCodium (vscodium.sources + chave vscodium.gpg) e instala o VSCodium como pacote codium: um VS Code livre, sem telemetria da Microsoft. Atualiza pelo APT.", "Editor"),
     "theme-breath": ("Clover Breath (padrão, baseado no Manjaro Breath)", "Visual padrão do Clover: esquema Clover Breath (cores originais do Manjaro Breath, sem verde extra), ícones Breeze com o logo do Clover nos menus Iniciar, estilo Plasma Clover Breath, decoração de janelas Breeze e tema GTK Breath para apps GTK.", "Padrão"),
-    "theme-breath-dark": ("Clover Breath Dark", "Clover Breath escuro: esquema e estilo Plasma Clover Breath Dark (baseados no Manjaro Breath), ícones Breeze Dark com o logo do Clover, decoração Breeze e tema GTK Breath Dark. Os temas Breath Light e Breath Dark originais também estão instalados.", "Escuro"),
+    "theme-breath-dark": ("Clover Breath Dark", "Clover Breath escuro: esquema e estilo Plasma Clover Breath Dark (baseados no Manjaro Breath), ícones Breeze Dark com o logo do Clover, decoração Breeze e tema GTK Breath Dark. As opções clara e escura do KDE usam Clover Breath Light e Clover Breath Dark.", "Escuro"),
     "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
     "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
     "theme-clover": ("Clover Light (Breeze + GTK Clover)", "Cores claras originais do KDE Breeze, logo do Clover nos ícones Breeze (menus Iniciar) e tema GTK Clover claro.", "Claro"),
@@ -331,7 +347,7 @@ ACTION_PT = {
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
 HELP_PT = {
-    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.1 (Alfredo)
+    "start": ("Primeiros passos", """Bem-vindo ao Clover GNU/Linux 26.12.3 (Alfredo)
 
 O Clover é uma distribuição Linux universal e amigável, baseada no Devuan
 Excalibur (Debian 13 Trixie sem systemd). Funciona com SysVinit por padrão e
@@ -362,9 +378,10 @@ O Clover Breath é construído sobre o Manjaro Breath
   - Tema GTK Breath / Breath-Dark para apps GTK 2/3 e ferramentas do Clover.
   - Logo do Clover na tela de abertura do Breath; atalhos do Pamac trocados
     pelo KDE Discover.
-Os esquemas de cor, estilos Plasma e temas globais Breath Light / Breath Dark
-originais também estão instalados. O papel de parede padrão é o Bamboo (Manjaro Breath),
-no Plasma e no SDDM.
+Só os esquemas de cor, estilos Plasma e temas globais Clover Breath estão
+instalados (Clover Breath, Clover Breath Light e Clover Breath Dark), sem
+entradas Breath duplicadas no KDE. O papel de parede padrão é o Bamboo
+(Manjaro Breath), no Plasma e no SDDM.
 
 A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
 Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI

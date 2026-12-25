@@ -79,7 +79,7 @@ Presentation
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Clover GNU/Linux 26.12.1 (Alfredo)", "Clover GNU/Linux 26.12.1 (Alfredo)")
+                text: t("Clover GNU/Linux 26.12.3 (Alfredo)", "Clover GNU/Linux 26.12.3 (Alfredo)")
                 font.family: zillaBold.name; font.bold: true
                 font.pixelSize: Math.max(17, Math.min(28, presentation.height * 0.052))
                 color: presentation.cInk
@@ -352,7 +352,7 @@ Presentation
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("Clover GNU/Linux 26.12.1 (Alfredo)", "Clover GNU/Linux 26.12.1 (Alfredo)")
+                text: t("Clover GNU/Linux 26.12.3 (Alfredo)", "Clover GNU/Linux 26.12.3 (Alfredo)")
                 font.family: zillaBold.name; font.bold: true
                 font.pixelSize: Math.max(15, Math.min(23, presentation.height * 0.042))
                 color: presentation.cAccentDark

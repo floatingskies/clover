@@ -16,7 +16,7 @@
 ├── packaging/
 │   ├── clover-base-config/             # identidade, sysctl, zram SysVinit, skel, wallpapers, logos
 │   ├── clover-magic/                   # Central Clover, doctor, services, help, welcome, install
-│   ├── clover-yogurt/                   # Yogurt: gerenciador de pacotes APT (CLI + GUI GTK 3)
+│   ├── yogurt/                   # Yogurt: gerenciador de pacotes APT (CLI + GUI GTK 3)
 │   ├── clover-archive-keyring/         # chave pública do repositório APT
 │   ├── clover-repo/                    # fonte APT assinada + pin 600
 │   └── clover-apt-guard/               # hook APT que protege a base
@@ -64,7 +64,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 ### `clover-magic`
 
 - `/opt/am/`: núcleo do AM (ivan-hc/AM, GPL-3.0-or-later, commit fixado em `UPSTREAM`): `APP-MANAGER` e os módulos `database.am`, `install.am`, `management.am` e `template.am`. O wrapper `/usr/local/bin/am` exporta `AMSYNC=1` (o núcleo do AM atualiza com o pacote `clover-magic`; os apps AppImage continuam atualizando com `am -u --apps`) e executa `/opt/am/APP-MANAGER`. O `clover-am` (Python 3 + GTK 3, tema nativo) é a ação **Apps AppImage (AM + AM-GUI)** da Central: instala/atualiza e abre o AM-GUI, atualiza todos os apps AppImage, abre o AM no terminal e remove o AM-GUI.
-- `/usr/local/bin/`: `central-clover` (inclui as ações App store (Discover) e Work and documents), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (Clover Breath padrão: cores, Plasma, ícones Breeze, decoração Breeze e GTK Breath; extras Breeze/Clover/Raspberry/Pop), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza, faz backup de `/etc` e sincroniza sem reinstalar; `--rollback` restaura), `clover-typography-sync`, `clover-wallpaper-sync`, `clover-update-check` (aviso diário de atualizações no login), `clover-backup` (backup da pasta pessoal em tar.gz), `clover-language` (escolha en/pt-BR), `clover_i18n.py` e, no pacote `clover-yogurt`, `yogurt` (CLI unificado APT/Flatpak/Homebrew/AM + build GitHub/GitLab) e `yogurt-gui` (GUI GTK 3) (catálogo pt-BR e leitura de `~/.config/clover/language`; padrão neutro `en`).
+- `/usr/local/bin/`: `central-clover` (inclui as ações App store (Discover) e Work and documents), `clover-welcome`, `clover-help`, `clover-services`, `clover-rescue` (Python 3 + GTK 3, tema nativo), `clover-init` (SysVinit ou runit), `clover-look` (Clover Breath padrão: cores, Plasma, ícones Breeze, decoração Breeze e GTK Breath; extras Breeze/Clover/Raspberry/Pop), `clover-magic-cmd`, `clover-doctor`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate` (atualiza, faz backup de `/etc` e sincroniza sem reinstalar; `--rollback` restaura), `clover-typography-sync`, `clover-wallpaper-sync`, `clover-update-check` (aviso diário de atualizações no login), `clover-backup` (backup da pasta pessoal em tar.gz), `clover-language` (escolha en/pt-BR), `clover_i18n.py` e, no pacote `yogurt`, `yogurt` (CLI unificado APT/Flatpak/Homebrew/AM + build GitHub/GitLab) e `yogurt-gui` (GUI GTK 3) (catálogo pt-BR e leitura de `~/.config/clover/language`; padrão neutro `en`).
 - `/usr/share/applications/clover-wallpaper-sync.desktop`: atalho "Usar wallpaper do Plasma no SDDM".
 - A loja é o KDE Discover (`plasma-discover`, do APT via PackageKit), com o atalho `clover-store.desktop` na área de trabalho. O backend Flatpak entra pela ação Flatpak + Flathub.
 - `/usr/share/applications/*.desktop` e `/etc/xdg/autostart/clover-update-check.desktop` (aviso diário de atualizações).
@@ -83,7 +83,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### Metapacotes
 
-- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-multimedia`, `clover-rescue`: só declaram `Depends` e ficam publicados no repositório APT. `clover-yogurt` traz o núcleo `/usr/lib/clover/yogurt/yogurt_core.py` (parser unificado de APT, Flatpak, Homebrew e AM + geração de `.deb` de releases GitHub/GitLab), o CLI `yogurt` e o GUI `yogurt-gui` (Python 3 + GTK 3, tema nativo, estilo Pamac/Shelly), com ação na Central Clover > Software e atalho `yogurt-gui.desktop`.
+- `clover-desktop`, `clover-devel`, `clover-design`, `clover-extras`, `clover-gaming`, `clover-multimedia`, `clover-rescue`: só declaram `Depends` e ficam publicados no repositório APT. `yogurt` traz o núcleo `/usr/lib/clover/yogurt/yogurt_core.py` (parser unificado de APT, Flatpak, Homebrew e AM + geração de `.deb` de releases GitHub/GitLab), o CLI `yogurt` e o GUI `yogurt-gui` (Python 3 + GTK 3, tema nativo, estilo Pamac/Shelly), com ação na Central Clover > Software e atalho `yogurt-gui.desktop`.
 - `clover-vscode` e `clover-vscodium`: trazem `/etc/apt/sources.list.d/vscode.sources` (ou `vscodium.sources`) e a chave em `/usr/share/keyrings/` (conffiles), com `postinst`/`postrm` rodando `apt-get update`. Os editores em si (`code` e `codium`) vêm dos repositórios oficiais assinados e são instalados por `apt` (ou pela ação da Central). O `clover-extras` não depende de pacotes específicos de um país.
 
 ### `clover-archive-keyring`

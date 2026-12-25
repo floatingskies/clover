@@ -1,0 +1,8 @@
+# Clover GNU/Linux - tema global padrao para o KDE Plasma.
+# A pagina Configuracoes rapidas usa estes pacotes de look-and-feel
+# (Clover Breath, Clover Breath Light e Clover Breath Dark) no lugar de
+# Breeze e Breeze Dark.
+[KDE]
+LookAndFeelPackage=org.clover.breath.desktop
+DefaultLightLookAndFeel=org.clover.breath-light.desktop
+DefaultDarkLookAndFeel=org.clover.breath-dark.desktop

@@ -1,11 +1,11 @@
 # Clover GNU/Linux - release plan
 # Version scheme: YY.MM.x (last two digits of year, month and hotpatch).
-# Current release: 26.12.1 "Alfredo" (December 2026, hotpatch 1).
-# Next hotpatch in the same month: 26.12.2 "Alfredo". New month: YY.MM.0.
+# Current release: 26.12.3 "Alfredo" (December 2026, hotpatch 3).
+# Next hotpatch in the same month: 26.12.4 "Alfredo". New month: YY.MM.0.
 # Use these values in branding, Control Center, Calamares and docs.
-CLOVER_VERSION="26.12.1"
+CLOVER_VERSION="26.12.3"
 CLOVER_CODENAME="Alfredo"
-CLOVER_RELEASE_NAME="26.12.1 (Alfredo)"
-CLOVER_NEXT_VERSION="26.12.2"
+CLOVER_RELEASE_NAME="26.12.3 (Alfredo)"
+CLOVER_NEXT_VERSION="26.12.4"
 CLOVER_NEXT_CODENAME="Alfredo"
-CLOVER_NEXT_RELEASE_NAME="26.12.2 (Alfredo)"
+CLOVER_NEXT_RELEASE_NAME="26.12.4 (Alfredo)"
