@@ -99,6 +99,11 @@ UI_PT = {
     "Refresh": "Atualizar",
     "Refreshed.": "Atualizado.",
     "Refresh installed state (F5)": "Atualizar estado instalado (F5)",
+    "Search results": "Resultados da busca",
+    "GTK 3 native theme": "Tema nativo GTK 3",
+    "Press Enter to open the first result": "Pressione Enter para abrir o primeiro resultado",
+    "Press Enter to show the status of the first service": "Pressione Enter para ver o status do primeiro serviço",
+    "Press Enter to show the first topic": "Pressione Enter para mostrar o primeiro tópico",
     "Filter services...": "Filtrar serviços...",
     "File:": "Arquivo:",
     "Attach this file to a bug report or support request.": "Anexe este arquivo a um relato de erro ou pedido de suporte.",
@@ -200,6 +205,7 @@ UI_PT.update({
     "About Clover Control Center": "Sobre a Central Clover",
     "Settings opened.": "Configurações abertas.",
     "Hello! What do you want to do?": "Olá! O que você quer fazer?",
+    "Recommended Clover actions. Every action is safe to repeat and shows the exact command before it runs.": "Ações recomendadas do Clover. Todas podem ser repetidas com segurança e mostram o comando exato antes de rodar.",
     "Ready. Click an action to see the exact command first.": "Pronto. Clique numa ação para ver o comando exato antes.",
     "No action found for this search.": "Nenhuma ação encontrada nesta busca.",
     "Search": "Buscar",
@@ -216,6 +222,7 @@ UI_PT.update({
     "Disable {s} at boot": "Desabilitar {s} no boot",
     "boot: yes": "boot: sim",
     "boot: no": "boot: não",
+    "Welcome to Clover GNU/Linux": "Bem-vindo ao Clover GNU/Linux",
     "Welcome to Clover {release}": "Bem-vindo ao Clover {release}",
     "Live system: test everything from the USB stick and install to the disk when you want. SysVinit with optional runit, easy for everyone.": "Sistema live: teste tudo pelo pendrive e instale no disco quando quiser. SysVinit com runit opcional, fácil para todos.",
     "Installed and ready to use. SysVinit with optional runit, easy for everyone.": "Instalado e pronto para usar. SysVinit com runit opcional, fácil para todos.",
@@ -377,7 +384,7 @@ O tema usa o esquema de cores Breeze (claro) ou Breeze Dark original e muda
 o tema GTK 3 e os ícones Breeze/Breeze Dark (com o logo do Clover nos menus
 Iniciar). A mudança é na hora: sem logout e sem reiniciar.
 
-Papéis de parede: 31 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, a imagem Forest do projeto e a foto padrão). O padrão
+Papéis de parede: 37 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Forest, Islands, Matterhorn 2 e Matterhorn 3 a 6 wide). O padrão
 é a foto de Dan Lazar, no desktop do Plasma e na tela de login do SDDM (tema
 Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
 de parede e escolha qualquer imagem do Clover (Clover, Clover Adrian Rosco,

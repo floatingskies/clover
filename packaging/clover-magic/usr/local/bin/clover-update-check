@@ -26,6 +26,17 @@ done
 STAMP_DIR="${XDG_CACHE_HOME:-${HOME:-/tmp}/.cache}/clover"
 STAMP="$STAMP_DIR/update-check.stamp"
 
+# Tools are neutral English by default; pt-BR when chosen with clover-language.
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}"
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt|pt-br|pt_br) return 0 ;;
+    esac
+    return 1
+}
+
 if [ "$MODE" = "dry" ]; then
     echo "test -f $STAMP || continua"
     echo "apt-get -s -o Debug::NoLocking=1 upgrade | grep -c '^Inst '"
@@ -50,9 +61,12 @@ fi
 mkdir -p "$STAMP_DIR" 2>/dev/null || true
 date +%s > "$STAMP" 2>/dev/null || true
 
-MSG="Clover: $COUNT atualizacoes disponiveis. Abra a Central Clover > Atualizar sistema ou rode: sudo clover-update"
-if [ "$COUNT" -eq 0 ]; then
-    MSG="Clover: tudo atualizado."
+if lang_is_pt; then
+    MSG="Clover: $COUNT atualizacoes disponiveis. Abra a Central Clover > Atualizar sistema ou rode: sudo clover-update"
+    [ "$COUNT" -eq 0 ] && MSG="Clover: tudo atualizado."
+else
+    MSG="Clover: $COUNT updates available. Open Clover Control Center > Update the system or run: sudo clover-update"
+    [ "$COUNT" -eq 0 ] && MSG="Clover: everything is up to date."
 fi
 
 if [ "$MODE" = "text" ]; then

@@ -371,7 +371,7 @@ else
     warn "SDDM Breeze theme has no configuration in $SDDM_CONF."
 fi
 WP_COUNT="$(find /usr/share/backgrounds/clover -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
-if [ "$WP_COUNT" -ge 31 ] && [ -d /usr/share/wallpapers/Clover ]; then
+if [ "$WP_COUNT" -ge 37 ] && [ -d /usr/share/wallpapers/Clover ]; then
     ok "Clover wallpapers installed: $WP_COUNT images in the Plasma wallpaper selector."
 else
     warn "Clover wallpapers incomplete ($WP_COUNT found; reinstall clover-base-config)."

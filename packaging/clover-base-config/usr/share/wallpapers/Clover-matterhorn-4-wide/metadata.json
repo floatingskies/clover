@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-matterhorn-4-wide",
+        "License": "Clover Project",
+        "Name": "Matterhorn 4 Wide"
+    }
+}

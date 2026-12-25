@@ -147,7 +147,8 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import GLib, Gtk
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk, Pango
     except Exception:
         return None
 
@@ -241,7 +242,9 @@ def run_gui():
         c = Gtk.Label(label=cmd)
         c.set_xalign(0)
         c.set_line_wrap(True)
-        c.set_max_width_chars(60)
+        c.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        c.set_width_chars(56)
+        c.set_max_width_chars(56)
         c.get_style_context().add_class("dim-label")
         col.pack_start(t, False, False, 0)
         col.pack_start(c, False, False, 0)
@@ -250,7 +253,14 @@ def run_gui():
         row.add(box)
         listbox.add(row)
 
+    def on_key(_widget, event):
+        if event.keyval == Gdk.KEY_Escape:
+            win.close()
+            return True
+        return False
+
     listbox.connect("row-activated", on_row)
+    win.connect("key-press-event", on_key)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
     # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.

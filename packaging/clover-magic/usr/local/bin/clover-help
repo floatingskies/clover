@@ -80,12 +80,12 @@ A theme uses the upstream Breeze (light) or Breeze Dark colour scheme and
 changes the GTK 3 theme and the Breeze/Breeze Dark icons (with the Clover
 logo in the Start menus). The change is live: no logout and no restart.
 
-Wallpapers: 31 Clover wallpapers come in the base package (Unsplash photos,
-MIUI 12.5 Stock images, the project Forest image and the default Dan Lazar
-photo). The default is the Dan Lazar photo, both on the Plasma desktop and on
-the SDDM Breeze login screen. Right click the desktop > Configure Desktop >
-Wallpaper and choose any Clover image (Clover, Clover Adrian Rosco, Clover
-Gradienta, Clover Matterhorn 3, Clover Emanuela Meli, and more).
+Wallpapers: 37 Clover wallpapers come in the base package (Unsplash photos,
+MIUI 12.5 Stock images and project images such as Forest, Islands, Matterhorn 2
+and the wide Matterhorn 3 to 6). The default is the Dan Lazar photo, both on
+the Plasma desktop and on the SDDM Breeze login screen. Right click the
+desktop > Configure Desktop > Wallpaper and choose any Clover image (Clover,
+Clover Adrian Rosco, Clover Gradienta, Clover Islands, Clover Forest, and more).
 
 Use the current Plasma wallpaper on the login screen:
   clover-wallpaper-sync
@@ -372,6 +372,7 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
         from gi.repository import Gdk, Gtk, GLib
     except Exception:
         return None
@@ -405,6 +406,7 @@ def run_gui():
 
     search = Gtk.SearchEntry()
     search.set_placeholder_text(tr("Search topics..."))
+    search.set_tooltip_text(tr("Press Enter to show the first topic"))
     side.pack_start(search, False, False, 0)
 
     nav = Gtk.ListBox()
@@ -456,6 +458,7 @@ def run_gui():
         title, text = tr_help(tid, title, text)
         current_topic["text"] = text
         topic_title.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
+        copy_btn.set_label(tr("Copy"))
         buf.set_text(text)
         buf.place_cursor(buf.get_start_iter())
 
@@ -506,7 +509,13 @@ def run_gui():
     def on_search(entry):
         populate(entry.get_text())
 
+    def on_search_activate(_entry):
+        first = nav.get_row_at_index(0)
+        if first is not None:
+            show_topic(first.topic_id)
+
     search.connect("search-changed", on_search)
+    search.connect("activate", on_search_activate)
     copy_btn.connect("clicked", on_copy)
 
     def on_key(_widget, event):
@@ -535,6 +544,9 @@ def main():
     args = sys.argv[1:]
     if "--version" in args:
         print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+        return 0
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
         return 0
     if "--dry-run" in args:
         for tid, title, _ in localized_topics():

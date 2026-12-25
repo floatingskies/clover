@@ -945,6 +945,7 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
         from gi.repository import Gdk, Gio, GLib, Gtk, Pango
     except Exception as exc:
         print(
@@ -980,7 +981,10 @@ def run_gui():
         return run_quiet(["uname", "-r"]) or "?"
 
     def init_state():
-        return run_quiet(["ps", "-p", "1", "-o", "comm="]).strip() or "?"
+        name = run_quiet(["ps", "-p", "1", "-o", "comm="]).strip() or "?"
+        if name in ("init", "sysvinit"):
+            return "SysVinit"
+        return name
 
     pkg_cache = {}
 
@@ -1025,6 +1029,13 @@ def run_gui():
             f"Backports: apt -t excalibur-backports install <package>\n"
             f"Logs:      {LOG_FILE}\n"
         )
+
+    def schedule_refresh(window, delay=3):
+        """Refresh the installed state after an action finishes."""
+        def run():
+            window.refresh(silent=True)
+            return False
+        GLib.timeout_add_seconds(delay, run)
 
     def find_log():
         for path in (LOG_FILE, os.path.expanduser("~/.local/state/clover/central-clover.log")):
@@ -1153,7 +1164,7 @@ def run_gui():
         desc.set_xalign(0)
         desc.set_line_wrap(True)
         area.pack_start(desc, False, False, 0)
-        info = Gtk.Label(label=(
+        info = Gtk.Label(label=tr(
             "The exact command is shown below. When you run it, a terminal opens with sudo "
             "and the result is written to /var/log/clover/central-clover.log."
             if is_cmd else "This tool opens in its own window."
@@ -1187,6 +1198,7 @@ def run_gui():
                     dlg.destroy()
                     if msg and parent:
                         parent.show_toast(msg)
+                        schedule_refresh(parent)
                     return
                 err = Gtk.MessageDialog(transient_for=dlg, modal=True,
                                         message_type=Gtk.MessageType.WARNING,
@@ -1269,8 +1281,10 @@ def run_gui():
             header.pack_start(self.refresh_btn)
             self.search = Gtk.SearchEntry()
             self.search.set_placeholder_text(tr("Search actions... (Ctrl+F)  e.g. kernel, printer, theme, init"))
+            self.search.set_tooltip_text(tr("Press Enter to open the first result"))
             self.search.set_width_chars(36)
             self.search.connect("search-changed", self.on_search)
+            self.search.connect("activate", self.on_search_activate)
             header.pack_end(self.search)
 
             root = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
@@ -1318,7 +1332,7 @@ def run_gui():
             nav_scroll.add(self.nav)
             side.pack_start(nav_scroll, True, True, 0)
 
-            foot = Gtk.Label(label=f"GTK 3 native theme - v{APP_VERSION}")
+            foot = Gtk.Label(label=f"{tr('GTK 3 native theme')} - v{APP_VERSION}")
             foot.get_style_context().add_class("dim-label")
             side.pack_end(foot, False, False, 0)
 
@@ -1343,7 +1357,7 @@ def run_gui():
             self.scroll = Gtk.ScrolledWindow()
             self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
             self.cards = Gtk.ListBox()
-            self.cards.set_selection_mode(Gtk.SelectionMode.NONE)
+            self.cards.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.cards.connect("row-activated", self.on_row_activated)
             self.scroll.add(self.cards)
             content.pack_start(self.scroll, True, True, 0)
@@ -1373,10 +1387,11 @@ def run_gui():
             dlg.run()
             dlg.destroy()
 
-        def refresh(self):
+        def refresh(self, silent=False):
             pkg_cache.clear()
             self.rebuild()
-            self.show_toast(tr("Refreshed."))
+            if not silent:
+                self.show_toast(tr("Refreshed."))
 
         def on_key(self, _widget, event):
             ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
@@ -1405,6 +1420,11 @@ def run_gui():
             self.search_text = entry.get_text().strip().lower()
             self.rebuild()
 
+        def on_search_activate(self, _entry):
+            acts = self.visible_actions()
+            if acts:
+                open_action(acts[0], self)
+
         def visible_actions(self):
             acts = ACTIONS
             if is_installed_system():
@@ -1431,13 +1451,13 @@ def run_gui():
             acts = self.visible_actions()
             if self.search_text:
                 self.page_title.set_markup(f"<b>{tr('Search')}</b>")
-                self.page_desc.set_text(f"{len(acts)} action(s) match \"{self.search_text}\".")
+                self.page_desc.set_text(f"{tr('Search results')}: {len(acts)} - \"{self.search_text}\"")
             elif self.current_cat == "home":
                 self.page_title.set_markup(f"<b>{tr('Hello! What do you want to do?')}</b>")
-                self.page_desc.set_text(
+                self.page_desc.set_text(tr(
                     "Recommended Clover actions. Every action is safe to repeat and shows the "
                     "exact command before it runs."
-                )
+                ))
             else:
                 for cid, title, desc in CATEGORIES:
                     if cid == self.current_cat:
@@ -1446,6 +1466,7 @@ def run_gui():
                         break
             if not acts:
                 row = Gtk.ListBoxRow()
+                row.set_activatable(False)
                 lbl = Gtk.Label(label=tr("No action found for this search."))
                 lbl.set_margin_top(20)
                 lbl.get_style_context().add_class("dim-label")
@@ -1464,6 +1485,7 @@ def run_gui():
         win.show_all()
         if (win.current_cat == "home"):
             win.rebuild()
+        win.cards.grab_focus()
 
     app.connect("activate", on_activate)
     # Logout/shutdown: KDE sends SIGTERM; quit the application cleanly.
@@ -1476,6 +1498,9 @@ def main():
     args = sys.argv[1:]
     if "--version" in args:
         print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
         return 0
     if "--dry-run" in args:
         i = args.index("--dry-run")

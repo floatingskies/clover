@@ -23,6 +23,16 @@ while [ $# -gt 0 ]; do
     esac
 done
 
+lang_is_pt() {
+    local cfg="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/clover/language"
+    local lang="${CLOVER_LANG:-}"
+    [ -n "$lang" ] || lang="$(cat "$cfg" 2>/dev/null || true)"
+    case "$(printf '%s' "$lang" | tr '[:upper:]' '[:lower:]')" in
+        pt|pt-br|pt_br) return 0 ;;
+    esac
+    return 1
+}
+
 HOME_DIR="${HOME:-/root}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$DEST/clover-backup-$STAMP.tar.gz"
@@ -37,15 +47,23 @@ if [ "$DRY" -eq 1 ]; then
 fi
 
 if [ ! -d "$HOME_DIR" ]; then
-    echo "ERRO: pasta pessoal nao encontrada: $HOME_DIR" >&2
+    if lang_is_pt; then echo "ERRO: pasta pessoal nao encontrada: $HOME_DIR" >&2; else echo "ERROR: home folder not found: $HOME_DIR" >&2; fi
     exit 1
 fi
-mkdir -p "$DEST" || { echo "ERRO: nao foi possivel criar $DEST" >&2; exit 1; }
+mkdir -p "$DEST" || {
+    if lang_is_pt; then echo "ERRO: nao foi possivel criar $DEST" >&2; else echo "ERROR: could not create $DEST" >&2; fi
+    exit 1
+}
 if ! tar -C "$HOME_DIR" "${EXCLUDES[@]}" -czf "$OUT" .; then
-    echo "ERRO: o backup falhou." >&2
+    if lang_is_pt; then echo "ERRO: o backup falhou." >&2; else echo "ERROR: the backup failed." >&2; fi
     exit 1
 fi
-MSG="Backup criado: $OUT ($(du -h "$OUT" 2>/dev/null | cut -f1)). Para restaurar: tar -xzf \"$OUT\" -C \"$HOME_DIR\""
+SIZE="$(du -h "$OUT" 2>/dev/null | cut -f1)"
+if lang_is_pt; then
+    MSG="Backup criado: $OUT ($SIZE). Para restaurar: tar -xzf \"$OUT\" -C \"$HOME_DIR\""
+else
+    MSG="Backup created: $OUT ($SIZE). To restore: tar -xzf \"$OUT\" -C \"$HOME_DIR\""
+fi
 echo "$MSG"
 if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v notify-send >/dev/null 2>&1; then
     notify-send -i document-save "Clover" "$MSG" >/dev/null 2>&1 || true

@@ -78,7 +78,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 
 ### Papéis de parede
 
-- Os 31 papéis de parede do Clover vêm em `clover-base-config`, em `/usr/share/backgrounds/clover/`, e cada um tem sua entrada no seletor do KDE em `/usr/share/wallpapers/Clover*` (`metadata.json`, `contents/images/1920x1080.jpeg` e miniatura). O `metadata.json` traz `Id` igual ao nome da pasta, `Name`, `License` e `Authors` (Unsplash License para as fotos do Unsplash, MIUI Stock para as imagens MIUI 12.5 Stock e Clover Project para a imagem do projeto). Não existe pacote extra de wallpapers.
+- Os 37 papéis de parede do Clover vêm em `clover-base-config`, em `/usr/share/backgrounds/clover/`, e cada um tem sua entrada no seletor do KDE em `/usr/share/wallpapers/Clover*` (`metadata.json`, `contents/images/1920x1080.jpeg` e miniatura). O `metadata.json` traz `Id` igual ao nome da pasta, `Name`, `License` e `Authors` (Unsplash License para as fotos do Unsplash, MIUI Stock para as imagens MIUI 12.5 Stock e Clover Project para as imagens do projeto). As imagens antigas em PNG viraram JPG em `clover-*.jpg` (3692 px de largura) e o retrato duplicado do Matterhorn 6 foi removido. Não existe pacote extra de wallpapers.
 
 ### Metapacotes
 
@@ -141,5 +141,5 @@ Antes do `mksquashfs` (etapas 02 e 03):
 - Tux com trevo: ícone `clover-tux` (instalador e boas-vindas).
 - Assinatura Clover: `clover-wordmark.png`.
 - Papel de parede padrão: foto de Dan Lazar `dan-lazar-VSC6ju1vb5I-unsplash.jpg` (1920x1080), em `/usr/share/backgrounds/clover/` e no pacote KDE `/usr/share/wallpapers/Clover`. O `clover-base-config` define o fundo do tema Breeze do SDDM (`theme.conf.user`) e o papel de parede padrão do Plasma (`org.kde.breeze.desktop/contents/defaults`, com `dpkg-divert`).
-- Wallpapers do Clover: os 31 arquivos JPG/JPEG de `/usr/share/backgrounds/clover/` também estão em `/usr/share/wallpapers/Clover*`, com o crédito no nome do arquivo e no `metadata.json`.
+- Wallpapers do Clover: os 37 arquivos JPG/JPEG de `/usr/share/backgrounds/clover/` também estão em `/usr/share/wallpapers/Clover*`, com o crédito no nome do arquivo e no `metadata.json`.
 - SVGs: `clover-logo.svg` e `distributor-logo.svg` contêm `clover-logo.png`; `clover-tux.svg` contém `clover-tux.png`. O PNG fica em base64 dentro de `<image>`. Os arquivos `*-symbolic.svg` são dinâmicos (`currentColor`).

@@ -304,7 +304,7 @@ for asset in \
 done
 WP_ROOT="packaging/clover-base-config"
 WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -eq 31 ]; then ok "new wallpapers: $WP_COUNT project images installed in clover-base-config"; else fail "expected 31 wallpapers in clover-base-config ($WP_COUNT found)"; fi
+if [ "$WP_COUNT" -eq 37 ]; then ok "new wallpapers: $WP_COUNT project images installed in clover-base-config"; else fail "expected 37 wallpapers in clover-base-config ($WP_COUNT found)"; fi
 if python3 - <<'PYW'
 import json, os
 from pathlib import Path
@@ -313,7 +313,7 @@ bg = root/'usr/share/backgrounds/clover'
 wp = root/'usr/share/wallpapers'
 imgs = sorted(p.name for p in bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
 pkgs = sorted(d for d in wp.iterdir() if d.is_dir())
-assert len(imgs) == 31, imgs
+assert len(imgs) == 37, imgs
 assert len(pkgs) == len(imgs), (len(pkgs), len(imgs))
 ids = set()
 linked = set()
@@ -342,7 +342,7 @@ for d in pkgs:
     linked.add(Path(shot_tgt).name)
 assert linked == set(imgs), sorted(set(imgs) - linked)
 PYW
-then ok "31 Clover wallpapers in base and 31 KDE selector packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in clover-base-config"; fi
+then ok "37 Clover wallpapers in base and 37 KDE selector packages with metadata.json + contents/images + screenshot"; else fail "invalid KDE wallpaper packages in clover-base-config"; fi
 
 # KDE/SDDM vanilla: only the Clover menu-logo icons, typography and the
 # Konsole Clover profile. No custom appletsrc/kwinrc/plasma layout/colour schemes.
@@ -1213,9 +1213,9 @@ else
 fi
 if [ ! -e packaging/clover-wallpapers ] && [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] \
     && [ ! -e packaging/clover-financas ] && [ ! -e packaging/clover-cidadao ] \
-    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 31 ] \
+    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 37 ] \
     && ! grep -q 'clover-wallpapers\|clover-brasil' packaging/clover-extras/DEBIAN/control scripts/build-repo.sh; then
-    ok "wallpapers in base: 31 images in clover-base-config; old wallpaper and Brazil packages removed from extras/repository"
+    ok "wallpapers in base: 37 images in clover-base-config; old wallpaper and Brazil packages removed from extras/repository"
 else
     fail "wallpapers in base or old package removal incomplete"
 fi

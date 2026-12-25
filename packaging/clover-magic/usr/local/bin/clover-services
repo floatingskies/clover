@@ -83,7 +83,8 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import GLib, Gtk
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
     except Exception:
         return None
 
@@ -139,6 +140,7 @@ def run_gui():
 
     search = Gtk.SearchEntry()
     search.set_placeholder_text(tr("Filter services..."))
+    search.set_tooltip_text(tr("Press Enter to show the status of the first service"))
     search.set_margin_start(10)
     search.set_margin_end(10)
     search.set_margin_top(8)
@@ -225,12 +227,15 @@ def run_gui():
         run_magic(title.format(s=name) + " (Clover Services)", tmpl.format(s=name))
         # Refresh boot state shortly after enable/disable.
         if key in ("enable", "disable"):
-            from gi.repository import GLib
-            GLib.timeout_add_seconds(2, lambda: (populate(search.get_text()), False)[1])
+            def reload_later():
+                populate(search.get_text())
+                return False
+            GLib.timeout_add_seconds(2, reload_later)
 
     listbox.connect("row-selected", on_select)
     listbox.connect("row-activated", lambda _lb, _row: do_action("status"))
     search.connect("search-changed", lambda e: populate(e.get_text()))
+    search.connect("activate", lambda _e: do_action("status"))
     refresh_btn.connect("clicked", lambda *_: populate(search.get_text()))
     btn_status.connect("clicked", lambda *_: do_action("status"))
     btn_start.connect("clicked", lambda *_: do_action("start"))
@@ -239,6 +244,21 @@ def run_gui():
     btn_enable.connect("clicked", lambda *_: do_action("enable"))
     btn_disable.connect("clicked", lambda *_: do_action("disable"))
 
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        keyval = Gdk.keyval_to_lower(event.keyval)
+        if ctrl and keyval == Gdk.KEY_f:
+            search.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_F5 or (ctrl and keyval == Gdk.KEY_r):
+            populate(search.get_text())
+            return True
+        if event.keyval == Gdk.KEY_Escape and search.get_text():
+            search.set_text("")
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
     populate()
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
@@ -256,6 +276,9 @@ def main():
         return 0
     if "--dry-run" in args:
         return print_dry_run()
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
+        return 0
     if "--text" in args or not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
         return print_text()
     try:

@@ -147,6 +147,7 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
         from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
     except Exception:
         return None
@@ -230,7 +231,7 @@ def run_gui():
     root.pack_start(head, False, False, 0)
 
     listbox = Gtk.ListBox()
-    listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+    listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
 
     def show_error(msg):
         box = Gtk.MessageDialog(transient_for=win, modal=True,
@@ -274,8 +275,11 @@ def run_gui():
         row.action = a
         listbox.add(row)
 
+    first_row = listbox.get_row_at_index(0)
+
     def on_row(_lb, row):
-        on_click(row.action)
+        if row is not None:
+            on_click(row.action)
 
     listbox.connect("row-activated", on_row)
     sc = Gtk.ScrolledWindow()
@@ -303,6 +307,9 @@ def run_gui():
 
     win.connect("key-press-event", on_key)
     win.show_all()
+    if first_row is not None:
+        listbox.select_row(first_row)
+        listbox.grab_focus()
     win.connect("destroy", Gtk.main_quit)
     # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
     for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
@@ -319,6 +326,9 @@ def main():
         return 0
     if "--version" in args:
         print(f"{APP_NAME} {APP_VERSION} - Clover {RELEASE}")
+        return 0
+    if "-h" in args or "--help" in args:
+        print(__doc__.strip())
         return 0
     if "--dry-run" in args:
         return dry_run()

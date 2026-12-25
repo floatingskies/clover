@@ -2,7 +2,7 @@
 
 | Versão | Nome | Situação | Novidades |
 |---|---|---|---|
-| **27.1** | **Alfredo** | **Atual** | Base completa, ISO única SysVinit (`clover-amd64.iso`) com runit opcional pelo `clover-init`, loja KDE Discover (APT; Flatpak opcional), AM + AM-GUI para apps AppImage integrados à Central Clover, tema próprio do GRUB 2 com o wallpaper padrão escurecido, ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB), perfil Clover do Konsole, contraste discreto no Breeze, papel de parede do Plasma no SDDM (`clover-wallpaper-sync`), atualização sem reinstalar (`clover-migrate`), 31 papéis de parede do Clover no pacote base, temas GTK (Raspberry, Clover, Pop; claro e escuro), ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
+| **27.1** | **Alfredo** | **Atual** | Base completa, ISO única SysVinit (`clover-amd64.iso`) com runit opcional pelo `clover-init`, loja KDE Discover (APT; Flatpak opcional), AM + AM-GUI para apps AppImage integrados à Central Clover, tema próprio do GRUB 2 com o wallpaper padrão escurecido, ferramentas em GTK 3 com tema nativo, KDE Plasma 6 original (Breeze, SDDM original) só com o logo Clover nos menus, tipografia alinhada (Noto Sans 10, 96 DPI, hinting leve, RGB), perfil Clover do Konsole, contraste discreto no Breeze, papel de parede do Plasma no SDDM (`clover-wallpaper-sync`), atualização sem reinstalar (`clover-migrate`), 37 papéis de parede do Clover no pacote base, temas GTK (Raspberry, Clover, Pop; claro e escuro), ajustes para PCs de 10 a 15 anos (zram lz4 75%, sysctl, zswap desligado, nowatchdog) e suporte a MacBooks e notebooks atuais (initramfs com applespi, bcm5974, hid-apple e apple-gmux, mais firmware MediaTek) |
 | 28 | Beta | Próxima | A planejar |
 
 ## 27.1 "Alfredo"
@@ -31,7 +31,7 @@
 - Broadcom no Debian 13: a ação Wi-Fi Broadcom baixa `broadcom-sta-dkms_6.30.223.271-33_amd64.deb` de `deb.debian.org` com SHA256 verificado, instala por APT/DKMS com `linux-headers-amd64` e mantém `firmware-b43-installer` como alternativa.
 - Temas: Raspberry e Raspberry Dark (estilo Pixel), Clover e Clover Dark (estilo Mint-Y), Pop e Pop Dark (estilo Pop!_OS), só GTK 3. O `clover-look` usa Breeze ou Breeze Dark do KDE (cores, Plasma e ícones).
 - Init: ISO única `clover-amd64.iso` com SysVinit; `clover-init status | list | set sysvinit|runit` (OpenRC removido do projeto).
-- Logo: `clover-logo.png` e SVG simbólico dinâmico. Papel de parede padrão: `dan-lazar-VSC6ju1vb5I-unsplash.jpg`, no Plasma e no SDDM (tema Breeze). Os 31 papéis de parede vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, a imagem Forest e a foto padrão) e aparecem no seletor do Plasma (`/usr/share/wallpapers/Clover*`), cada um com nome, autor e licença no `metadata.json`.
+- Logo: `clover-logo.png` e SVG simbólico dinâmico. Papel de parede padrão: `dan-lazar-VSC6ju1vb5I-unsplash.jpg`, no Plasma e no SDDM (tema Breeze). Os 37 papéis de parede vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto) e aparecem no seletor do Plasma (`/usr/share/wallpapers/Clover*`), cada um com nome, autor e licença no `metadata.json`.
 
 ## Como preparar a próxima versão (28 Beta)
 

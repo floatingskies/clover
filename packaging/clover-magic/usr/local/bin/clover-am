@@ -134,7 +134,8 @@ def run_gui():
     try:
         import gi
         gi.require_version("Gtk", "3.0")
-        from gi.repository import GLib, Gtk
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk
     except Exception:
         return None
 
@@ -251,6 +252,14 @@ def run_gui():
     btn_refresh.connect("clicked", lambda *_: refresh_status())
     btn_close.connect("clicked", lambda *_: win.close())
     btn_run.set_sensitive(bool(rows))
+
+    def on_key(_widget, event):
+        if event.keyval == Gdk.KEY_Escape:
+            win.close()
+            return True
+        return False
+
+    win.connect("key-press-event", on_key)
     win.connect("destroy", Gtk.main_quit)
     win.show_all()
     # Logout/shutdown: KDE sends SIGTERM; close the window and exit cleanly.
