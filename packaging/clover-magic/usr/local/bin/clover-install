@@ -164,6 +164,7 @@ EOF
 
 # --- Remove live-mode leftovers ---
 rm -f "$TARGET/etc/sudoers.d/clover-live"
+rm -f "$TARGET/etc/sddm.conf"
 rm -f "$TARGET/etc/sddm.conf.d/10-clover.conf"
 rm -f "$TARGET/etc/live/config.conf.d/10-clover.conf"
 rm -f "$TARGET/etc/skel/.config/autostart/clover-welcome.desktop"

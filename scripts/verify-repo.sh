@@ -365,16 +365,20 @@ if [ -s "$SDDM" ] && grep -q '^Current=breeze$' "$SDDM" && grep -q '^User=clover
 else
     fail "SDDM is not vanilla Breeze with Live autologin"
 fi
+LCONF="packaging/clover-base-config/etc/live/config.conf.d/10-clover.conf"
 if grep -q '^Session=plasmax11.desktop$' "$SDDM" \
     && grep -q 'desktopFile: "plasmax11"' packaging/clover-calamares/etc/calamares/modules/displaymanager.conf \
     && grep -qx 'kwin-x11' config/packages.list \
     && grep -q 'wayland-sessions' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'clover-disabled' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'wayland-sessions' packaging/clover-base-config/DEBIAN/postrm \
-    && [ ! -e packaging/clover-base-config/usr/share/wayland-sessions ]; then
-    ok "SDDM sessions: Plasma X11 with kwin-x11 only; Wayland session files are diverted to *.clover-disabled by preinst/postrm"
+    && [ ! -e packaging/clover-base-config/usr/share/wayland-sessions ] \
+    && grep -q '^LIVE_CONFIG_NOX11AUTOLOGIN="true"$' "$LCONF" \
+    && grep -q 'rm -f /etc/sddm.conf' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'rm -f "$TARGET/etc/sddm.conf"' packaging/clover-magic/usr/local/bin/clover-install; then
+    ok "SDDM sessions: Plasma X11 with kwin-x11 only; Wayland session files are diverted to *.clover-disabled and live autologin avoids the live-config /etc/sddm.conf conflict"
 else
-    fail "SDDM still offers Wayland or misses the X11 session/kwin-x11/diversion"
+    fail "SDDM still offers Wayland, misses the X11 session/kwin-x11/diversion, or live autologin is not protected from /etc/sddm.conf written by live-config"
 fi
 # Default wallpaper: SDDM Breeze theme + Plasma desktop (Breeze global theme).
 DEFWP="clover-eduardo-bresciani-N-S75zDzW2c.jpg"
@@ -688,6 +692,16 @@ if grep -q 'Clover Doctor' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/d
     ok "clover-doctor --text produces a report (tools, Discover catalog, session and kernel reboot check)"
 else
     fail "clover-doctor --text did not produce a valid report: $(head -2 "$TMP/doc" | tr '\n' ' ')"
+fi
+# Without root, apt-get check fails only because of the dpkg lock; the doctor must use dpkg --audit.
+if grep -q 'apt-get check' "$TMP/doc" && [ "$(id -u)" -ne 0 ]; then
+    fail "clover-doctor: still runs apt-get check as a common user (false dpkg-lock failure)"
+elif grep -q 'dpkg --audit' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'KEYRING_OK' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'IS_LIVE' packaging/clover-magic/usr/local/bin/clover-doctor; then
+    ok "clover-doctor: no APT/keyring false positives, no duplicate swap warnings and aware of Live mode"
+else
+    fail "clover-doctor lacks robust APT/keyring/swap/Live checks"
 fi
 
 if python3 packaging/clover-magic/usr/local/bin/clover-rescue --text >"$TMP/rescue" 2>&1 && python3 packaging/clover-magic/usr/local/bin/clover-rescue --dry-run >"$TMP/rescuedry" 2>&1; then
@@ -1263,6 +1277,18 @@ if grep -q '"id": "repo"' packaging/clover-magic/usr/local/bin/central-clover \
 else
     fail "Control Center without Clover repository action"
 fi
+FIX_OLD="scripts/fix-old-repo-url.sh"
+if [ -x "$FIX_OLD" ] && bash -n "$FIX_OLD" \
+    && printf 'deb [signed-by=/x] https://floatingskies.github.io/kurani-next/debian excalibur main\n' > "$TMP/old-clover.list" \
+    && CLOVER_REPO_LIST="$TMP/old-clover.list" bash "$FIX_OLD" --dry-run | grep -q 'would fix' \
+    && grep -q 'kurani-next/debian' "$TMP/old-clover.list" \
+    && CLOVER_REPO_LIST="$TMP/old-clover.list" bash "$FIX_OLD" --no-update >/dev/null \
+    && grep -qx 'deb \[signed-by=/x\] https://floatingskies.github.io/clover/debian excalibur main' "$TMP/old-clover.list" \
+    && ! grep -q 'kurani-next' "$TMP/old-clover.list"; then
+    ok "fix-old-repo-url: corrects old Clover APT source (kurani-next/clover-*) to /clover/debian"
+else
+    fail "fix-old-repo-url missing or does not migrate the old Clover URL"
+fi
 
 # --- Universal defaults (any user, any language) ---
 LCONF="packaging/clover-base-config/etc/live/config.conf.d/10-clover.conf"
@@ -1303,7 +1329,7 @@ grep -q 'GRUB_DISTRIBUTOR="Clover GNU/Linux"' packaging/clover-base-config/etc/d
     && ok "GRUB uses the name Clover GNU/Linux" || fail "GRUB_DISTRIBUTOR is not Clover GNU/Linux"
 if python3 - <<'PYGRUB'
 from pathlib import Path
-import struct
+import re, struct
 root = Path('packaging/clover-base-config')
 cfg = (root / 'etc/default/grub.d/99-clover-branding.cfg').read_text()
 t = root / 'boot/grub/themes/clover'
@@ -1340,6 +1366,18 @@ for f in ('zilla-regular-18.pf2', 'zilla-regular-14.pf2', 'zilla-bold-18.pf2', '
 for p in ('menu', 'select', 'terminal_box'):
     for s in ('c', 'n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'):
         assert (t / f'{p}_{s}.png').stat().st_size > 20, (p, s)
+# GRUB draws selected_item_height + top pad + bottom pad, while rows advance by
+# item_height + item_spacing. Keep the vertical selection slices within the gap.
+m = re.search(r'item_spacing\s*=\s*(\d+)', theme)
+assert m, 'item_spacing missing'
+spacing = int(m.group(1))
+def png_height(name):
+    b = (t / name).read_bytes()
+    assert b[:8] == b'\x89PNG\r\n\x1a\n', name
+    return struct.unpack('>I', b[20:24])[0]
+top_pad = max(png_height(f'select_{s}.png') for s in ('n', 'nw', 'ne'))
+bottom_pad = max(png_height(f'select_{s}.png') for s in ('s', 'sw', 'se'))
+assert top_pad + bottom_pad <= spacing, (top_pad, bottom_pad, spacing)
 iso = Path('scripts/03-build-iso.sh').read_text()
 assert 'boot/grub/themes/clover' in iso and 'set theme=($root)/boot/grub/themes/clover/theme.txt' in iso
 PYGRUB

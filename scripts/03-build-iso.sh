@@ -160,8 +160,14 @@ set timeout=5
 insmod all_video
 insmod gfxterm
 insmod gfxmenu
+insmod jpeg
+insmod png
 set gfxmode=1920x1080,1280x1024,1024x768,auto
 terminal_output gfxterm
+loadfont ($root)/boot/grub/themes/clover/zilla-regular-14.pf2
+loadfont ($root)/boot/grub/themes/clover/zilla-regular-18.pf2
+loadfont ($root)/boot/grub/themes/clover/zilla-bold-18.pf2
+loadfont ($root)/boot/grub/themes/clover/zilla-bold-24.pf2
 set theme=($root)/boot/grub/themes/clover/theme.txt
 
 menuentry "Clover GNU/Linux Live - start" --class clover --class linux {

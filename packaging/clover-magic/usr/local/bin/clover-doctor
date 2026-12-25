@@ -27,6 +27,10 @@ TEXT=0
 OUT=""
 FAILS=0
 WARNS=0
+IS_LIVE=0
+if grep -q 'boot=live' /proc/cmdline 2>/dev/null || [ -d /run/live ]; then
+    IS_LIVE=1
+fi
 
 add() { OUT="${OUT}$1"$'\n'; }
 # Support reports must not expose machine/user identifying data:
@@ -195,7 +199,14 @@ fi
 AVAIL_KB="$(df -Pk / 2>/dev/null | awk 'NR==2 {print $4}')"
 if [ -n "$AVAIL_KB" ]; then
     AVAIL_H="$(df -Ph / 2>/dev/null | awk 'NR==2 {print $4}')"
-    if [ "$AVAIL_KB" -lt 1048576 ]; then
+    if [ "$IS_LIVE" -eq 1 ]; then
+        # In Live, / is a temporary overlay in RAM: 1 GiB is enough.
+        if [ "$AVAIL_KB" -lt 524288 ]; then
+            warn "Free space in Live overlay: $AVAIL_H (recommended: 1 GiB or more)."
+        else
+            ok "Free space in Live overlay (temporary): $AVAIL_H."
+        fi
+    elif [ "$AVAIL_KB" -lt 1048576 ]; then
         fail "Low free space on /: $AVAIL_H (minimum recommended: 1 GiB)."
     elif [ "$AVAIL_KB" -lt 3145728 ]; then
         warn "Free space on /: $AVAIL_H (recommended: 3 GiB or more)."
@@ -222,16 +233,32 @@ if [ -s /etc/apt/sources.list.d/clover.list ] \
 else
     fail "Clover repository list missing or wrong (/etc/apt/sources.list.d/clover.list). Use the 'Clover repository' action or clover-update."
 fi
-if ls /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg >/dev/null 2>&1; then
+# Test each path with [ -s ], without relying on the status of unmatched globs.
+KEYRING_OK=0
+for _kr in /etc/apt/trusted.gpg.d/*.asc /etc/apt/trusted.gpg.d/*.gpg /usr/share/keyrings/*.gpg; do
+    if [ -s "$_kr" ]; then
+        KEYRING_OK=1
+        break
+    fi
+done
+if [ "$KEYRING_OK" -eq 1 ]; then
     ok "APT: signature keyrings present."
 else
     warn "APT: no signature keyring found."
 fi
-if command -v apt-get >/dev/null 2>&1; then
+if [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
     if apt-get check -qq >/dev/null 2>&1; then
         ok "APT: dependencies consistent (apt-get check)."
     else
         fail "APT: 'apt-get check' found problems (run: sudo apt --fix-broken install)."
+    fi
+elif command -v dpkg >/dev/null 2>&1; then
+    # Without root, apt-get check fails only because it cannot take the dpkg lock.
+    # dpkg --audit is read-only and detects pending/unconfigured packages.
+    if [ -z "$(dpkg --audit 2>/dev/null)" ]; then
+        ok "APT: packages configured (dpkg --audit clean; full check with root)."
+    else
+        fail "APT: dpkg --audit found problems (run: sudo apt --fix-broken install)."
     fi
 fi
 if [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports; then
@@ -250,11 +277,15 @@ SWAP_TOTAL="$(free -m 2>/dev/null | awk '/^Swap:/ {print $2}')"
 if swapon --show=NAME --noheadings 2>/dev/null | grep -q '/dev/zram'; then
     ok "zram active as swap ($(free -h 2>/dev/null | awk '/^Swap:/ {print $2}') total)."
 elif [ -x /etc/init.d/zramswap ]; then
-    warn "zram is not active now (RAM may be enough). Start it: sudo /etc/init.d/zramswap start"
+    if [ "${SWAP_TOTAL:-0}" -gt 0 ]; then
+        ok "Swap active now; zram is stopped (RAM may be enough)."
+    else
+        warn "No swap active (zram stopped). Start it: sudo /etc/init.d/zramswap start"
+    fi
 else
     warn "Service /etc/init.d/zramswap not found."
+    [ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "No swap active right now."
 fi
-[ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "No swap active right now."
 
 # --- 5. GPU / DRM ---
 if [ -d /dev/dri ]; then
