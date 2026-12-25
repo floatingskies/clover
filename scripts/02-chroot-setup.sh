@@ -94,8 +94,8 @@ log "Instalando kernel atual do backports (mantendo o kernel LTS da base)..."
 in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
     linux-image-amd64 linux-headers-amd64 \
     || die "Falha ao instalar o kernel do backports."
-KERNELS="$(ls -1 "$CHROOT_DIR"/boot/vmlinuz-* 2>/dev/null | wc -l)"
-log "Kernels no /boot: $(ls -1 "$CHROOT_DIR"/boot/vmlinuz-* 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')"
+KERNELS="$(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | wc -l)"
+log "Kernels no /boot: $(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -printf '%f ' 2>/dev/null)"
 [ "$KERNELS" -ge 2 ] || die "Esperados 2 kernels (atual do backports + LTS da base), encontrei $KERNELS."
 
 # --- Pacotes locais do Clover (.deb construídos a partir de packaging/) ---

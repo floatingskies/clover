@@ -12,7 +12,6 @@
 ### END INIT INFO
 
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-NAME=clover-bootcheck
 MARKER=/run/clover-boot-ok
 
 start() {

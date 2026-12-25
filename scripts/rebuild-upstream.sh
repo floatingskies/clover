@@ -115,7 +115,7 @@ if [ -n "$BUILD_DEPS" ]; then
     # Dependências mínimas (4ª coluna do rebuild.conf): evita Build-Depends
     # opcionais/gigantes que faltam no runner; compila com -d (sem cheque).
     log "Instalando dependências mínimas de compilação: $BUILD_DEPS"
-    # shellcheck disable=SC2086
+    # shellcheck disable=SC2086,SC2046
     DEBIAN_FRONTEND=noninteractive apt-get "${APT_OPTS[@]}" install -y --no-install-recommends \
         $(printf '%s' "$BUILD_DEPS" | tr ',' ' ') >/dev/null \
         || die "falha ao instalar build deps mínimas: $BUILD_DEPS"
