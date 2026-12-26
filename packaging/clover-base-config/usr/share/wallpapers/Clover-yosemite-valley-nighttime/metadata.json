@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-yosemite-valley-nighttime",
+        "License": "Clover Project",
+        "Name": "Yosemite Valley Nighttime"
+    }
+}

@@ -500,8 +500,8 @@ O Clover Breath é construído sobre o Manjaro Breath
     pelo KDE Discover.
 Só os esquemas de cor, estilos Plasma e temas globais Clover Breath estão
 instalados (Clover Breath, Clover Breath Light e Clover Breath Dark), sem
-entradas Breath duplicadas no KDE. O papel de parede padrão é o Bamboo
-(Manjaro Breath), no Plasma e no SDDM.
+entradas Breath duplicadas no KDE. O papel de parede padrão é o Emerald Coast,
+no Plasma e no SDDM (o Bamboo e os outros papéis do Manjaro Breath continuam inclusos).
 
 A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
 Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI
@@ -521,11 +521,11 @@ visuais. Abra Central Clover > Aparência e clique num tema, ou rode:
 O clover-look troca na hora o esquema de cores, os ícones Breeze, a decoração
 Breeze, o estilo Plasma e o tema GTK. Sem logout e sem reiniciar.
 
-Papéis de parede: 37 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Forest, Islands, Matterhorn 2 e Matterhorn 3 a 6 wide). O padrão
-é o Bamboo (Manjaro Breath), no desktop do Plasma e na tela de login do SDDM
+Papéis de parede: 42 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Emerald Coast, Bliss, Lake, Yosemite Valley Daytime, Yosemite Valley Nighttime, Forest, Islands e Matterhorn). O padrão
+é o Emerald Coast, no desktop do Plasma e na tela de login do SDDM
 (tema Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
-de parede e escolha qualquer imagem do Clover (Clover, Clover Adrian Rosco,
-Clover Gradienta e outras).
+de parede e escolha qualquer imagem do Clover (Clover, Emerald Coast, Bliss,
+Lake, Yosemite Valley e outras).
 
 Usar o papel de parede atual do Plasma na tela de login:
   clover-wallpaper-sync

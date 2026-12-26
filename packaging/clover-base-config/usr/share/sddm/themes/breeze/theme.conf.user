@@ -1,4 +1,4 @@
-# Clover GNU/Linux - papel de parede do tema Breeze do SDDM (Bamboo, do Manjaro Breath)
+# Clover GNU/Linux - papel de parede do tema Breeze do SDDM (Emerald Coast, padrao do Clover)
 [General]
 type=image
-background=/usr/share/sddm/themes/breeze/Bamboo.jpg
+background=/usr/share/sddm/themes/breeze/Emerald-Coast.jpg

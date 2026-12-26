@@ -1,5 +1,5 @@
 Package: clover-extras
-Version: 26.12.11
+Version: 26.12.12
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -12,5 +12,5 @@ Description: Extras do Clover: escritorio, design e desenvolvimento (metapacote)
  Fresh em vez da 25.2 da base), GIMP, Inkscape, Krita, Blender, Kdenlive,
  OBS Studio, git, build-essential, cmake, gdb, Python 3 com pip/venv, jq,
  tree, shellcheck e vim-tiny. Saida de ~1,5-2 GB extras no sistema.
- Os 37 wallpapers do Clover e os wallpapers Breath (Bamboo padrao) ja vem no
- pacote base.
+ Os 42 wallpapers do Clover (Emerald Coast padrao) e os wallpapers Breath
+ (Bamboo, North, Foreland) ja vem no pacote base.

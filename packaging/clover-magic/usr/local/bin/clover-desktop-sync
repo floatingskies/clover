@@ -142,6 +142,49 @@ for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clo
     fi
 done
 
+# Migra o papel de parede padrao antigo (Bamboo) para o novo padrao
+# (Emerald Coast), sem tocar em escolhas personalizadas. Roda no login e no
+# clover-migrate, entao instalacoes existentes recebem o novo padrao na
+# proxima atualizacao.
+NEW_WALLPAPER="${CLOVER_DEFAULT_WALLPAPER:-/usr/share/backgrounds/clover/clover-emerald-coast.jpg}"
+PLASMA_CONF="$TARGET_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+WALLPAPER_MIGRATED=0
+if [ -f "$PLASMA_CONF" ] && grep -qE '^Image=.*Bamboo' "$PLASMA_CONF" && [ -f "$NEW_WALLPAPER" ]; then
+    if python3 - "$PLASMA_CONF" <<'PY'
+import os, sys
+path = sys.argv[1]
+lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
+out, changed = [], False
+for line in lines:
+    if line.startswith('Image=') and 'Bamboo' in line:
+        out.append('Image=/usr/share/wallpapers/Clover-emerald-coast/')
+        changed = True
+    else:
+        out.append(line)
+if changed:
+    tmp = path + '.clover-tmp'
+    with open(tmp, 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(out) + '\n')
+    os.replace(tmp, path)
+PY
+    then
+        WALLPAPER_MIGRATED=1
+        fix_owner "$PLASMA_CONF"
+    fi
+fi
+if [ "$WALLPAPER_MIGRATED" -eq 1 ] && command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+    if [ "$(id -u)" -eq 0 ] && [ "$TARGET_USER" != "root" ]; then
+        uid_user="$(id -u "$TARGET_USER")"
+        runuser -u "$TARGET_USER" -- env HOME="$TARGET_HOME" \
+            XDG_RUNTIME_DIR="/run/user/$uid_user" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid_user/bus" \
+            DISPLAY="${DISPLAY:-:0}" \
+            plasma-apply-wallpaperimage "$NEW_WALLPAPER" >/dev/null 2>&1 || true
+    else
+        plasma-apply-wallpaperimage "$NEW_WALLPAPER" >/dev/null 2>&1 || true
+    fi
+fi
+
 # Atualiza a sessao para o esquema de cores Clover Breath (cores originais do
 # Manjaro Breath) sem trocar a preferencia do utilizador por outro tema.
 KDEGLOBALS_USER="$TARGET_HOME/.config/kdeglobals"

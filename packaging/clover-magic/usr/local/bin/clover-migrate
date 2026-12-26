@@ -98,9 +98,9 @@ if [ "$DRY" -eq 1 ]; then
     echo "apt-get clean"
     echo "if [ -x /usr/lib/clover/apply-edition ]; then /usr/lib/clover/apply-edition; fi"
     echo "if [ -x /usr/local/bin/clover-store-catalog ]; then /usr/local/bin/clover-store-catalog; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force; fi"
-    echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-typography-sync; done"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-desktop-sync; done"
+    echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
     echo "grep '^PRETTY_NAME=' /etc/os-release"
     echo "if newest /boot/vmlinuz-* differs from uname -r: warn to reboot"
     exit 0
@@ -193,11 +193,6 @@ elif command -v appstreamcli >/dev/null 2>&1; then
     appstreamcli refresh-cache --force >/dev/null 2>&1 || true
 fi
 
-# Deixa o fundo do SDDM com o wallpaper atual do Plasma (se o usuario existir).
-if [ -x /usr/local/bin/clover-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
-    echo "==> Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)"
-    CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-wallpaper-sync || true
-fi
 # Aplica tipografia/hinting/DPI, perfil do Konsole, pastas XDG e atalhos a TODOS
 # os utilizadores existentes, preservando qualquer preferencia ja definida.
 SYNCED_USERS=" "
@@ -227,6 +222,13 @@ for home in /home/*; do
 done
 if [ -n "$TARGET_USER" ]; then
     sync_existing_user "$TARGET_USER" "$TARGET_HOME"
+fi
+
+# Deixa o fundo do SDDM com o wallpaper atual do Plasma (depois de migrar o
+# padrao antigo Bamboo para Emerald Coast nos utilizadores existentes).
+if [ -x /usr/local/bin/clover-wallpaper-sync ] && [ -n "$TARGET_USER" ] && [ "$TARGET_USER" != "root" ]; then
+    echo "==> Sincronizando o wallpaper do Plasma com o SDDM ($TARGET_USER)"
+    CLOVER_TARGET_USER="$TARGET_USER" /usr/local/bin/clover-wallpaper-sync || true
 fi
 
 echo

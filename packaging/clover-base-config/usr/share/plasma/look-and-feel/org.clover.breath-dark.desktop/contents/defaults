@@ -23,7 +23,7 @@ LayoutName=org.kde.breeze.desktop
 library=org.kde.breeze
 
 [Wallpaper]
-Image=Bamboo
+Image=Clover-emerald-coast
 
 [ksplashrc][KSplash]
 Theme=org.clover.breath-dark.desktop

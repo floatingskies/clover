@@ -193,7 +193,7 @@ Presentation
             }
             Text {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: t("KDE Plasma 6, Breath and Bamboo", "KDE Plasma 6, Breath e Bamboo")
+                text: t("KDE Plasma 6, Breath and Emerald Coast", "KDE Plasma 6, Breath e Emerald Coast")
                 font.family: zillaBold.name; font.bold: true
                 font.pixelSize: Math.max(16, Math.min(25, presentation.height * 0.046))
                 color: presentation.cAccentDark
@@ -202,7 +202,7 @@ Presentation
                 width: parent.width; height: Math.max(36, r3a.implicitHeight + 16); radius: 8
                 color: presentation.cCard; border.width: 1; border.color: presentation.cBorder
                 Rectangle { width: 4; height: parent.height; radius: 2; color: presentation.cAccent }
-                Text { id: r3a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Plasma 6 with the original Breath colour scheme, Bamboo wallpaper and Breeze icons.", "Plasma 6 com o esquema de cores original do Breath, papel de parede Bamboo e ícones Breeze.") }
+                Text { id: r3a; anchors.fill: parent; anchors.leftMargin: 16; anchors.rightMargin: 12; anchors.topMargin: 8; anchors.bottomMargin: 8; wrapMode: Text.WordWrap; font.family: zillaRegular.name; font.pixelSize: Math.max(11, Math.min(14, presentation.height * 0.028)); color: presentation.cInk; text: t("Plasma 6 with the original Breath colour scheme, Emerald Coast wallpaper and Breeze icons.", "Plasma 6 com o esquema de cores original do Breath, papel de parede Emerald Coast e ícones Breeze.") }
             }
             Rectangle {
                 width: parent.width; height: Math.max(36, r3b.implicitHeight + 16); radius: 8
