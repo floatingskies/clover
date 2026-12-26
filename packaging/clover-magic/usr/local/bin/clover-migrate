@@ -32,6 +32,19 @@ done
 
 REPO_LIST="/etc/apt/sources.list.d/clover.list"
 REPO_KEY="/usr/share/keyrings/clover-archive-keyring.gpg"
+REPO_PREFS="/etc/apt/preferences.d/99-clover-repo"
+NEW_REPO_HOST="clover-devel.github.io"
+
+# Migra fontes/pin do endereco antigo (floatingskies.github.io) para clover-devel.
+migrate_repo_urls() {
+    if [ -s "$REPO_LIST" ] && grep -q 'floatingskies\.github\.io/clover/debian' "$REPO_LIST" 2>/dev/null; then
+        sed -i -E 's#https://floatingskies\.github\.io/clover/debian#https://clover-devel.github.io/clover/debian#g' "$REPO_LIST" 2>/dev/null || true
+        echo "==> Repositorio do Clover migrado para https://clover-devel.github.io/clover/debian"
+    fi
+    if [ -s "$REPO_PREFS" ] && grep -q '^Pin: origin floatingskies\.github\.io' "$REPO_PREFS" 2>/dev/null; then
+        sed -i -E 's/^Pin: origin floatingskies\.github\.io/Pin: origin clover-devel.github.io/' "$REPO_PREFS" 2>/dev/null || true
+    fi
+}
 
 if [ "$MODE" = "help" ]; then
     cat <<'EOF'
@@ -85,6 +98,7 @@ TARGET_HOME="$(getent passwd "$TARGET_USER" 2>/dev/null | cut -d: -f6)"
 
 if [ "$DRY" -eq 1 ]; then
     echo "# Clover: atualizacao e sincronizacao sem reinstalar ($CURRENT)"
+    echo "# migra clover.list/99-clover-repo de floatingskies.github.io para clover-devel.github.io (se necessario)"
     echo "mkdir -p /var/backups/clover && tar -C / -czf /var/backups/clover/clover-etc-<data>.tar.gz etc"
     echo "ls -1t /var/backups/clover/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f"
     if [ ! -s "$REPO_KEY" ]; then
@@ -147,6 +161,8 @@ BACKUP_FILE="$BACKUP_DIR/clover-etc-$(date +%Y%m%d-%H%M%S).tar.gz"
 echo "==> Salvando backup de /etc em $BACKUP_FILE"
 tar -C / -czf "$BACKUP_FILE" etc >/dev/null 2>&1 || echo "AVISO: nao foi possivel salvar o backup de /etc." >&2
 ls -1t "$BACKUP_DIR"/clover-etc-*.tar.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+migrate_repo_urls
+
 if [ ! -s "$REPO_KEY" ] || [ ! -s "$REPO_LIST" ]; then
     echo "==> Repositorio do Clover ausente; garantindo clover-archive-keyring e clover-repo"
     apt-get update -qq >/dev/null 2>&1 || true

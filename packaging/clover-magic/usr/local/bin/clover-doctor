@@ -232,8 +232,8 @@ else
     fail "No APT source list found (reinstall clover-repo)."
 fi
 if [ -s /etc/apt/sources.list.d/clover.list ] \
-    && grep -q 'floatingskies\.github\.io/clover/debian' /etc/apt/sources.list.d/clover.list 2>/dev/null; then
-    ok "Clover repository uses the official address (floatingskies.github.io/clover/debian)."
+    && grep -q 'clover-devel\.github\.io/clover/debian' /etc/apt/sources.list.d/clover.list 2>/dev/null; then
+    ok "Clover repository uses the official address (clover-devel.github.io/clover/debian)."
 else
     fail "Clover repository list missing or wrong (/etc/apt/sources.list.d/clover.list) (run the 'Clover repository' action or clover-update)."
 fi

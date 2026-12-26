@@ -179,7 +179,7 @@ log "Validando o repositorio APT do Clover (lista + chave assinada)..."
     || die "Chave do repositorio do Clover ausente no ISO."
 grep -q 'signed-by=/usr/share/keyrings/clover-archive-keyring.gpg' "$CHROOT_DIR/etc/apt/sources.list.d/clover.list" \
     || die "clover.list sem signed-by da chave do Clover."
-grep -q 'floatingskies.github.io/clover/debian' "$CHROOT_DIR/etc/apt/sources.list.d/clover.list" \
+grep -q 'clover-devel.github.io/clover/debian' "$CHROOT_DIR/etc/apt/sources.list.d/clover.list" \
     || die "clover.list sem a URL do repositorio oficial."
 [ -s "$CHROOT_DIR/etc/apt/preferences.d/99-clover-repo" ] \
     || die "Pinning do repositorio do Clover ausente no ISO."
