@@ -1,0 +1,4 @@
+# Clover APT repository - for Devuan Excalibur (Debian 13 Trixie base, SysVinit)
+# Install the keyring first (package clover-archive-keyring or this file):
+#   sudo install -m 0644 clover-archive-keyring.gpg /usr/share/keyrings/
+deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main

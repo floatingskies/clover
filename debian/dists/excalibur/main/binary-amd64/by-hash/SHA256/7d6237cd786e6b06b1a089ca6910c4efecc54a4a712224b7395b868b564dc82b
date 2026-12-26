@@ -1,0 +1,573 @@
+Package: clover-apt-guard
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 36
+Depends: apt, dpkg
+Filename: pool/main/clover-apt-guard_26.12.15_all.deb
+Size: 1872
+MD5sum: ec89965c2b7bdecb132c726913fdd4ac
+SHA1: 08fbc80f0b614fac09e7b9cdc29dba68f500bd86
+SHA256: d7c83e71fbc1ad7c5b30a4e9530400802e4e3f7e03933660528fab2376033d74
+SHA512: 77215a6b3027f3343d89bc7a853409b3f7d86f39d9f20b63f49b92a3c01e3c159ecf26a948b0eef0bdddad7983f11eaab8dc284131942b746df403b077554dd3
+Description: APT guard to prevent systemd/snap installs and base breakage
+ APT pre-install hook that blocks installing systemd/systemd-sysv/snapd and
+ blocks removing/core-destroying the SysVinit base packages (sysvinit-core,
+ elogind, eudev, clover-base-config, clover-magic). Override with
+ CLOVER_ALLOW_BREAK=1 when you really know what you are doing.
+
+Package: clover-archive-keyring
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: misc
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 20
+Depends: gnupg
+Filename: pool/main/clover-archive-keyring_26.12.15_all.deb
+Size: 2996
+MD5sum: 3348cd6c6eecbbd5368f74920f14614d
+SHA1: 2e3856c1f46de1ebe252a24b26c1a88909e9ec95
+SHA256: 3006a2f5beb9acd1a5ba024aa4ba57d124d7d6c1eddd7bb6270c6b57a7574eb0
+SHA512: 7817b8bd967e6b5b9aca18b8b406ae056fb86b0252377e3d01a4806e627f1a48afde00420e36e844677bf08427dc39f8aa25778f7887616f1514fdd6bcca5835
+Description: GnuPG keyring for the official Clover APT repository
+ Installs /usr/share/keyrings/clover-archive-keyring.gpg, used with signed-by
+ by the clover-repo APT source. The matching private key never leaves the
+ GitHub Actions secret store.
+
+Package: clover-base-config
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 92832
+Depends: base-files, sysvinit-core, adduser
+Filename: pool/main/clover-base-config_26.12.15_all.deb
+Size: 83977104
+MD5sum: ac187d74b3af6c6334c1d46c13f7dc72
+SHA1: f37ea715f1c3d9cd740a04c2864950ef36fbcf7d
+SHA256: edf72a2737012c5cbdba0cb784161c93fa1cfa3968d04987737febbdbbbb70bc
+SHA512: b40ec1aed68376ef6414c6d4eed7e017cb0728f988bd330a689884f4e517e84b9b3184c747f046dac6db084524995cf5ed793709a4e9edaf8a1ed7010bf933c6
+Description: Clover branding, defaults and SysVinit helpers
+ Branding (os-release), sysctl tuning, zram SysVinit service, SDDM live
+ autologin, skeleton files (KDE layout, KWin low-consumption config),
+ wallpapers/icons and the Flathub remote file. All files are owned by this
+ package; /etc/os-release and /usr/lib/os-release use dpkg-divert because
+ base-files owns them in Debian/Devuan.
+
+Package: clover-calamares
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 2268
+Depends: calamares, squashfs-tools, btrfs-progs, xfsprogs, e2fsprogs, dosfstools, bash, rsync
+Conflicts: calamares-settings-debian
+Replaces: calamares-settings-debian
+Filename: pool/main/clover-calamares_26.12.15_all.deb
+Size: 918056
+MD5sum: d3e03255928f3896721fa0c7142c4c7f
+SHA1: 2cf1bfa001bb0356bf5d3eef5bebb37ad0967312
+SHA256: 02b822b31b068bb0fb1c13a01648d1da92ff6875101b11e398a3c3fa9b7a85a5
+SHA512: 4456f101e3b3622d3d011f9cb24f12193c919f43c5da637b91a9aa0f51f1a8c3ddb44a93cb53639077896cdf8c4d8dd2ef8f5853505a5182e15b68792ce86f43
+Description: Calamares installer configuration and branding for Clover GNU/Linux
+ Calamares configuration for Clover GNU/Linux (SysVinit): Clover branding,
+ slideshow presenting the distro with clover-wordmark.png and Zilla Slab font,
+ partitioning, GRUB bootloader (BIOS+UEFI), post-install cleanup (remove live
+ leftovers, autologin, live sudoers, installer shortcut and enable services
+ with update-rc.d). Universal: locale and keyboard are chosen by the user in
+ the installer.
+
+Package: clover-design
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: gimp, inkscape, krita, blender, kdenlive, obs-studio
+Filename: pool/main/clover-design_26.12.15_all.deb
+Size: 680
+MD5sum: e6596d35c8c707d0f2ae054512add49d
+SHA1: afe5ab65a129b30da650a2eedea02480e49947d2
+SHA256: b0c0baa7f51cd65f7b083473ec2880f0d0ef57946f85edff214814ce40a52a74
+SHA512: 0b63fece5c993cc6d15789309804dae1209ad630d321d62c3ca33a5d1db720f7c77c5930f1a4171278ed283ec60df002088fa79e873562acbdb073d347cc7e52
+Description: Ferramentas para designers e criadores no Clover (metapacote)
+ GIMP (imagem), Inkscape (vetor), Krita (pintura digital), Blender (3D),
+ Kdenlive (video) e OBS Studio (gravacao/transmissao).
+
+Package: clover-desktop
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: clover-base-config, clover-magic, yogurt, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
+Filename: pool/main/clover-desktop_26.12.15_all.deb
+Size: 874
+MD5sum: 75abaa839e3c2c35ece175796c6f9888
+SHA1: f9e03be7e67439078c070a7be5178e38d5dbd026
+SHA256: ea536c0c9d4c97163f4c8339960fb4d6c59e1698dd9978a60d32afc9e5e7edbb
+SHA512: 195c48b22fc1bc6a93c2a1fc5fa3a233b101273ef4ba773909bc454589a2d76393e063faff8da6085596f28f414b5d3e9de27a6435dfaef447264e33d4046a78
+Description: Conjunto completo do desktop Clover (metapacote)
+ Instala a identidade, a Central Clover, o instalador Calamares, o
+ gerenciador de pacotes Yogurt (CLI + GUI), o repositorio APT assinado,
+ a protecao contra quebras (apt-guard) e a Clover Store (Yogurt) como
+ gerenciador de pacotes, arquivos .deb, Flatpak e atualizacoes. O KDE
+ Discover permanece como alternativa legada opcional. O sistema e para uso
+ geral, em qualquer pais ou idioma.
+
+Package: clover-devel
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: git, build-essential, gcc, g++, make, cmake, ninja-build, pkg-config, gdb, clang, lld, rustc, cargo, python3, python3-dev, python3-pip, python3-venv, nodejs, npm, jq, tree, shellcheck, vim-tiny
+Filename: pool/main/clover-devel_26.12.15_all.deb
+Size: 802
+MD5sum: 27d89d317fe653ed8b5246e777d2a61c
+SHA1: dcc2a0be68fffabd9c4f1e3a89d2f800964c9630
+SHA256: 14784669ff0fc520d412d1c011ba6d19a06de8b14bbd54e549585325e11696de
+SHA512: 940b0d0db351619dafe03af431f31fbc0e428337ce8c043f61045ed4222dd0a08a61b8cb840ef77c72ccbcdb0856793e27dc54f646b3726e1a9d2caef63a1611
+Description: Ferramentas para desenvolvedores no Clover (metapacote)
+ Git, compiladores GCC/G++ e Clang/LLD, make, cmake e ninja, pkg-config,
+ GDB, Rust (rustc e cargo), Python 3 com pip/venv e headers, Node.js com
+ npm, jq, tree, shellcheck e vim-tiny. Base pronta para C/C++, Rust,
+ Python, JavaScript/Node e shell.
+
+Package: clover-edition
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 24
+Depends: clover-base-config
+Filename: pool/main/clover-edition_26.12.15_all.deb
+Size: 1756
+MD5sum: 22b1d74a8cd5ca21cbe98959ec50f540
+SHA1: f37a6a1ded7c68e16e61b71955031765d55a728a
+SHA256: 8e98fc67d10870b32c010909286b005054e13cbd50a9e44f33c84d5c87f0138d
+SHA512: 176bbb93a414c9c34a82bc6a6a8e05653e56022f261809b005e5e2aa53a8664153d6dc25f58e762e41a72d49574028b595c637dda98d793dceabf4b2057a9643
+Description: Clover edition identity (Desktop, Summit LTS or Server)
+ Sets the edition name in /etc/os-release (/usr/lib/os-release) and
+ /etc/lsb-release and records /etc/clover/edition. Built per edition by
+ scripts/make-local-pkgs.sh.
+
+Package: clover-extras
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: libreoffice-writer (>= 4:26~), libreoffice-calc (>= 4:26~), libreoffice-impress (>= 4:26~), libreoffice-draw (>= 4:26~), libreoffice-gtk3 (>= 4:26~), libreoffice-l10n-pt-br, gimp, inkscape, krita, blender, kdenlive, obs-studio, git, build-essential, cmake, gdb, python3-pip, python3-venv, jq, tree, shellcheck, vim-tiny
+Filename: pool/main/clover-extras_26.12.15_all.deb
+Size: 964
+MD5sum: 95bdb27d45f7e38c3a3dd78a9315b04b
+SHA1: 675bc637bc419b0ee18182331529616d339fba9d
+SHA256: 6f00701a5341c502b7596a7b8a5a7747c895dad616f6646a5e20cdaf3324bc51
+SHA512: 1583ded950e4c3179ff1d7598673a5def3c1c7f2e9e3aaf35ced8bc7957dabf7c91a458686b8ae7e44efe60ce0c0ecfa6a0c3158446bc6dcb37a21c7a5ffa34e
+Description: Extras do Clover: escritorio, design e desenvolvimento (metapacote)
+ Instala os aplicativos pesados que nao cabem no ISO padrao (~1 GB):
+ LibreOffice Fresh 26.x do backports (a restricao >= 4:26~ forca a serie
+ Fresh em vez da 25.2 da base), GIMP, Inkscape, Krita, Blender, Kdenlive,
+ OBS Studio, git, build-essential, cmake, gdb, Python 3 com pip/venv, jq,
+ tree, shellcheck e vim-tiny. Saida de ~1,5-2 GB extras no sistema.
+ Os 42 wallpapers do Clover (Emerald Coast padrao) e os wallpapers Breath
+ (Bamboo, North, Foreland) ja vem no pacote base.
+
+Package: clover-gaming
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: gamemode, mangohud, goverlay, vkbasalt, vulkan-tools, mesa-vulkan-drivers, libvulkan1, vulkan-validationlayers, wine, wine64, mesa-utils
+Filename: pool/main/clover-gaming_26.12.15_all.deb
+Size: 898
+MD5sum: 87c83c5df89813ae62bddb5d54c51a7b
+SHA1: a8364639ace1469e872e9ba60539fdc0e7523949
+SHA256: b806ca7ff6b7aad5f49b23692219d1b73d510656d841a6e9002a04a26545cad3
+SHA512: c8a995d065f5e16b14ece07a8295105fb06acda322d6c1121a35b7fbb55647b113827f065b63bf938f2ea2fd2e1fa87a9a230a062d230aaa1824d12dffad198d
+Description: Otimizacao para jogos no Clover (metapacote, estilo MX Linux)
+ Pilha de jogos do Clover: GameMode (gamemoderun), MangoHud e GOverlay
+ (desempenho na tela), vkBasalt, Vulkan/Mesa (radv/ANV), ferramentas Vulkan,
+ validacao Vulkan, Wine 10 e utilitarios Mesa. Junto com o sysctl
+ vm.max_map_count alto (99-clover-gaming.conf) e o Steam/Lutris via Flatpak
+ (acao Jogos da Central), deixa o sistema pronto para Proton, Wine e
+ emuladores. Para NVIDIA, instale tambem o driver pela acao Drivers NVIDIA.
+
+Package: clover-magic
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 876
+Depends: clover-ui, zenity, konsole, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
+Recommends: polkitd, kdialog
+Filename: pool/main/clover-magic_26.12.15_all.deb
+Size: 158532
+MD5sum: de63a270b5e06f10c623285cb8d5f8c0
+SHA1: 5bd00395ab9694a8177961aa60a63daae0197d08
+SHA256: e1144578271e07f99afcdda2afdcdbf0bfcb1299863b1da0751070278c8af542
+SHA512: 7c94951f85a6111c98946e6fd2e37a173e3f829b1f4ca05d2dabe3ff4351466fd5a964721196d6910c65fd9347103f01973ab8d6db7dd44151014f6438411ac2
+Description: Clover Control Center and tools (Python + GTK 3, native theme)
+ Tools of the Clover desktop: central-clover (control center with categories,
+ search, action list with install state and exact command preview), clover-
+ magic-cmd (shows and runs the exact command in a terminal), clover-services
+ (service manager for SysVinit), clover-init (SysVinit or runit at boot),
+ clover-doctor (local health check with sanitized report), clover-rescue
+ (recovery tools panel that opens tools directly), clover-look (Raspberry,
+ Clover and Pop themes for GTK 3 and upstream Breeze), clover-help,
+ clover-welcome, clover-install (Calamares or simple fallback), clover-migrate
+ (update and sync without reinstalling), clover-typography-sync (merge
+ typography/hinting/DPI into existing profiles without overwriting
+ preferences), clover-wallpaper-sync (copy the Plasma wallpaper to the
+ SDDM Breeze theme), clover-update-check (daily update notification),
+ clover-backup (simple home folder backup), clover-store-catalog
+ (Discover AppStream catalog) and clover-am (AppImage apps with AM and AM-GUI).
+ AM (ivan-hc/AM, GPL-3.0-or-later) is vendored in /opt/am with the /usr/local/bin/am
+ wrapper; AMSYNC=1 keeps the AM core updated by this package while apps still update.
+ All graphical tools are Python + GTK 3 and use the native GTK 3 theme (no custom styling).
+
+Package: clover-multimedia
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: vlc, mpv, audacity, ffmpeg, handbrake, yt-dlp, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav, gstreamer1.0-alsa
+Filename: pool/main/clover-multimedia_26.12.15_all.deb
+Size: 798
+MD5sum: 60d1e5fd6a3fc822428d9e9cedc9595f
+SHA1: 141494d8c82fb464a023dc384bdc84065e2ac078
+SHA256: d0ddc42f91e907089a6595dbd0a8bad0ce3227f48e3bc423776060ade5141159
+SHA512: 7ef4f5648594dc8c98564051012d4ca6927a3140ea70a1c813e53de489e11a9ddf58539027b798c49e54b1700f9d2d2747073a0fb48150f68c5506e0a71f00cb
+Description: Kit multimidia do Clover: video, audio e downloads (metapacote)
+ VLC e MPV (reproduzir qualquer video e musica), Audacity (gravar e editar
+ audio), FFmpeg e HandBrake (converter video), yt-dlp (baixar videos e
+ musicas) e os plugins do GStreamer (formatos e codecs). Tudo nos
+ repositorios oficiais e do Clover, com atualizacao pelo APT.
+
+Package: clover-repo
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 28
+Depends: clover-archive-keyring, apt
+Filename: pool/main/clover-repo_26.12.15_all.deb
+Size: 1446
+MD5sum: 6594222959879a3a91b451c6eb4753f7
+SHA1: 1fe26bdc9c40bbe503586d6d2ef3f92721817f6e
+SHA256: d3aef43d3e4e4ce02e488f305bd024214aed52f7012392c0a94cd23956cec2a1
+SHA512: 0514be7c0d9dee03654da1b08c345d7a3766ad82047eda4f317e0ff8cb423f3afc273e060f384a28233ad61a32188eed271ca967b5515f61b19b81d9e3d54ead
+Description: Official Clover APT repository (GitHub Pages)
+ Adds /etc/apt/sources.list.d/clover.list pointing to the signed Clover
+ repository on GitHub Pages and pins its origin above the base archives,
+ so local and rebuilt packages are installed as updates.
+
+Package: clover-rescue
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: metapackages
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 4
+Depends: gparted, testdisk, smartmontools, gddrescue, partclone, fsarchiver, memtest86+, timeshift
+Filename: pool/main/clover-rescue_26.12.15_all.deb
+Size: 670
+MD5sum: dbab4a1fd7cd0a0e49b372d4d01bd29d
+SHA1: da8c659bfcb18ead4813c614b1b68ff92d037778
+SHA256: 9e75d27442affda8a6991f24540f5deb1b9278bc0ba6cf4be5ef85e7951f91f5
+SHA512: 68f33bd0b6f6bff51c94d6903a6afea911b00abe1ad6e6ca57d7b3e61c87a7c1c99ebf7b273bf17a76ecf4bf19bbc161865534e51763ceda5cc18af3b6b644b0
+Description: Ferramentas de recuperacao e manutencao do Clover (metapacote)
+ GParted, TestDisk/PhotoRec, smartmontools, GNU ddrescue, partclone,
+ fsarchiver, memtest86+ e Timeshift, integrados ao clover-rescue.
+
+Package: clover-server
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 56
+Depends: bash, python3, openssh-server, ufw, cron, adduser
+Recommends: fail2ban, unattended-upgrades, borgbackup, tmux, htop, ncdu
+Filename: pool/main/clover-server_26.12.15_all.deb
+Size: 7564
+MD5sum: 36316f6c3c099a72cb24518667e154ee
+SHA1: 1eb0b992dc506422e4310e99d987f8254bd70ac2
+SHA256: 82ff3e4d847a5061311eddeded8cfb6940a1e58d10904ac7428e1469b60d5ef9
+SHA512: d3638e3c67ba3625a9dc89e35141f688cbc0b4452f3cb64cee78e3d1368361b0f1916f3867c2e36a503e437650935afb8b1d22cf43d6e3d4eb272eb4e4ec5fa8
+Description: Clover Server admin helpers (sysadmin, homelab and enterprise)
+ Command line helpers for Clover Server: clover-server with status,
+ doctor, service, ssh, firewall, user, share, homelab, enterprise check and
+ enterprise harden; clover-server-install starts the Calamares installer from
+ the live console. No desktop environment, SysVinit only, no systemd.
+
+Package: clover-ui
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 48
+Depends: python3, python3-gi, gir1.2-gtk-3.0, librsvg2-common
+Filename: pool/main/clover-ui_26.12.15_all.deb
+Size: 7850
+MD5sum: 692116209d90434a12753bf1296f0804
+SHA1: e106c6ce48a9688654d7bd5a7bbdb9c3a4c2745e
+SHA256: 0b41c861f25e0459460bf6e55fce2900126140dfe7701c5383d681cec28752ff
+SHA512: 12e22446efe7302eb15130cdc44197a28d8e8c66f5bc1a593f8e1ec97f630e9d441df61d46063a96b8be998396f68f280aa975509e9e758bacde42d37c780d05
+Description: Shared UI tokens, icon resolver, metrics guards and edition profile
+ Small shared module used by the Clover GTK 3 tools (central-clover,
+ clover-doctor-gui, clover-rescue and yogurt-gui). It keeps one deterministic
+ icon resolver (active theme icon, then a bundled Clover icon, then one clean
+ fallback), shared design tokens (spacing, card/sidebar sizes, line limits),
+ guarded read-only system metrics (memory, disk, kernel, init) with an
+ explicit fallback instead of "?", and edition profile detection
+ (desktop, Summit LTS, Server, netinstall) from /etc/clover-release,
+ /etc/os-release or /etc/clover/edition. No custom GTK CSS is used.
+
+Package: clover-vscode
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: devel
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 36
+Depends: apt, ca-certificates
+Filename: pool/main/clover-vscode_26.12.15_all.deb
+Size: 2062
+MD5sum: 60e1feffa547fb18be0fc216cab8e5be
+SHA1: 8a4dc8689d17d9c8aa4de45f307dc208d8316c25
+SHA256: b96ce4923d96e41debdb19421ee2268402fb03aa50bc3b35f30ff1d9e0113374
+SHA512: 27dafcaab47ea39abc536e5085e5ff4a4040ecf061003636afa275b81a40f0ecbd6c10badb396e1365661c788460899bbbe52d632a44a32ca9830fcd9ed85025
+Description: Repositorio oficial do Visual Studio Code para o Clover
+ Adiciona a chave da Microsoft e a fonte APT assinada (deb822) do Visual
+ Studio Code em /etc/apt/sources.list.d/vscode.sources, com Signed-By em
+ /usr/share/keyrings/microsoft.gpg, e atualiza as listas do APT. Depois,
+ instale o editor com: sudo apt install code (ou pela Central Clover, acao
+ VS Code). O proprio APT cuida das atualizacoes, sem snap e sem baixar
+ instaladores soltos. O repositorio do Clover nao hospeda o .deb do editor:
+ o APT baixa direto do repositorio oficial da Microsoft.
+
+Package: clover-vscodium
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: devel
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 36
+Depends: apt, ca-certificates
+Filename: pool/main/clover-vscodium_26.12.15_all.deb
+Size: 1786
+MD5sum: ba66339991673e5b89263a02e056a450
+SHA1: 63d3fd5de0508094f3234a2ec319c550ed6b5412
+SHA256: d4ab83384eb0fb1644b02efe3f5c60fbb52d00f40e02df97a70639ce2fb912bc
+SHA512: 4f50eba7a38118b7f7df60e6bb9d7142ca87a788c6b1e18c9a59f3b89d62c99dbb4025624c28917bafa27170a2fb9b78f9138bd5c95b81c798f4a1b64738e952
+Description: Repositorio oficial do VSCodium para o Clover
+ Adiciona a chave do VSCodium e a fonte APT assinada (deb822) do VSCodium
+ em /etc/apt/sources.list.d/vscodium.sources, com Signed-By em
+ /usr/share/keyrings/vscodium.gpg, e atualiza as listas do APT. Depois,
+ instale o editor com: sudo apt install codium (ou pela Central Clover, acao
+ VSCodium). O VSCodium e um VS Code livre, sem telemetria da Microsoft, e as
+ atualizacoes vem pelo APT. O repositorio do Clover nao hospeda o .deb do
+ editor: o APT baixa direto do repositorio oficial do VSCodium.
+
+Package: fastfetch
+Architecture: amd64
+Version: 2.40.4+dfsg-1+clover1
+Multi-Arch: foreign
+Priority: optional
+Section: utils
+Maintainer: Hiago De Franco <hiagofranco@gmail.com>
+Installed-Size: 1840
+Depends: libc6 (>= 2.38)
+Filename: pool/main/fastfetch_2.40.4+dfsg-1+clover1_amd64.deb
+Size: 581034
+MD5sum: a138053580d2ca4e56038bd01874d96f
+SHA1: a430d8a0d0ab57cd7600287ac74ee507b2b2ac4b
+SHA256: f9e8b4b16cbb31a7903bf84ac78e3fbd88a0f1ca92cc9368c780531ccc75f7a9
+SHA512: e880f6fa91d4a00f77a8aa0b624570902ee2edce3970a4c49fe7343638d6d721366931f24a925938dca11fb1d6ce10748cb39d20792e3e0ec6eebba70948fca3
+Homepage: https://github.com/fastfetch-cli/fastfetch
+Description: neofetch-like tool for fetching system information
+ Fastfetch is a neofetch-like tool for fetching system information and
+ displaying them in a pretty way. It is written mainly in C, with
+ performance and customizability in mind.
+
+Package: htop
+Architecture: amd64
+Version: 3.4.1-5+clover1
+Priority: optional
+Section: utils
+Maintainer: Daniel Lange <DLange@debian.org>
+Installed-Size: 437
+Depends: libc6 (>= 2.38), libncursesw6 (>= 6), libtinfo6 (>= 6)
+Suggests: lm-sensors, lsof, strace
+Filename: pool/main/htop_3.4.1-5+clover1_amd64.deb
+Size: 175428
+MD5sum: 8668c1c5b00cb999eb9ef62c3f2df83f
+SHA1: 6952ae0a131db884995a4881b83dbe66abade866
+SHA256: 3e05e009da6ad7f10fb0ad8c11225b47d0528d7d596688fa03996aef736e1cbb
+SHA512: 26511cf5c5d27b8e7067ff06e1066dcc96473f1d34b87c16bbd4c4202121363722b2e902fdd7d85228a7f3383970543bb522eb623b9c47512c4fc86f7fed95a1
+Homepage: https://htop.dev/
+Description: interactive processes viewer
+ Htop is an ncursed-based process viewer similar to top, but it
+ allows one to scroll the list vertically and horizontally to see
+ all processes and their full command lines.
+ .
+ Tasks related to processes (killing, renicing) can be done without
+ entering their PIDs.
+
+Package: nano-tiny
+Architecture: amd64
+Version: 8.4-1+deb13u1+clover1
+Priority: optional
+Section: editors
+Source: nano
+Maintainer: Jordi Mallach <jordi@debian.org>
+Installed-Size: 102
+Depends: libc6 (>= 2.38), libncursesw6 (>= 6), libtinfo6 (>= 6)
+Filename: pool/main/nano-tiny_8.4-1+deb13u1+clover1_amd64.deb
+Size: 41110
+MD5sum: e6586081347d053077d48d90b91dd3c1
+SHA1: af5e62e14865ef3af53974b18cbaab802a6ae90c
+SHA256: 4a19edb37f0aab2183a770a97e308fb36357a5776c9209d8ffb6139f3a195a73
+SHA512: 6e263db3b2cc60662258d451a4385092bc7c6439c11e8609e07e89a4d4ea49659b5ffaaf0a2a34dfb4abd12898aaa45e61dd78ad40a7284e4675cd3be69a04a6
+Homepage: https://www.nano-editor.org/
+Description: small, friendly text editor inspired by Pico - tiny build
+ GNU nano is an easy-to-use text editor originally designed as a replacement
+ for Pico, the ncurses-based editor from the non-free mailer package Pine
+ (itself now available under the Apache License as Alpine).
+ .
+ This package contains a build of GNU nano with many features disabled, for
+ environments such as rescue disks where resources are limited.
+
+Package: nano
+Architecture: amd64
+Version: 8.4-1+deb13u1+clover1
+Priority: important
+Section: editors
+Maintainer: Jordi Mallach <jordi@debian.org>
+Installed-Size: 2796
+Depends: libc6 (>= 2.38), libncursesw6 (>= 6), libtinfo6 (>= 6)
+Suggests: hunspell
+Conflicts: pico
+Breaks: nano-tiny (<< 2.8.6-2)
+Replaces: nano-tiny (<< 2.8.6-2), pico
+Filename: pool/main/nano_8.4-1+deb13u1+clover1_amd64.deb
+Size: 670148
+MD5sum: 20b33ad2769697997508bccd96290f4a
+SHA1: d14b9c8d05209333cafedaf88bd95fde7979a80d
+SHA256: e6a51bbde36c3b9d4cfd40026812d9ab8e04be94eab9228dabcb31a777587fe9
+SHA512: 659cb8e96d0a779586f3047beeb7cd55fae9362d77ba766b920ba8beba7aefdaf4b46be52119bda91e7e0f6f6dab7e7b1db6d1ba508b4942d61c607d779c6f91
+Homepage: https://www.nano-editor.org/
+Description: small, friendly text editor inspired by Pico
+ GNU nano is an easy-to-use text editor originally designed as a replacement
+ for Pico, the ncurses-based editor from the non-free mailer package Pine
+ (itself now available under the Apache License as Alpine).
+ .
+ However, GNU nano also implements many features missing in Pico, including:
+  - undo/redo
+  - line numbering
+  - syntax coloring
+  - soft-wrapping of overlong lines
+  - selecting text by holding Shift
+  - interactive search and replace (with regular expression support)
+  - a go-to line (and column) command
+  - support for multiple file buffers
+  - auto-indentation
+  - tab completion of filenames and search terms
+  - toggling features while running
+  - and full internationalization support
+
+Package: tmux
+Architecture: amd64
+Version: 3.5a-3+clover1
+Priority: optional
+Section: admin
+Maintainer: Sebastien Delafond <seb@debian.org>
+Installed-Size: 1174
+Depends: libc6 (>= 2.38), libevent-core-2.1-7t64 (>= 2.1.8-stable), libtinfo6 (>= 6.5), libtinfo6 (<< 6.5~)
+Filename: pool/main/tmux_3.5a-3+clover1_amd64.deb
+Size: 486182
+MD5sum: 9a5f6cf760da1bb2f6073539ba3337f5
+SHA1: bf5bbca0be6c0e1448d4d9b209a5dfbaa92dd4e5
+SHA256: be11200ef48f34e773d8ba2c944d5a04179e7f43da0c6101f358e203c3ad74f7
+SHA512: 821405363a0435c3f033647689c3a52fe8071ef10bf4e4a5ea7b1cbf82f0256f8e03e0f83112e4508641fa778070e04b91051169d9d715c37c8981199731bb08
+Homepage: https://github.com/tmux/tmux/wiki
+Description: terminal multiplexer
+ tmux enables a number of terminals (or windows) to be accessed and
+ controlled from a single terminal like screen. tmux runs as a
+ server-client system. A server is created automatically when necessary
+ and holds a number of sessions, each of which may have a number of
+ windows linked to it. Any number of clients may connect to a session,
+ or the server may be controlled by issuing commands with tmux.
+ Communication takes place through a socket, by default placed in /tmp.
+ Moreover tmux provides a consistent and well-documented command
+ interface, with the same syntax whether used interactively, as a key
+ binding, or from the shell. It offers a choice of vim or Emacs key
+ layouts.
+
+Package: tree
+Architecture: amd64
+Version: 2.2.1-1+clover1
+Priority: optional
+Section: utils
+Maintainer: Florian Ernst <florian@debian.org>
+Installed-Size: 113
+Depends: libc6 (>= 2.38)
+Filename: pool/main/tree_2.2.1-1+clover1_amd64.deb
+Size: 49806
+MD5sum: f35913e7df97c0d5ecf4016d8a138581
+SHA1: 532a71f87b606d58308b62f1bb4f7c13bd1f2850
+SHA256: a9b73a2eeb1a2ff32a19632419ddc30194470277f2b1eadd5e13f394666921f0
+SHA512: b513bafbde5d25ebe810a5c0198ca2891d1a080c414af51a207029c5e193c5d57d34199c511cf6d4a02a4b3ac3d8cb570974da36196f5362226e7e5f7fd228ff
+Homepage: http://oldmanprogrammer.net/source.php?dir=projects/tree
+Description: displays an indented directory tree, in color
+ Tree is a recursive directory listing command that produces a depth indented
+ listing of files, which is colorized ala dircolors if the LS_COLORS environment
+ variable is set and output is to tty.
+
+Package: yogurt
+Architecture: all
+Version: 26.12.15
+Priority: optional
+Section: admin
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 208
+Depends: clover-ui, python3, python3-gi, gir1.2-gtk-3.0, apt, dpkg, bash, ca-certificates, tar, gzip, xz-utils, unzip, bzip2
+Recommends: clover-magic, pkexec, flatpak
+Filename: pool/main/yogurt_26.12.15_all.deb
+Size: 36290
+MD5sum: 1462a78f65eafa7ef16921df9502188f
+SHA1: 655f841038a3139f6969d2ae54bc8f0ff2f42637
+SHA256: d749afdde49ce2e2e97d58421a1cbf2f469b3012247f9fc8e6d7d2950834a6d3
+SHA512: b32b5455373a4c505c462e93fab4ea758fbe642db106c13f2ee48e7c55c0ddd7cb879216b12f5e3b186616ddee0204057a4709ed5be9a2cc8df15e41160a66d2
+Description: Yogurt unified package manager (APT, Flatpak, Homebrew, AM) and .deb builder
+ Yogurt gives Clover GNU/Linux one interface for four package sources:
+ APT/dpkg, Flatpak, Homebrew/Linuxbrew and AM AppImages. The CLI 'yogurt'
+ searches, inspects, installs, removes, updates and upgrades packages across
+ all sources (with source prefixes such as apt:, flatpak:, brew: and am:).
+ It also turns compatible GitHub/GitLab releases with Linux binaries into
+ .deb packages that apt and yogurt can install (yogurt build / yogurt install URL).
+ The graphical tool 'yogurt-gui' (Python 3 + GTK 3, native theme) offers
+ tabs (Explore, Installed, Sources, GitHub/GitLab), a sidebar with categories
+ and grouped backends (APT, Flatpak, Homebrew, AM), grid and list views, app
+ icons, package details, install/remove/update/upgrade/clean actions, a
+ GitHub/GitLab URL installer and clover-magic-cmd terminal integration.
+

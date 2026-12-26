@@ -1,0 +1,29 @@
+Architectures: amd64
+Codename: excalibur
+Components: main
+Date: Sat, 26 Dec 2026 17:53:32 +0000
+Description: Repositorio APT oficial do Clover (Devuan Excalibur + SysVinit)
+Acquire-By-Hash: yes
+Label: Clover
+Origin: Clover
+Suite: excalibur
+MD5Sum:
+ ed0f112c3d2c4ea3824b83baf3087723              219 Release
+ a5cb864ce6726264cf3e8e087b3e8bfa            27891 main/binary-amd64/Packages
+ 9387ea737468ac15dfd8e62768430400            10943 main/binary-amd64/Packages.bz2
+ e2a877dd3cf16e47d6f15f6eb14f3888            11770 main/binary-amd64/Packages.gz
+SHA1:
+ 6723c767790919c52de72eb7d371f1415405779b              219 Release
+ 4dbcc2814dbe4fada21a0d825ea468fcf1dfd23b            27891 main/binary-amd64/Packages
+ 2e868c84040905bd8ec475f83d274cbb34b98440            10943 main/binary-amd64/Packages.bz2
+ 58a229b2ab281d85d308b413465ebe32f7d747c9            11770 main/binary-amd64/Packages.gz
+SHA256:
+ 281a2521d6b09c6595931ff24cce76ec2521d0779d00332df88aa384f0bfe19e              219 Release
+ 7d6237cd786e6b06b1a089ca6910c4efecc54a4a712224b7395b868b564dc82b            27891 main/binary-amd64/Packages
+ 9adbff24fbc90fdfe0309ffcedb6dc63060f9de21cacc074e497e83682263a62            10943 main/binary-amd64/Packages.bz2
+ e4d6cb0e12c974db2ec61b3381a267207c7391a05d8a5ffd594a9bd112ec9f7d            11770 main/binary-amd64/Packages.gz
+SHA512:
+ d683578114a4cbba744ebf641b72e3f210c11782a5aa41449237ff4b1c687578d23fbb0d8112e973924be0e24028a77d69e72cd036aebb11096d08ee8781479f              219 Release
+ 568e69d39ba234e9c518359966ac683a3b9d1df4377b9b7506e9bc94c52f2b69f988a0894ad34eb6a0633116e0691ec2a4c146e0374e4733be5f862e3a8f1c61            27891 main/binary-amd64/Packages
+ 25caa531d5c86a331fce02e4faede4b351800e83fd859b0b7cabaf0b77cbd4bf7620adf10c117e585935479cc1d24e2b632ec24cbc465042cda485b0d45f3150            10943 main/binary-amd64/Packages.bz2
+ b8764ce61b9e38a93ce3091e7a634cf24173d7196d7acb9005827fe9bcb2bc75ce237d05a5a3f6d6561ef6661eaa32034cbc41a89af72e5af6bceed89c89e065            11770 main/binary-amd64/Packages.gz
