@@ -4,8 +4,10 @@ name: Build Clover APT Repository
 #   1. verify   - lint, empacotamento e políticas (verify-repo.sh)
 #   2. upstream - recompila pacotes upstream com patches (+clover1)
 #   3. publish  - indexa tudo, assina com a chave do secret CLOVER_GPG_PRIVATE_KEY
-#                 e publica na branch gh-pages (https://floatingskies.github.io/clover/)
-#                 junto com o site da distro (site/ -> index.html + assets/)
+#                 e publica na branch gh-pages (https://clover-devel.github.io/clover/)
+#                 somente o repositorio APT + apt.html + index.html curto.
+#                 O site da distro vive no repositorio separado clover-devel/site
+#                 (https://clover-devel.github.io/site/) com workflow proprio.
 
 on:
   workflow_dispatch:
@@ -14,7 +16,6 @@ on:
       - main
     paths:
       - "packaging/**"
-      - "site/**"
       - "repo/**"
       - "upstream/**"
       - "config/**"

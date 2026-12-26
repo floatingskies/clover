@@ -1,0 +1,68 @@
+name: Publish Clover website
+
+# Repositório separado do site: https://github.com/clover-devel/site
+# Publica em GitHub Pages: https://clover-devel.github.io/site/
+# A versão vem do VERSION do repositório clover-devel/clover e o total de
+# pacotes do packages.manifest do repositório APT (clover-devel.github.io/clover).
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "assets/**"
+      - "build.py"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: clover-site-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build static site
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolver versão e total de pacotes
+        run: |
+          set -euo pipefail
+          curl -fsSL https://raw.githubusercontent.com/clover-devel/clover/main/VERSION -o VERSION
+          VERSION="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
+          [ -n "$VERSION" ] || VERSION="dev"
+          COUNT="0"
+          if curl -fsSL https://clover-devel.github.io/clover/packages.manifest -o packages.manifest; then
+            COUNT="$(grep -c . packages.manifest || true)"
+          fi
+          [ -n "$COUNT" ] || COUNT="0"
+          rm -f VERSION packages.manifest
+          python3 build.py --out public --version "$VERSION" --count "$COUNT"
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Enviar artefato do Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
