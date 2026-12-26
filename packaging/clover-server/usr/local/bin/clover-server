@@ -271,7 +271,8 @@ def cmd_ssh(args):
         run(["/etc/init.d/ssh", "stop"])
         return run(["update-rc.d", "-f", "ssh", "remove"], check=True)
     if action == "port" and len(args) == 2 and args[1].isdigit():
-        SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+        if not DRY:
+            SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
         old = read(SSH_DROPIN)
         lines = [l for l in old.splitlines() if not l.lower().startswith("port ")]
         lines.insert(0, f"Port {args[1]}")
@@ -283,7 +284,8 @@ def cmd_ssh(args):
         print("Allow the new port in the firewall: clover-server firewall allow " + args[1] + "/tcp")
         return 0
     if action == "root-login" and len(args) == 2 and args[1] in ("on", "off"):
-        SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+        if not DRY:
+            SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
         old = read(SSH_DROPIN)
         lines = [l for l in old.splitlines() if not l.lower().startswith("permitrootlogin")]
         lines.append("PermitRootLogin " + ("yes" if args[1] == "on" else "no"))
@@ -298,7 +300,7 @@ def cmd_ssh(args):
 
 
 def cmd_firewall(args):
-    if not shutil.which("ufw"):
+    if not shutil.which("ufw") and not DRY:
         print("ufw is not installed. Install it with: apt-get install ufw", file=sys.stderr)
         return 1
     if not args or args[0] == "status":
@@ -464,7 +466,8 @@ def cmd_enterprise(args):
         return 0 if not findings else 3
     if args[0] == "harden":
         need_root()
-        SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+        if not DRY:
+            SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
         ssh_text = (
             "# Clover Server - enterprise SSH hardening\n"
             "PermitRootLogin no\n"

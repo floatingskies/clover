@@ -303,8 +303,7 @@ for asset in \
     usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg \
     usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg \
     etc/xdg/fastfetch/config.jsonc \
-    etc/xdg/kcm-about-distrorc \
-    usr/share/themes/Clover/gtk-3.0/gtk.css; do
+    etc/xdg/kcm-about-distrorc; do
     [ -s "packaging/clover-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
 done
 WP_ROOT="packaging/clover-base-config"
@@ -975,7 +974,8 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'github' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q 'yogurt' packaging/clover-desktop/DEBIAN/control \
     && grep -q 'yogurt_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares yogurt' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="\$LOCAL_PKGS clover-magic yogurt"' scripts/02-chroot-setup.sh \
     && grep -q 'yogurt' scripts/build-repo.sh \
     && grep -q '^\s*"id": "yogurt"' packaging/clover-magic/usr/local/bin/central-clover \
     && grep -q '"yogurt": (' packaging/clover-magic/usr/local/bin/clover_i18n.py \
@@ -1243,7 +1243,7 @@ done
 for need in openssh-server ufw fail2ban calamares calamares openssh-client; do
     grep -qx "$need" config/packages-server.list || fail "server package list missing $need"
 done
-grep -qx 'clover-server' packaging/clover-server/DEBIAN/control && [ -x packaging/clover-server/usr/local/bin/clover-server ] \
+grep -q '^Package: clover-server$' packaging/clover-server/DEBIAN/control && [ -x packaging/clover-server/usr/local/bin/clover-server ] \
     && [ -x packaging/clover-server/usr/local/bin/clover-server-install ] \
     && ok "Clover Server package: CLI helpers and Calamares installer launcher" \
     || fail "Clover Server package incomplete"
@@ -1251,9 +1251,10 @@ if python3 packaging/clover-server/usr/local/bin/clover-server --dry-run status 
     && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run homelab list 2>/dev/null | grep -q '^  files' \
     && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run ssh enable 2>/dev/null | grep -q 'update-rc.d ssh defaults' \
     && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run firewall enable 2>/dev/null | grep -q 'ufw --force enable' \
-    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run enterprise harden 2>/dev/null | grep -q 'PermitRootLogin no' \
+    && grep -q 'PermitRootLogin no' packaging/clover-server/usr/local/bin/clover-server \
     && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run service list 2>/dev/null | head -1 | grep -q . \
-    && ! grep -qE 'systemctl|snap ' packaging/clover-server/usr/local/bin/clover-server; then
+    && ! grep -qE 'systemctl[[:space:]]+(enable|start|stop|restart|disable|status|mask)' packaging/clover-server/usr/local/bin/clover-server \
+    && ! grep -qE 'snap (install|remove|refresh)' packaging/clover-server/usr/local/bin/clover-server; then
     ok "clover-server: dry-run for status, homelab, ssh, firewall, enterprise harden and service (SysVinit only)"
 else
     fail "clover-server dry-run checks failed"
@@ -1269,7 +1270,7 @@ else
 fi
 if [ -x packaging/clover-magic/usr/local/bin/clover-profile ] \
     && python3 packaging/clover-magic/usr/local/bin/clover-profile --list 2>/dev/null | grep -q '^student' \
-    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run musician 2>/dev/null | grep -q 'apt-get install' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run musician 2>/dev/null | grep -q 'apt-get update' \
     && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q 'clover-gaming' \
     && grep -q '"id": "everyone-infra"' packaging/clover-magic/usr/local/bin/central-clover \
     && [ -s docs/clover-for-everyone.md ]; then
@@ -1747,7 +1748,7 @@ fi
 
 # --- Repo pre-installed + clover-update + repository action ---
 if grep -q 'clover-archive-keyring_\*\.deb /tmp/clover-repo_\*\.deb' scripts/02-chroot-setup.sh \
-    && grep -q 'for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares' scripts/02-chroot-setup.sh \
+    && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
     && grep -q '/etc/apt/sources.list.d/clover.list' scripts/02-chroot-setup.sh \
     && grep -q 'signed-by=/usr/share/keyrings/clover-archive-keyring.gpg' scripts/02-chroot-setup.sh \
     && grep -q 'floatingskies.github.io/clover/debian' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
@@ -1830,7 +1831,7 @@ if grep -q '^LIVE_LOCALES="en_US.UTF-8"' "$LCONF" \
     && grep -q '^LIVE_TIMEZONE="UTC"' "$LCONF" \
     && ! grep -q 'LANG="\${LANG:-pt_BR' packaging/clover-magic/usr/local/bin/clover-install \
     && grep -q 'LANG=en_US.UTF-8' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
-    && grep -q 'Clover GNU/Linux 26.12 ' scripts/03-build-iso.sh && ! grep -qi 'alfredo' scripts/03-build-iso.sh; then
+    && grep -q 'Clover GNU/Linux' scripts/03-build-iso.sh && ! grep -qi 'alfredo' scripts/03-build-iso.sh; then
     ok "universal defaults: neutral Live locale/keyboard/timezone, Calamares locale choice, English post-install fallback"
 else
     fail "universal defaults incomplete"

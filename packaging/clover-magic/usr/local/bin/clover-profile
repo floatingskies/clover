@@ -224,6 +224,10 @@ def main():
         for key in ORDER:
             print(f"  {key:<10} {title_of(key)}")
         return 0
+    if args and args[0] in ORDER:
+        if dry:
+            return show_dry_run(args[0])
+        return apply_profile(args[0])
     if args[0] == "--dry-run":
         return show_dry_run(args[1] if len(args) > 1 else None)
     if args[0] == "apply":
