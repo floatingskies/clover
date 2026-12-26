@@ -7,6 +7,8 @@ Recovery and maintenance center: GParted, TestDisk/PhotoRec, smartctl,
 ddrescue/fsarchiver instructions, Timeshift, a diagnosis pack and a terminal.
 Uses the native GTK 3 theme (no custom CSS). Tools open directly: GParted and
 Timeshift through polkit/pkexec, TestDisk and smartctl in Konsole with sudo.
+Each tool shows a human description; the exact command stays behind a
+"View command" button for audit.
 
 Usage:
   clover-rescue                 open the window (text mode without display)
@@ -29,35 +31,100 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr
 
+
+def _load_clover_ui():
+    here = Path(__file__).resolve()
+    candidates = ["/usr/lib/clover/ui"]
+    for parent in here.parents:
+        candidates.append(str(parent / "usr" / "lib" / "clover" / "ui"))
+        candidates.append(str(parent / "clover-ui" / "usr" / "lib" / "clover" / "ui"))
+    for cand in candidates:
+        if (Path(cand) / "clover_ui.py").is_file():
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return True
+    return False
+
+
+_load_clover_ui()
+try:
+    import clover_ui
+except Exception:  # pragma: no cover - clover-ui is a hard dependency
+    clover_ui = None
+
 APP_NAME = "Clover Rescue"
 APP_VERSION = "26.12.10"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [
-    ("gparted", "Edit partitions and disks (GParted)",
-     "pkexec /usr/sbin/gparted",
-     "Edit partitions and disks (GParted)", "drive-harddisk"),
-    ("testdisk", "Recover partitions and files (TestDisk / PhotoRec)",
-     "konsole --title \"Clover Rescue: TestDisk\" -e sh -c \"sudo testdisk; exec bash\"",
-     "Recover partitions and files (TestDisk / PhotoRec)", "edit-undo"),
-    ("smart", "Check disk health (smartctl)",
-     "konsole --title \"Clover Rescue: smartctl\" -e sh -c \"for d in /dev/sd? /dev/nvme?n1; do [ -b \\\"$d\\\" ] && echo \\\"===== $d =====\\\" && sudo smartctl -H -A \\\"$d\\\"; done; exec bash\"",
-     "Check disk health (smartctl)", "drive-harddisk"),
-    ("clone", "Clone a disk or partition (ddrescue / fsarchiver)",
-     "konsole --title \"Clover Rescue: clone\" -e sh -c \"echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
-     "Clone a disk or partition", "edit-copy"),
-    ("timeshift", "Backup or restore the system (Timeshift)",
-     "pkexec /usr/bin/timeshift-launcher",
-     "Backup or restore the system (Timeshift)", "document-save"),
-    ("diagnose", "Create a diagnosis pack in /tmp",
-     "/usr/local/bin/clover-rescue --diagnostico",
-     "Create a diagnosis pack in /tmp", "utilities-system-monitor"),
-    ("terminal", "Open a recovery terminal",
-     "konsole --title \"Clover Rescue: terminal\"",
-     "Open a recovery terminal", "utilities-terminal"),
+    {
+        "id": "gparted",
+        "label": tr("Edit partitions and disks (GParted)"),
+        "desc": tr("Edit and manage partitions on disks and USB drives."),
+        "cmd": "pkexec /usr/sbin/gparted",
+        "icon": "drive-harddisk",
+        "bin": "gparted",
+        "pkg": "gparted",
+    },
+    {
+        "id": "testdisk",
+        "label": tr("Recover partitions and files (TestDisk / PhotoRec)"),
+        "desc": tr("Recover lost partitions and files from a damaged disk."),
+        "cmd": "konsole --title \"Clover Rescue: TestDisk\" -e sh -c \"sudo testdisk; exec bash\"",
+        "icon": "edit-undo",
+        "bin": "testdisk",
+        "pkg": "testdisk",
+        "terminal": True,
+    },
+    {
+        "id": "smart",
+        "label": tr("Check disk health (smartctl)"),
+        "desc": tr("Check the health and S.M.A.R.T. data of your disks."),
+        "cmd": "konsole --title \"Clover Rescue: smartctl\" -e sh -c \"for d in /dev/sd? /dev/nvme?n1; do [ -b \\\"$d\\\" ] && echo \\\"===== $d =====\\\" && sudo smartctl -H -A \\\"$d\\\"; done; exec bash\"",
+        "icon": "drive-harddisk",
+        "bin": "smartctl",
+        "pkg": "smartmontools",
+        "terminal": True,
+    },
+    {
+        "id": "clone",
+        "label": tr("Clone a disk or partition (ddrescue / fsarchiver)"),
+        "desc": tr("Clone a disk or partition with ddrescue or fsarchiver (opens a terminal with the command)."),
+        "cmd": "konsole --title \"Clover Rescue: clone\" -e sh -c \"echo 'Use: sudo ddrescue -d -r3 /dev/SOURCE /dev/TARGET map.log; or sudo fsarchiver savefs /path/backup.fsa /dev/PARTITION'; exec bash\"",
+        "icon": "edit-copy",
+        "bin": "konsole",
+        "pkg": "konsole",
+        "terminal": True,
+    },
+    {
+        "id": "timeshift",
+        "label": tr("Backup or restore the system (Timeshift)"),
+        "desc": tr("Create or restore system snapshots with Timeshift."),
+        "cmd": "pkexec /usr/bin/timeshift-launcher",
+        "icon": "document-save",
+        "bin": "timeshift-launcher",
+        "pkg": "timeshift",
+    },
+    {
+        "id": "diagnose",
+        "label": tr("Create a diagnosis pack in /tmp"),
+        "desc": tr("Collect system information into a .tar.gz file in /tmp (sanitized)."),
+        "cmd": "/usr/local/bin/clover-rescue --diagnostico",
+        "icon": "utilities-system-monitor",
+        "pkg": "",
+    },
+    {
+        "id": "terminal",
+        "label": tr("Open a recovery terminal"),
+        "desc": tr("Open a terminal to run recovery commands manually."),
+        "cmd": "konsole --title \"Clover Rescue: terminal\"",
+        "icon": "utilities-terminal",
+        "bin": "konsole",
+        "pkg": "konsole",
+        "terminal": True,
+    },
 ]
-TOOLS = [(t[0], tr(t[1]), t[2], tr(t[3]), t[4]) for t in TOOLS]
-TOOLS_BY_ID = {t[0]: t for t in TOOLS}
+TOOLS_BY_ID = {t["id"]: t for t in TOOLS}
 
 
 def sanitize(text):
@@ -70,7 +137,41 @@ def sanitize(text):
 
 
 def action_cmd(tid):
-    return TOOLS_BY_ID[tid][2]
+    return TOOLS_BY_ID[tid]["cmd"]
+
+
+def missing_package(tid):
+    """Return the package that provides a tool when its binary is missing."""
+    tool = TOOLS_BY_ID[tid]
+    binary = tool.get("bin")
+    if binary and not shutil.which(binary):
+        for folder in ("/usr/bin", "/usr/sbin", "/usr/local/bin", "/sbin", "/bin"):
+            if os.path.isfile(os.path.join(folder, binary)):
+                break
+        else:
+            return tool.get("pkg") or binary
+    return ""
+
+
+def launch_tool(tid):
+    """Start a recovery tool that opens in its own window. Returns (ok, err, missing_pkg)."""
+    tool = TOOLS_BY_ID[tid]
+    if tid == "diagnose":
+        return True, "", ""
+    missing = missing_package(tid)
+    if missing:
+        return False, "", missing
+    try:
+        subprocess.Popen(
+            ["/bin/sh", "-c", tool["cmd"]],
+            start_new_session=True,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return True, "", ""
+    except OSError as exc:
+        return False, str(exc), ""
 
 
 def make_diagnostico():
@@ -78,6 +179,7 @@ def make_diagnostico():
     out = f"/tmp/clover-diagnostico-{ts}.tar.gz"
     tmp = Path(tempfile.mkdtemp(prefix="clover-diag-"))
     summary = []
+
     def add(title, cmd):
         summary.append(f"== {title} ==")
         try:
@@ -85,6 +187,7 @@ def make_diagnostico():
             summary.append((res.stdout or "") + (res.stderr or ""))
         except Exception as exc:
             summary.append(str(exc))
+
     add("date/uptime", "date; uptime")
     add("uname", "uname -a")
     add("os-release", "cat /etc/os-release 2>/dev/null")
@@ -131,15 +234,16 @@ def make_diagnostico():
 
 def print_text():
     print(f"{APP_NAME} {APP_VERSION} - recovery and maintenance tools")
-    for tid, label, cmd, _lbl, _ic in TOOLS:
-        print(f"  {tid:<9} - {label}")
-        print(f"            {cmd}")
+    for tool in TOOLS:
+        print(f"  {tool['id']:<9} - {tool['label']}")
+        print(f"            {tool['desc']}")
+        print(f"            {tool['cmd']}")
     return 0
 
 
 def print_dry_run():
-    for tid, _label, cmd, _lbl, _ic in TOOLS:
-        print(f"{tid:<9} {cmd}")
+    for tool in TOOLS:
+        print(f"{tool['id']:<9} {tool['cmd']}")
     return 0
 
 
@@ -148,26 +252,37 @@ def run_gui():
         import gi
         gi.require_version("Gtk", "3.0")
         gi.require_version("Gdk", "3.0")
-        from gi.repository import Gdk, GLib, Gtk, Pango
+        from gi.repository import Gdk, GdkPixbuf, GLib, Gtk
     except Exception:
         return None
 
-    def run_direct(tid, cmd):
-        # GParted/Timeshift run through pkexec (polkit); TestDisk/smartctl/clone
-        # and terminal open in their own Konsole with sudo inside. No command
-        # wrapper: the tools open straight away.
-        try:
-            if isinstance(cmd, list):
-                subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            else:
-                # /bin/sh -c takes the command text as-is (no Windows quoting).
-                subprocess.Popen(["/bin/sh", "-c", cmd], start_new_session=True,
-                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL)
-            return True, ""
-        except OSError as exc:
-            return False, str(exc)
+    theme = clover_ui.setup_icon_theme(Gtk) if clover_ui else Gtk.IconTheme.get_default()
+    icon_aliases = {
+        "drive-harddisk": ("clover-rescue", "drive-harddisk-root"),
+        "edit-undo": ("clover-rescue", "edit-undo-symbolic"),
+        "edit-copy": ("clover-rescue", "edit-copy-symbolic"),
+        "document-save": ("clover-rescue", "document-save-symbolic"),
+        "utilities-system-monitor": ("clover-rescue", "utilities-system-monitor-symbolic"),
+        "utilities-terminal": ("clover-rescue", "utilities-terminal-symbolic"),
+    }
+    resolver = clover_ui.IconResolver(theme, aliases=icon_aliases) if clover_ui else None
+
+    def resolve_icon(name):
+        if resolver is not None:
+            return resolver.resolve(name)
+        return name or "drive-harddisk"
+
+    def make_icon(name, pixel=28):
+        token = resolve_icon(name)
+        if isinstance(token, str) and os.path.isabs(token) and os.path.isfile(token):
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(token, pixel, pixel, True)
+                return Gtk.Image.new_from_pixbuf(pix)
+            except Exception:
+                pass
+        img = Gtk.Image.new_from_icon_name(token, Gtk.IconSize.DND)
+        img.set_pixel_size(pixel)
+        return img
 
     win = Gtk.Window(title=APP_NAME)
     for icon_path in ("/usr/share/pixmaps/clover-rescue.png",
@@ -180,7 +295,7 @@ def run_gui():
             except Exception:
                 pass
             break
-    win.set_default_size(720, 560)
+    win.set_default_size(760, 600)
     header = Gtk.HeaderBar()
     header.set_show_close_button(True)
     header.set_title(APP_NAME)
@@ -204,10 +319,57 @@ def run_gui():
     sc.add(listbox)
     root.pack_start(sc, True, True, 0)
 
-    def on_row(_lb, row):
-        tid = row.tool_id
-        cmd = action_cmd(tid)
-        if tid == "diagnose":
+    def show_command(tool):
+        dlg = Gtk.Dialog(title=f"{tr('View command')} - {tool['label']}", transient_for=win, modal=True)
+        dlg.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
+        copy_btn = dlg.add_button(tr("Copy"), Gtk.ResponseType.APPLY)
+        dlg.set_default_size(640, 320)
+        area = dlg.get_content_area()
+        area.set_border_width(12)
+        area.set_spacing(8)
+        note = Gtk.Label(label=tr("The command is shown for audit. You can copy it and run it in a terminal."))
+        note.set_xalign(0)
+        note.set_line_wrap(True)
+        note.get_style_context().add_class("dim-label")
+        area.pack_start(note, False, False, 0)
+        frame = Gtk.Frame()
+        frame.set_shadow_type(Gtk.ShadowType.IN)
+        scroller = Gtk.ScrolledWindow()
+        view = Gtk.TextView()
+        view.set_editable(False)
+        view.set_cursor_visible(False)
+        view.set_monospace(True)
+        view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        view.set_left_margin(10)
+        view.set_right_margin(10)
+        view.set_top_margin(8)
+        view.set_bottom_margin(8)
+        view.get_buffer().set_text(tool["cmd"])
+        scroller.add(view)
+        frame.add(scroller)
+        area.pack_start(frame, True, True, 0)
+        dlg.show_all()
+        while True:
+            resp = dlg.run()
+            if resp == Gtk.ResponseType.APPLY:
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(tool["cmd"], -1)
+                copy_btn.set_label(tr("Copied!"))
+                continue
+            break
+        dlg.destroy()
+
+    def show_error(tool, err):
+        dlg = Gtk.MessageDialog(transient_for=win, modal=True,
+                                message_type=Gtk.MessageType.WARNING,
+                                buttons=Gtk.ButtonsType.CLOSE,
+                                text=f"{tr('Could not open')} {tool['label']}")
+        detail = err.strip() if err else tr("Make sure the program is installed. Use View command to audit the exact command.")
+        dlg.format_secondary_text(detail)
+        dlg.run()
+        dlg.destroy()
+
+    def open_tool(tool):
+        if tool["id"] == "diagnose":
             out = make_diagnostico()
             dlg = Gtk.MessageDialog(transient_for=win, modal=True,
                                     message_type=Gtk.MessageType.INFO,
@@ -219,37 +381,61 @@ def run_gui():
             dlg.run()
             dlg.destroy()
             return
-        ok, err = run_direct(tid, cmd)
-        if not ok:
+        ok, err, missing = launch_tool(tool["id"])
+        if ok:
+            return
+        if missing:
             dlg = Gtk.MessageDialog(transient_for=win, modal=True,
-                                    message_type=Gtk.MessageType.WARNING,
+                                    message_type=Gtk.MessageType.INFO,
                                     buttons=Gtk.ButtonsType.CLOSE,
-                                    text=tr("Could not open"))
-            dlg.format_secondary_text(f"{cmd}\n\n{err}")
+                                    text=f"{tool['label']}: {tr('This tool is not installed.')}")
+            dlg.format_secondary_text(f"{tr('Install with')}: sudo apt install {missing}")
             dlg.run()
             dlg.destroy()
+            return
+        show_error(tool, err)
 
-    for tid, label, cmd, _lbl, icon in TOOLS:
+    def on_row(_lb, row):
+        tool = TOOLS_BY_ID[row.tool_id]
+        open_tool(tool)
+
+    for tool in TOOLS:
         row = Gtk.ListBoxRow()
-        row.tool_id = tid
+        row.tool_id = tool["id"]
+        row.set_tooltip_text(tool["label"])
         box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         box.set_border_width(10)
-        box.pack_start(Gtk.Image.new_from_icon_name(icon, Gtk.IconSize.DND), False, False, 0)
+        ic = make_icon(tool["icon"], 32)
+        ic.set_valign(Gtk.Align.START)
+        box.pack_start(ic, False, False, 0)
         col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         t = Gtk.Label()
-        t.set_markup(f"<b>{label}</b>")
+        t.set_markup(f"<b>{GLib.markup_escape_text(tool['label'])}</b>")
         t.set_xalign(0)
-        c = Gtk.Label(label=cmd)
-        c.set_xalign(0)
-        c.set_line_wrap(True)
-        c.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        c.set_width_chars(56)
-        c.set_max_width_chars(56)
-        c.get_style_context().add_class("dim-label")
+        t.set_line_wrap(True)
         col.pack_start(t, False, False, 0)
-        col.pack_start(c, False, False, 0)
+        d = Gtk.Label(label=tool["desc"])
+        d.set_xalign(0)
+        if clover_ui is not None:
+            clover_ui.clamp_label(d, 2, 70)
+        else:
+            d.set_line_wrap(True)
+        d.get_style_context().add_class("dim-label")
+        col.pack_start(d, False, False, 0)
+        if missing_package(tool["id"]):
+            miss = Gtk.Label(label=tr("Not installed"))
+            miss.set_xalign(0)
+            miss.get_style_context().add_class("caption")
+            miss.get_style_context().add_class("dim-label")
+            col.pack_start(miss, False, False, 0)
         box.pack_start(col, True, True, 0)
-        box.pack_end(Gtk.Image.new_from_icon_name("go-next-symbolic", Gtk.IconSize.BUTTON), False, False, 0)
+        audit = Gtk.Button(label=tr("View command"))
+        audit.set_relief(Gtk.ReliefStyle.NONE)
+        audit.set_valign(Gtk.Align.CENTER)
+        audit.set_tooltip_text(tr("View command"))
+        audit.connect("clicked", lambda _b, tl=tool: show_command(tl))
+        box.pack_end(audit, False, False, 0)
+        box.pack_end(make_icon("go-next-symbolic", 16), False, False, 0)
         row.add(box)
         listbox.add(row)
 

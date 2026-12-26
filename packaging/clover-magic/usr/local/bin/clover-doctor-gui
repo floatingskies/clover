@@ -28,6 +28,27 @@ except Exception:
     def tr(text):
         return text
 
+
+def _load_clover_ui():
+    here = Path(__file__).resolve()
+    candidates = ["/usr/lib/clover/ui"]
+    for parent in here.parents:
+        candidates.append(str(parent / "usr" / "lib" / "clover" / "ui"))
+        candidates.append(str(parent / "clover-ui" / "usr" / "lib" / "clover" / "ui"))
+    for cand in candidates:
+        if (Path(cand) / "clover_ui.py").is_file():
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return True
+    return False
+
+
+_load_clover_ui()
+try:
+    import clover_ui
+except Exception:  # pragma: no cover - clover-ui is a hard dependency
+    clover_ui = None
+
 APP_NAME = "Clover Doctor"
 APP_VERSION = "26.12.10"
 
@@ -110,9 +131,8 @@ def main():
         sys.stdout.write(run_doctor())
         return 0
 
-    # --- Icon detection: use the active theme, prefer Breeze when the theme
-    # cannot find core system icons, and fall back to an existing icon name so
-    # the window never shows blank icons. ---
+    # --- Icon resolution: shared clover-ui resolver (theme -> bundled Clover
+    # icon -> one clean fallback; never a blank document sheet). ---
     BREEZE_INDEX = "/usr/share/icons/breeze/index.theme"
 
     def setup_theme():
@@ -130,25 +150,31 @@ def main():
         "ok": ("emblem-ok-symbolic", "dialog-ok-apply", "emblem-default", "emblem-ok"),
         "warn": ("dialog-warning", "emblem-warning", "dialog-warning-symbolic"),
         "fail": ("dialog-error", "emblem-error", "dialog-error-symbolic"),
+        "doctor": ("clover-doctor", "utilities-system-monitor", "emblem-system"),
     }
     FALLBACK_ICON = "application-x-executable"
+    theme = setup_theme()
+    RESOLVER = clover_ui.IconResolver(theme, aliases=ICON_CANDIDATES) if clover_ui else None
 
-    def resolve_icon(theme, name):
-        for cand in ICON_CANDIDATES.get(name, (name,)):
-            try:
-                if theme is not None and theme.has_icon(cand):
-                    return cand
-            except Exception:
-                pass
-        for cand in (name, FALLBACK_ICON, "image-missing"):
-            try:
-                if theme is not None and theme.has_icon(cand):
-                    return cand
-            except Exception:
-                pass
+    def resolve_icon(theme_obj, name):
+        if RESOLVER is not None:
+            return RESOLVER.resolve(name)
         return FALLBACK_ICON
 
-    theme = setup_theme()
+    def make_icon(name, size=Gtk.IconSize.MENU, pixel=None):
+        token = resolve_icon(theme, name)
+        if isinstance(token, str) and os.path.isabs(token) and os.path.isfile(token):
+            px = pixel or 24
+            try:
+                from gi.repository import GdkPixbuf
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(token, px, px, True)
+                return Gtk.Image.new_from_pixbuf(pix)
+            except Exception:
+                pass
+        img = Gtk.Image.new_from_icon_name(token, size)
+        if pixel:
+            img.set_pixel_size(pixel)
+        return img
     report = {"text": run_doctor()}
     parsed = parse_report(report["text"])
 
@@ -178,19 +204,19 @@ def main():
     summary = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
     summary.set_border_width(4)
     ok_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-    ok_icon = Gtk.Image.new_from_icon_name(resolve_icon(theme, "ok"), Gtk.IconSize.MENU)
+    ok_icon = make_icon("ok")
     ok_label = Gtk.Label()
     ok_box.pack_start(ok_icon, False, False, 0)
     ok_box.pack_start(ok_label, False, False, 0)
     summary.pack_start(ok_box, False, False, 0)
     warn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-    warn_icon = Gtk.Image.new_from_icon_name(resolve_icon(theme, "warn"), Gtk.IconSize.MENU)
+    warn_icon = make_icon("warn")
     warn_label = Gtk.Label()
     warn_box.pack_start(warn_icon, False, False, 0)
     warn_box.pack_start(warn_label, False, False, 0)
     summary.pack_start(warn_box, False, False, 0)
     fail_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-    fail_icon = Gtk.Image.new_from_icon_name(resolve_icon(theme, "fail"), Gtk.IconSize.MENU)
+    fail_icon = make_icon("fail")
     fail_label = Gtk.Label()
     fail_box.pack_start(fail_icon, False, False, 0)
     fail_box.pack_start(fail_label, False, False, 0)
@@ -251,28 +277,39 @@ def main():
             box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             box.set_border_width(4)
             if status in ("ok", "warn", "fail"):
-                ic = Gtk.Image.new_from_icon_name(resolve_icon(theme, status), Gtk.IconSize.MENU)
+                ic = make_icon(status)
                 ic.set_valign(Gtk.Align.START)
                 box.pack_start(ic, False, False, 0)
             else:
                 spacer = Gtk.Box()
                 spacer.set_size_request(16, 1)
                 box.pack_start(spacer, False, False, 0)
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            cause, hint = (clover_ui.split_suggestion(msg) if (clover_ui and status in ("warn", "fail")) else (msg, ""))
             label = Gtk.Label()
             label.set_xalign(0)
             label.set_line_wrap(True)
             label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
             label.set_selectable(True)
-            escaped = GLib.markup_escape_text(msg)
+            escaped = GLib.markup_escape_text(cause)
             if status == "fail":
                 label.set_markup(f"<b>{escaped}</b>")
             elif status == "warn":
                 label.set_markup(escaped)
             else:
-                label.set_text(msg)
+                label.set_text(cause)
             if status in ("note", "info"):
                 label.get_style_context().add_class("dim-label")
-            box.pack_start(label, True, True, 0)
+            col.pack_start(label, False, False, 0)
+            if hint:
+                hl = Gtk.Label(label=f"{tr('Suggested action')}: {hint}")
+                hl.set_xalign(0)
+                hl.set_line_wrap(True)
+                hl.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+                hl.set_selectable(True)
+                hl.get_style_context().add_class("dim-label")
+                col.pack_start(hl, False, False, 0)
+            box.pack_start(col, True, True, 0)
             row.add(box)
             listbox.add(row)
         if shown == 0:

@@ -61,14 +61,14 @@ if [ -n "$CLOVER_BUILD" ] && [ -n "$CLOVER_PKG" ] && command -v dpkg >/dev/null 
     if dpkg --compare-versions "$CLOVER_BUILD" eq "$CLOVER_PKG"; then
         ok "Clover version: $CLOVER_BUILD (series ${CLOVER_VER:-?})."
     elif dpkg --compare-versions "$CLOVER_BUILD" lt "$CLOVER_PKG"; then
-        warn "Clover os-release ($CLOVER_BUILD) is older than the installed packages ($CLOVER_PKG); run sudo clover-update or sudo clover-migrate."
+        warn "Clover os-release ($CLOVER_BUILD) is older than the installed packages ($CLOVER_PKG) (run: sudo clover-update or sudo clover-migrate)."
     else
-        warn "clover-base-config ($CLOVER_PKG) is older than os-release ($CLOVER_BUILD); run sudo clover-migrate."
+        warn "clover-base-config ($CLOVER_PKG) is older than os-release ($CLOVER_BUILD) (run: sudo clover-migrate)."
     fi
 elif [ -n "$CLOVER_BUILD" ] || [ -n "$CLOVER_VER" ]; then
     ok "Clover version: ${CLOVER_VER:-?}${CLOVER_BUILD:+ (build $CLOVER_BUILD)}."
 else
-    warn "Could not detect the Clover version (/etc/os-release)."
+    warn "Could not detect the Clover version (/etc/os-release) (reinstall clover-base-config)."
 fi
 
 # --- 0b. Desktop/UX: typography, Konsole, repo URL ---
@@ -79,7 +79,7 @@ if [ -s /etc/fonts/conf.d/99-clover-hinting.conf ] \
     && grep -q '^forceFontDPI=96$' /etc/skel/.config/kdeglobals 2>/dev/null; then
     ok "System typography and new-user defaults: fontconfig hintslight/rgb, GTK 96 DPI and Qt forceFontDPI=96."
 else
-    warn "Typography/hinting/DPI differs between Qt, GTK or fontconfig (see /etc/fonts/conf.d/99-clover-hinting.conf)."
+    warn "Typography/hinting/DPI differs between Qt, GTK or fontconfig (run: clover-typography-sync or sudo clover-migrate)."
 fi
 # Active user profile: checks the typography keys in their kdeglobals.
 ACTIVE_USER="$(id -un)"
@@ -118,7 +118,7 @@ else
             && [ "$ACTIVE_SUB" = "rgb" ] && [ "$ACTIVE_DPI" = "96" ]; then
             ok "Active user profile aligned: Qt forceFontDPI=96, hintslight and RGB (font preferences preserved)."
         else
-            warn "Active user profile has custom typography (DPI=${ACTIVE_DPI:-?}, hinting=${ACTIVE_HINT:-?}, subpixel=${ACTIVE_SUB:-?}); preferences preserved."
+            warn "Active user profile has custom typography (DPI=${ACTIVE_DPI:-?}, hinting=${ACTIVE_HINT:-?}, subpixel=${ACTIVE_SUB:-?}); preferences preserved (run clover-typography-sync to apply the Clover defaults)."
         fi
     fi
 fi
@@ -127,13 +127,13 @@ if [ -s /usr/share/konsole/Clover.profile ] && [ -s /usr/share/konsole/CloverLow
     && grep -q '^ColorScheme=CloverLowContrast$' /usr/share/konsole/Clover.profile; then
     ok "Konsole: Clover profile with 7px internal margin and low-contrast scheme."
 else
-    warn "Konsole profile/scheme missing in /usr/share/konsole."
+    warn "Konsole profile/scheme missing in /usr/share/konsole (reinstall clover-base-config)."
 fi
 APPLETS="$ACTIVE_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 if [ -f "$APPLETS" ]; then
     KICKOFFS="$(grep -c '^plugin=org.kde.plasma.kickoff$' "$APPLETS" 2>/dev/null || true)"
     if [ "${KICKOFFS:-0}" -gt 1 ]; then
-        warn "Panel has $KICKOFFS Kickoff launchers: remove the duplicates in Plasma."
+        warn "Panel has $KICKOFFS Kickoff launchers (remove the duplicates in Plasma)."
     else
         ok "Plasma panel without duplicate launchers (single Kickoff)."
     fi
@@ -152,7 +152,7 @@ done
 RUNNING_KERNEL="$(uname -r 2>/dev/null || true)"
 LATEST_KERNEL="$(ls -1 /boot/vmlinuz-* 2>/dev/null | sort -V | tail -1 | sed 's|.*/vmlinuz-||')"
 if [ -n "$LATEST_KERNEL" ] && [ -n "$RUNNING_KERNEL" ] && [ "$LATEST_KERNEL" != "$RUNNING_KERNEL" ]; then
-    warn "Newer kernel installed ($LATEST_KERNEL); reboot to use it (running $RUNNING_KERNEL)."
+    warn "Newer kernel installed ($LATEST_KERNEL), running $RUNNING_KERNEL (reboot to use it)."
 elif [ -n "$RUNNING_KERNEL" ]; then
     ok "Kernel: running $RUNNING_KERNEL is the newest installed kernel."
 fi
@@ -162,19 +162,19 @@ if command -v dpkg-query >/dev/null 2>&1; then
     if dpkg-query -W -f='${Status}' kwin-x11 2>/dev/null | grep -q "install ok installed"; then
         ok "Window manager: kwin-x11 installed (Plasma X11)."
     else
-        warn "kwin-x11 is not installed (Plasma X11 has no title bars; install kwin-x11)."
+        warn "kwin-x11 is not installed: Plasma X11 has no title bars (install kwin-x11)."
     fi
 fi
 if [ -f /usr/share/xsessions/plasmax11.desktop ]; then
     ok "SDDM: Plasma X11 session (plasmax11) available."
 else
-    warn "Plasma X11 session file missing (/usr/share/xsessions/plasmax11.desktop)."
+    warn "Plasma X11 session file missing (/usr/share/xsessions/plasmax11.desktop) (reinstall clover-base-config)."
 fi
 WAYLAND_LEFT="$(ls -1 /usr/share/wayland-sessions/*.desktop 2>/dev/null | wc -l)"
 if [ "${WAYLAND_LEFT:-0}" -eq 0 ]; then
     ok "SDDM: Wayland sessions removed; only X11 (kwin-x11) is offered."
 else
-    warn "SDDM still lists $WAYLAND_LEFT Wayland session(s); reinstall clover-base-config."
+    warn "SDDM still lists $WAYLAND_LEFT Wayland session(s) (reinstall clover-base-config)."
 fi
 
 # --- 1. Init ---
@@ -182,8 +182,8 @@ INIT_NAME="$(cat /proc/1/comm 2>/dev/null || echo unknown)"
 case "$INIT_NAME" in
     init|sysvinit)      ok "Init: SysVinit (PID 1 = $INIT_NAME)" ;;
     runit|runit-init)   ok "Init: runit (PID 1 = $INIT_NAME)" ;;
-    systemd)            fail "PID 1 is systemd! Clover uses SysVinit (runit optional) and never requires systemd." ;;
-    *)                  warn "Unexpected PID 1: $INIT_NAME" ;;
+    systemd)            fail "PID 1 is systemd! Clover uses SysVinit (runit optional) and never requires systemd (install sysvinit-core and remove systemd)." ;;
+    *)                  warn "Unexpected PID 1: $INIT_NAME (run: clover-init status)" ;;
 esac
 if command -v dpkg-query >/dev/null 2>&1; then
     FREE_INIT=0
@@ -193,9 +193,9 @@ if command -v dpkg-query >/dev/null 2>&1; then
             ok "Free init package installed: $pkg"
         fi
     done
-    [ "$FREE_INIT" -eq 1 ] || fail "No free init package installed (sysvinit-core or runit-init)."
+    [ "$FREE_INIT" -eq 1 ] || fail "No free init package installed (install sysvinit-core or runit-init)."
     dpkg-query -W -f='${Status}' systemd 2>/dev/null | grep -q "install ok installed" \
-        && fail "Package systemd installed (must not exist on Clover)." \
+        && fail "Package systemd installed (remove the systemd package: sudo apt purge systemd)." \
         || ok "Package systemd absent (correct)."
 fi
 
@@ -206,36 +206,36 @@ if [ -n "$AVAIL_KB" ]; then
     if [ "$IS_LIVE" -eq 1 ]; then
         # In Live, / is a temporary overlay in RAM: 1 GiB is enough.
         if [ "$AVAIL_KB" -lt 524288 ]; then
-            warn "Free space in Live overlay: $AVAIL_H (recommended: 1 GiB or more)."
+            warn "Free space in Live overlay: $AVAIL_H (recommended: 1 GiB or more; run sudo apt clean)."
         else
             ok "Free space in Live overlay (temporary): $AVAIL_H."
         fi
     elif [ "$AVAIL_KB" -lt 1048576 ]; then
-        fail "Low free space on /: $AVAIL_H (minimum recommended: 1 GiB)."
+        fail "Low free space on /: $AVAIL_H (minimum recommended: 1 GiB; free space: run sudo apt clean)."
     elif [ "$AVAIL_KB" -lt 3145728 ]; then
-        warn "Free space on /: $AVAIL_H (recommended: 3 GiB or more)."
+        warn "Free space on /: $AVAIL_H (recommended: 3 GiB or more; free space: run sudo apt clean)."
     else
         ok "Free space on /: $AVAIL_H."
     fi
 else
-    warn "Could not read disk space."
+    warn "Could not read disk space (run: df -h)."
 fi
 
 # --- 3. APT: signatures and health ---
 if [ -f /etc/apt/sources.list ] || ls /etc/apt/sources.list.d/*.list >/dev/null 2>&1; then
     if grep -RhsE 'trusted=yes|AllowInsecure|allow-unauthenticated' /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | grep -q .; then
-        fail "APT has an insecure repository (trusted=yes/AllowInsecure)."
+        fail "APT has an insecure repository (trusted=yes/AllowInsecure) (remove trusted=yes from /etc/apt/sources.list.d)."
     else
         ok "APT: no insecure repository."
     fi
 else
-    fail "No APT source list found."
+    fail "No APT source list found (reinstall clover-repo)."
 fi
 if [ -s /etc/apt/sources.list.d/clover.list ] \
     && grep -q 'floatingskies\.github\.io/clover/debian' /etc/apt/sources.list.d/clover.list 2>/dev/null; then
     ok "Clover repository uses the official address (floatingskies.github.io/clover/debian)."
 else
-    fail "Clover repository list missing or wrong (/etc/apt/sources.list.d/clover.list). Use the 'Clover repository' action or clover-update."
+    fail "Clover repository list missing or wrong (/etc/apt/sources.list.d/clover.list) (run the 'Clover repository' action or clover-update)."
 fi
 # Test each path with [ -s ], without relying on the status of unmatched globs.
 KEYRING_OK=0
@@ -248,7 +248,7 @@ done
 if [ "$KEYRING_OK" -eq 1 ]; then
     ok "APT: signature keyrings present."
 else
-    warn "APT: no signature keyring found."
+    warn "APT: no signature keyring found (reinstall clover-archive-keyring)."
 fi
 if [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
     if apt-get check -qq >/dev/null 2>&1; then
@@ -268,12 +268,12 @@ fi
 if [ -f /etc/apt/preferences.d/99-backports ] && grep -qE 'Pin-Priority:[[:space:]]*100' /etc/apt/preferences.d/99-backports; then
     ok "Backports pinned at 100 (opt-in)."
 else
-    warn "Backports pin (priority 100) not found."
+    warn "Backports pin (priority 100) not found (install clover-repo)."
 fi
 if [ -f /etc/apt/preferences.d/99-clover-repo ] && grep -qE 'Pin-Priority:[[:space:]]*600' /etc/apt/preferences.d/99-clover-repo; then
     ok "Clover repository pinned at 600."
 else
-    warn "Clover repository pin (priority 600) not found."
+    warn "Clover repository pin (priority 600) not found (install clover-repo)."
 fi
 
 # --- 4. zram / swap ---
@@ -284,48 +284,48 @@ elif [ -x /etc/init.d/zramswap ]; then
     if [ "${SWAP_TOTAL:-0}" -gt 0 ]; then
         ok "Swap active now; zram is stopped (RAM may be enough)."
     else
-        warn "No swap active (zram stopped). Start it: sudo /etc/init.d/zramswap start"
+        warn "No swap active (zram stopped) (run: sudo /etc/init.d/zramswap start)"
     fi
 else
-    warn "Service /etc/init.d/zramswap not found."
-    [ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "No swap active right now."
+    warn "Service /etc/init.d/zramswap not found (reinstall clover-base-config)."
+    [ "${SWAP_TOTAL:-0}" -gt 0 ] || warn "No swap active right now (install zramswap or enable a swap file)."
 fi
 
 # --- 5. GPU / DRM ---
 if [ -d /dev/dri ]; then
     ok "DRM/GPU: /dev/dri present ($(ls /dev/dri 2>/dev/null | tr '\n' ' '))."
 else
-    warn "DRM/GPU: /dev/dri missing (VM without acceleration or video driver not loaded)."
+    warn "DRM/GPU: /dev/dri missing (VM without acceleration or video driver not loaded; check the video driver in Central Clover > Hardware)."
 fi
 if command -v lspci >/dev/null 2>&1; then
     GPU_LINE="$(lspci 2>/dev/null | grep -iE 'VGA|3D|Display' | head -1)"
     if [ -n "$GPU_LINE" ]; then
         ok "GPU: $GPU_LINE"
         DRV="$(lspci -k 2>/dev/null | awk '/VGA|3D|Display/{f=1} f && /Kernel driver in use/{print $NF; exit}')"
-        [ -n "$DRV" ] && ok "Video driver in use: $DRV" || warn "No video driver in use (firmware/driver may be missing)."
+        [ -n "$DRV" ] && ok "Video driver in use: $DRV" || warn "No video driver in use (install the GPU driver in Central Clover > Hardware)."
         case "$GPU_LINE" in
             *NVIDIA*|*nVidia*)
                 if command -v dpkg-query >/dev/null 2>&1 && dpkg-query -W -f='${Status}' nvidia-driver 2>/dev/null | grep -q "install ok installed"; then
                     ok "NVIDIA GPU with nvidia-driver installed."
                 else
-                    warn "NVIDIA GPU found, but nvidia-driver is not installed (use the Clover Control Center)."
+                    warn "NVIDIA GPU found, but nvidia-driver is not installed (open Central Clover > Hardware > Drivers NVIDIA)."
                 fi ;;
         esac
     fi
 else
-    warn "lspci not found (pciutils)."
+    warn "lspci not found (install pciutils)."
 fi
 
 # --- 6. Telemetry / snap / bloat ---
 if command -v dpkg-query >/dev/null 2>&1; then
     if dpkg-query -W -f='${Status}' snapd 2>/dev/null | grep -q "install ok installed"; then
-        fail "snapd installed (Clover must not have snap)."
+        fail "snapd installed (Clover must not have snap) (remove snapd: sudo apt purge snapd)."
     else
         ok "snapd absent (correct)."
     fi
     BLOAT="$(dpkg-query -W -f='${Package}\n' 2>/dev/null | grep -E '^(kmail|akregator|kontact|kde-full|kaddressbook|korganizer|kuserfeedback)' | tr '\n' ' ')"
     if [ -n "$BLOAT" ]; then
-        warn "Telemetry/PIM packages found: $BLOAT"
+        warn "Telemetry/PIM packages found: $BLOAT (remove them with sudo apt purge)."
     else
         ok "No known PIM suite/telemetry installed."
     fi
@@ -334,7 +334,7 @@ if { [ -f /etc/xdg/baloofilerc ] && grep -qiE 'Indexing-Enabled=false' /etc/xdg/
     || { [ -f "$ACTIVE_HOME/.config/baloofilerc" ] && grep -qiE 'Indexing-Enabled=false' "$ACTIVE_HOME/.config/baloofilerc"; }; then
     ok "Baloo (file indexing) off."
 else
-    warn "Baloo may be indexing files (use ~/.config/baloofilerc or the Clover default)."
+    warn "Baloo may be indexing files (disable indexing in System Settings > Search or use ~/.config/baloofilerc)."
 fi
 if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Breeze-Dark/gtk-3.0/gtk.css ]; then
     ok "GTK 3 theme Breeze installed (GTK apps follow KDE Breeze)."
@@ -344,7 +344,7 @@ fi
 if [ -s /usr/share/icons/breeze/index.theme ] && [ -s /usr/share/icons/breeze-dark/index.theme ]; then
     ok "Icons: Breeze and Breeze Dark themes installed (system icon theme)."
 else
-    warn "Breeze icon theme missing (/usr/share/icons/breeze/index.theme); install breeze-icon-theme."
+    warn "Breeze icon theme missing (/usr/share/icons/breeze/index.theme) (install breeze-icon-theme)."
 fi
 
 # --- 6b. Store (KDE Discover) ---
@@ -352,7 +352,7 @@ if command -v dpkg-query >/dev/null 2>&1; then
     if dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null | grep -q "install ok installed"; then
         ok "Store: KDE Discover installed ($(dpkg-query -W -f='${Version}' plasma-discover 2>/dev/null))."
     else
-        warn "Store: plasma-discover is not installed (Clover Control Center > Software > App store)."
+        warn "Store: plasma-discover is not installed (install plasma-discover or open Central Clover > Software > App store)."
     fi
 fi
 
@@ -369,9 +369,9 @@ for svc in network-manager sddm zramswap elogind; do
     if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
         ok "Service $svc enabled at boot."
     elif [ -f "/etc/init.d/$svc" ]; then
-        warn "Service $svc is not enabled at boot (update-rc.d $svc defaults)."
+        warn "Service $svc is not enabled at boot (run: sudo update-rc.d $svc defaults)."
     else
-        warn "Service $svc not found in /etc/init.d."
+        warn "Service $svc not found in /etc/init.d (reinstall the package that provides $svc)."
     fi
 done
 
@@ -382,10 +382,10 @@ if [ -f "$SDDM_CONF" ]; then
     if [ -n "$SDDM_BG" ] && [ -r "$SDDM_BG" ]; then
         ok "SDDM (Breeze) with readable background: $SDDM_BG."
     else
-        warn "SDDM background missing or unreadable ($SDDM_BG). Run: sudo clover-wallpaper-sync"
+        warn "SDDM background missing or unreadable ($SDDM_BG) (run: sudo clover-wallpaper-sync)"
     fi
 else
-    warn "SDDM Breeze theme has no configuration in $SDDM_CONF."
+    warn "SDDM Breeze theme has no configuration in $SDDM_CONF (run: sudo clover-wallpaper-sync)."
 fi
 WP_COUNT="$(find /usr/share/backgrounds/clover -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
 if [ "$WP_COUNT" -ge 37 ] && [ -d /usr/share/wallpapers/Clover ] && [ -d /usr/share/wallpapers/Bamboo ]; then
@@ -399,7 +399,7 @@ if command -v dpkg-query >/dev/null 2>&1; then
     if dpkg-query -W -f='${Status}' elogind 2>/dev/null | grep -q "install ok installed"; then
         ok "Package elogind installed (session, lock and power without systemd)."
     else
-        fail "elogind is not installed (session/lock/suspend depend on it)."
+        fail "elogind is not installed: session/lock/suspend depend on it (install elogind)."
     fi
 fi
 if pgrep -x elogind >/dev/null 2>&1; then
@@ -414,17 +414,17 @@ fi
 if pgrep -x pipewire >/dev/null 2>&1 && pgrep -x wireplumber >/dev/null 2>&1; then
     ok "Audio active: PipeWire and WirePlumber running."
 else
-    warn "PipeWire/WirePlumber are not running."
+    warn "PipeWire/WirePlumber are not running (run: sudo /etc/init.d/pipewire start or log in again)."
 fi
 if command -v loginctl >/dev/null 2>&1; then
     ok "loginctl available (elogind) for session, lock and power."
 else
-    warn "loginctl not found (check the elogind package)."
+    warn "loginctl not found (install elogind)."
 fi
 if pgrep -x dbus-daemon >/dev/null 2>&1 || pgrep -x dbus >/dev/null 2>&1; then
     ok "D-Bus active in the session (notifications, OSD and power)."
 else
-    warn "D-Bus does not seem to be running (notifications/OSD may fail)."
+    warn "D-Bus does not seem to be running (notifications/OSD may fail; run: sudo /etc/init.d/dbus start)."
 fi
 if grep -Rqs 'pam_elogind' /etc/pam.d 2>/dev/null; then
     ok "PAM with pam_elogind (session and lock without systemd)."
@@ -436,7 +436,7 @@ if command -v dpkg-query >/dev/null 2>&1; then
         && dpkg-query -W -f='${Status}' powerdevil 2>/dev/null | grep -q "install ok installed"; then
         ok "Screen lock and power installed (kde-config-screenlocker and powerdevil via elogind)."
     else
-        warn "kde-config-screenlocker or powerdevil missing (lock/power/OSD)."
+        warn "kde-config-screenlocker or powerdevil missing (lock/power/OSD; install kde-config-screenlocker powerdevil)."
     fi
 fi
 
