@@ -1586,7 +1586,6 @@ fi
 if grep -qx 'kde-plasma-desktop' config/packages.list \
     && grep -qx 'kde-spectacle' config/packages.list \
     && grep -qx 'kde-config-sddm' config/packages.list \
-    && grep -qx 'kwalletmanager' config/packages.list \
     && grep -qx 'kdeconnect' config/packages.list \
     && grep -qx 'kdegraphics-thumbnailers' config/packages.list \
     && grep -qx 'print-manager' config/packages.list \
@@ -1594,7 +1593,7 @@ if grep -qx 'kde-plasma-desktop' config/packages.list \
     && grep -qx 'apt-listchanges' config/packages.list \
     && grep -qx 'intel-microcode' config/packages.list \
     && grep -qx 'amd64-microcode' config/packages.list; then
-    ok "vanilla KDE daily base (Spectacle, SDDM settings, KWallet, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
+    ok "vanilla KDE daily base (Spectacle, SDDM settings, KDE Connect, thumbnails, printing) + base improvements (apt-listchanges, microcode)"
 else
     fail "KDE daily base or Debian/Devuan base improvements missing in packages.list"
 fi
@@ -2072,6 +2071,13 @@ if [ -x packaging/clover-base-config/etc/initramfs-tools/hooks/clover-hardware ]
     ok "MacBooks: applespi/hid-apple/bcm5974/applesmc/apple-gmux + GPU KMS modules in initramfs; hid_apple media keys"
 else
     fail "MacBook support incomplete (initramfs hook, modprobe or initramfs rebuild)"
+fi
+if grep -qx 'chrony' config/packages.list \
+    && grep -q 'update-rc.d chrony defaults' scripts/02-chroot-setup.sh \
+    && grep -q 'chrony' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
+    ok "time sync: chrony in packages.list and enabled at boot (live and installed)"
+else
+    fail "chrony not configured (packages.list / 02-chroot-setup.sh / calamares-postinstall.sh)"
 fi
 if grep -q '^firmware-mediatek$' config/packages.list \
     && grep -q '^xserver-xorg-video-radeon$' config/packages.list \

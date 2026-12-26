@@ -214,6 +214,7 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     in_chroot update-rc.d cups defaults || true
     in_chroot update-rc.d elogind defaults || true
     in_chroot update-rc.d dbus defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/chrony" ] && in_chroot update-rc.d chrony defaults || true
 else
     log "Habilitando serviços do servidor com update-rc.d (ssh, ufw, fail2ban, cron, live-config)..."
     in_chroot update-rc.d network-manager defaults || true
@@ -227,6 +228,7 @@ else
     in_chroot update-rc.d live-config defaults || true
     in_chroot update-rc.d elogind defaults || true
     in_chroot update-rc.d dbus defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/chrony" ] && in_chroot update-rc.d chrony defaults || true
 fi
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
 in_chroot update-rc.d -f networking remove 2>/dev/null || true

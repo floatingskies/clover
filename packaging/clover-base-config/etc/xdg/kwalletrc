@@ -1,0 +1,7 @@
+# Clover GNU/Linux - KWallet disabled.
+# Wi-Fi and other secrets are stored by NetworkManager in its own keyfiles,
+# so passwords persist across reboots without a wallet prompt.
+[Wallet]
+Enabled=false
+First Use=false
+```
