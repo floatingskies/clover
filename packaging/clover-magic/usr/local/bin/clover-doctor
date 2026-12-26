@@ -361,7 +361,7 @@ CATALOG_MAIN="/var/lib/swcatalog/yaml/devuan-excalibur-main_amd64.yml.gz"
 if [ -s "$CATALOG_MAIN" ] && gzip -cd "$CATALOG_MAIN" 2>/dev/null | grep -q 'org.devuan.devuan'; then
     ok "Discover catalog: AppStream data present with org.devuan.devuan."
 else
-    warn "Discover catalog missing (run: sudo clover-store-catalog). Apps may not load in Discover."
+    warn "Discover catalog missing: apps may not load in Discover (run: sudo clover-store-catalog)."
 fi
 
 # --- 7. Essential services ---
