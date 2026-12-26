@@ -82,4 +82,11 @@ git -C "$TMP" -c user.name="Clover GNU/Linux" -c user.email="clover@localhost" \
     commit -q -m "Site do Clover GNU/Linux ($(date -u +%Y-%m-%d))"
 git -C "$TMP" push --force "$SITE_REMOTE" main
 echo "Site publicado em $SITE_REPO ($COUNT arquivos)."
+if command -v gh >/dev/null 2>&1; then
+    if gh workflow run pages.yml -R "$SITE_REPO" >/dev/null 2>&1; then
+        echo "Workflow pages.yml disparado em $SITE_REPO."
+    else
+        echo "AVISO: nao foi possivel disparar pages.yml em $SITE_REPO (rode: gh workflow run pages.yml -R $SITE_REPO)."
+    fi
+fi
 echo "Pages: https://clover-devel.github.io/site/ (workflow pages.yml precisa de Pages com fonte GitHub Actions)"

@@ -16,7 +16,7 @@ new file mode 100644
 index 0000000..44c494d
 --- /dev/null
 +++ b/src/logo/ascii/clover-logo.txt
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,14 @@
 +$1        __g~_       _____
 +$1      ,@@@@@@@g   _@@@@@@@,
 +$1     _@@@@@@@@@   @@@@@@@@@_
@@ -31,7 +31,6 @@ index 0000000..44c494d
 +$1    "4@@@@@@@@@| |@@@@@@@@@D"
 +$1      '@@@@@@@@   @@@@@@@@/
 +$1        <@@@B"'   '"B@@@P
-
 diff --git a/src/logo/builtin.c b/src/logo/builtin.c
 index b60a94b..91c9a0c 100644
 --- a/src/logo/builtin.c
