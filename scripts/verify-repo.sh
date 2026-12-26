@@ -95,27 +95,28 @@ else
 fi
 
 # --- Workflow YAML ---
-WF=".github/workflows/build-iso.yml"
-if [ -f "$WF" ]; then
-    if python3 -c "import yaml" >/dev/null 2>&1; then
-        if python3 - "$WF" <<'PY' >/dev/null 2>"$TMP/yerr"
+for WF in .github/workflows/build-iso.yml .github/workflows/build-iso-summit.yml .github/workflows/build-iso-server.yml; do
+    if [ -f "$WF" ]; then
+        if python3 -c "import yaml" >/dev/null 2>&1; then
+            if python3 - "$WF" <<'PY' >/dev/null 2>"$TMP/yerr"
 import sys, yaml
 d = yaml.safe_load(open(sys.argv[1]))
 assert isinstance(d, dict)
 assert "jobs" in d and isinstance(d["jobs"], dict) and d["jobs"], "no jobs"
 assert ("on" in d) or (True in d), "no trigger on"
 PY
-        then ok "YAML valid: $WF"; else fail "YAML invalid: $WF ($(head -1 "$TMP/yerr"))"; fi
-    else
-        if grep -q '^jobs:' "$WF" && grep -qE '^on:' "$WF"; then
-            warn "No YAML parser (python3-yaml/ruby); basic structural check passed."
+            then ok "YAML valid: $WF"; else fail "YAML invalid: $WF ($(head -1 "$TMP/yerr"))"; fi
         else
-            fail "Workflow without 'on:' or 'jobs:'"
+            if grep -q '^jobs:' "$WF" && grep -qE '^on:' "$WF"; then
+                warn "No YAML parser (python3-yaml/ruby); basic structural check passed: $WF"
+            else
+                fail "Workflow without 'on:' or 'jobs:': $WF"
+            fi
         fi
+    else
+        fail "Workflow missing: $WF"
     fi
-else
-    fail "Workflow missing: $WF"
-fi
+done
 
 # ===========================================================================
 sec "2. Packaging (local .deb files)"
@@ -153,7 +154,7 @@ for pkgdir in packaging/*/; do
     fi
 done
 
-for f in packaging/clover-magic/usr/local/bin/* packaging/yogurt/usr/local/bin/* packaging/clover-base-config/etc/init.d/*; do
+for f in packaging/clover-magic/usr/local/bin/* packaging/yogurt/usr/local/bin/* packaging/clover-server/usr/local/bin/* packaging/clover-base-config/etc/init.d/*; do
     [ -e "$f" ] || continue
     [ -x "$f" ] && ok "executable: $f" || fail "not executable (chmod +x): $f"
 done
@@ -444,7 +445,7 @@ fi
 
 # ===========================================================================
 sec "4. Themes: Clover Breath default (based on Manjaro Breath) + GTK extras"
-for t in Breath Breath-Dark Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-Dark; do
+for t in Breath Breath-Dark; do
     d="packaging/clover-base-config/usr/share/themes/$t"
     if [ -s "$d/gtk-3.0/gtk.css" ] && [ -s "$d/index.theme" ] && grep -q "GtkTheme=$t" "$d/index.theme"; then
         ok "GTK theme: $t"
@@ -452,6 +453,19 @@ for t in Breath Breath-Dark Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-
         fail "GTK theme missing or invalid: $t"
     fi
 done
+for t in Clover Clover-Dark Raspberry Raspberry-Dark Pop Pop-Dark; do
+    if [ -e "packaging/clover-base-config/usr/share/themes/$t" ]; then
+        fail "removed GTK theme still present: $t"
+    else
+        ok "removed GTK theme absent: $t"
+    fi
+done
+if ! grep -qE '"id": "theme-(clover|raspberry|pop)' packaging/clover-magic/usr/local/bin/central-clover \
+    && ! grep -qE '^\s*(clover|raspberry|pop)(-dark)?\)' packaging/clover-magic/usr/local/bin/clover-look; then
+    ok "only Clover Breath and Breeze looks remain (Clover/Raspberry/Pop actions and modes removed)"
+else
+    fail "old Clover/Raspberry/Pop theme actions or clover-look modes still present"
+fi
 THEME_OK=1
 for c in CloverBreath CloverBreathLight CloverBreathDark Bamboo Blender GimpDark Mojito YouTube; do
     [ -s "packaging/clover-base-config/usr/share/color-schemes/$c.colors" ] || { THEME_OK=0; fail "color scheme missing: $c"; }
@@ -650,23 +664,32 @@ fi
 IT="packaging/clover-base-config/usr/share/icons/breeze"
 ITD="packaging/clover-base-config/usr/share/icons/breeze-dark"
 BREEZE_OK=1
+PNG_LOGO="/usr/share/icons/hicolor/512x512/apps/clover-logo.png"
+SVG_LOGO="/usr/share/icons/hicolor/scalable/apps/clover-logo.svg"
 for t in "$IT" "$ITD"; do
-    for s in 16 22 24 32 64 96; do
-        [ "$(readlink "$t/places/$s/start-here-kde.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde.png wrong or missing ($t places/$s)"; }
-        [ "$(readlink "$t/places/$s/start-here-kde-plasma.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde-plasma.png wrong or missing ($t places/$s)"; }
+    for s in 16 22 24 32 48 64 96; do
+        for n in start-here-kde start-here-kde-plasma; do
+            [ "$(readlink "$t/places/$s/$n.png" 2>/dev/null)" = "$PNG_LOGO" ] \
+                || { BREEZE_OK=0; fail "Breeze: $n.png wrong or missing ($t places/$s)"; }
+            [ "$(readlink "$t/places/$s/$n.svg" 2>/dev/null)" = "$SVG_LOGO" ] \
+                || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t places/$s)"; }
+        done
     done
     for s in 16 22 24; do
-        [ "$(readlink "$t/places/$s/start-here-kde-symbolic.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde-symbolic.png wrong or missing ($t places/$s)"; }
-        [ "$(readlink "$t/places/$s/start-here-kde-plasma-symbolic.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
-            || { BREEZE_OK=0; fail "Breeze: start-here-kde-plasma-symbolic.png wrong or missing ($t places/$s)"; }
+        for n in start-here-kde-symbolic start-here-kde-plasma-symbolic; do
+            [ "$(readlink "$t/places/$s/$n.png" 2>/dev/null)" = "$PNG_LOGO" ] \
+                || { BREEZE_OK=0; fail "Breeze: $n.png wrong or missing ($t places/$s)"; }
+            [ "$(readlink "$t/places/$s/$n.svg" 2>/dev/null)" = "$SVG_LOGO" ] \
+                || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t places/$s)"; }
+        done
     done
-    [ "$(readlink "$t/places/16/start-here-symbolic.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
-        || { BREEZE_OK=0; fail "Breeze: start-here-symbolic.png wrong or missing ($t places/16)"; }
+    for ext in png svg; do
+        if [ "$ext" = png ]; then tgt="$PNG_LOGO"; else tgt="$SVG_LOGO"; fi
+        [ "$(readlink "$t/places/16/start-here-symbolic.$ext" 2>/dev/null)" = "$tgt" ] \
+            || { BREEZE_OK=0; fail "Breeze: start-here-symbolic.$ext wrong or missing ($t places/16)"; }
+    done
     for n in kickoff kicker kickofflegacy kickerdash; do
-        [ "$(readlink "$t/applets/256/org.kde.plasma.$n.png" 2>/dev/null)" = "/usr/share/icons/hicolor/512x512/apps/clover-logo.png" ] \
+        [ "$(readlink "$t/applets/256/org.kde.plasma.$n.png" 2>/dev/null)" = "$PNG_LOGO" ] \
             || { BREEZE_OK=0; fail "Breeze: org.kde.plasma.$n.png wrong or missing ($t applets/256)"; }
     done
     for n in clover-logo clover-logo-symbolic clover-tux distributor-logo distributor-logo-symbolic; do
@@ -674,22 +697,32 @@ for t in "$IT" "$ITD"; do
             || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t apps/48)"; }
     done
 done
-[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: the 3 Start menus (Kickoff, Kicker, Dashboard) use clover-logo.png for start-here*/start-here-kde* (including symbolic names and applet icons); clover icons in apps/48"
-if find "$IT" "$ITD" -name 'start-here*.svg' | grep -q .; then
-    fail "Breeze still ships start-here*.svg; the Start menus must use clover-logo.png only"
+[ "$BREEZE_OK" -eq 1 ] && ok "Breeze and Breeze Dark patched: every start-here* variant (names, symbolic, sizes 16..96) has clover-logo PNG + SVG, plus Start menu applet icons and clover icons in apps/48"
+if find "$IT" "$ITD" -name 'start-here*.svg' -type f | grep -q .; then
+    fail "Breeze has a regular start-here*.svg file; every start-here* variant must point to clover-logo"
 else
-    ok "Breeze Start menu icons: no start-here*.svg left, only PNG pointing to clover-logo.png"
+    ok "Breeze Start menu icons: no upstream start-here*.svg left, only symlinks to clover-logo"
 fi
 MISSING_DIV=0
 for f in packaging/clover-base-config/DEBIAN/preinst packaging/clover-base-config/DEBIAN/postrm; do
     for pat in 'for t in breeze breeze-dark' 'places/16/start-here-symbolic.svg' \
+        'for s in 16 22 24 32 48 64 96' \
         'start-here-kde.svg' 'start-here-kde-plasma.svg' \
         'start-here-kde-symbolic.svg' 'start-here-kde-plasma-symbolic.svg' \
         'org.kde.plasma.$n.svg' 'for n in kickoff kicker kickofflegacy kickerdash'; do
         grep -qF "$pat" "$f" || { MISSING_DIV=1; fail "$f: missing Breeze diversion pattern: $pat"; }
     done
 done
-[ "$MISSING_DIV" -eq 0 ] && ok "preinst/postrm divert every Start menu SVG in Breeze and Breeze Dark (all start-here* sizes, symbolic names and the 4 applet icons)"
+[ "$MISSING_DIV" -eq 0 ] && ok "preinst/postrm divert every Start menu SVG in Breeze and Breeze Dark (sizes 16..96 including 48, symbolic names and the 4 applet icons)"
+if grep -q 'gtk-update-icon-cache' packaging/clover-base-config/DEBIAN/postinst \
+    && grep -qx 'breeze-icon-theme' config/packages.list \
+    && grep -q '^gtk-icon-theme-name=breeze$' packaging/clover-base-config/etc/gtk-3.0/settings.ini \
+    && grep -q '^gtk-icon-theme-name=breeze$' packaging/clover-base-config/etc/gtk-4.0/settings.ini \
+    && grep -q '^gtk-icon-theme-name=breeze$' packaging/clover-base-config/etc/skel/.config/gtk-3.0/settings.ini; then
+    ok "colored Breeze icons: breeze-icon-theme in the ISO, GTK 3/4 icon theme set to breeze and icon cache refreshed on install"
+else
+    fail "Breeze icon theme missing from ISO/GTK settings/icon cache trigger"
+fi
 if [ ! -e packaging/clover-base-config/usr/share/icons/Clover ] && [ ! -e packaging/clover-base-config/usr/share/icons/CloverDark ]; then
     ok "no custom Clover/CloverDark icon themes: Breeze itself has the Clover icons"
 else
@@ -763,7 +796,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark theme-clover theme-clover-dark theme-raspberry theme-raspberry-dark theme-pop theme-pop-dark sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -790,7 +823,7 @@ assert 'self.stats = Gtk.FlowBox()' in central
 assert 'set_icon_name("preferences-system")' in central
 assert 'clover-center' not in central
 assert 'Gtk.StackSwitcher' not in central
-for m in ('theme-breath','theme-breath-dark','theme-clover','theme-clover-dark','theme-raspberry','theme-raspberry-dark','theme-pop','theme-pop-dark'):
+for m in ('theme-breath','theme-breath-dark','theme-breeze','theme-breeze-dark'):
     blk=re.search(r'"id": "%s"(.*?)\n    \},' % re.escape(m), central, re.S)
     assert blk and '"user": True' in blk.group(1), m
 for tool in ('clover-welcome','clover-help','clover-services','clover-rescue','clover-am'):
@@ -1146,37 +1179,111 @@ else
     fail "clover-init missing or without init choice support"
 fi
 
-# --- Single SysVinit ISO (clover-amd64.iso); runit stays a clover-init choice ---
+# --- Editions: Desktop, Summit (LTS) and Server, each with its own ISO ---
 if grep -q 'INIT=sysvinit' scripts/02-chroot-setup.sh \
-    && ! grep -rqi 'openrc' scripts/build.sh scripts/02-chroot-setup.sh scripts/03-build-iso.sh scripts/smoke-iso.sh Makefile .github/workflows/build-iso.yml; then
-    ok "build: single SysVinit ISO (clover-amd64.iso), no OpenRC variant in scripts, Makefile or CI"
+    && ! grep -rqi 'openrc' scripts/build.sh scripts/edition.sh scripts/02-chroot-setup.sh scripts/03-build-iso.sh scripts/smoke-iso.sh Makefile .github/workflows/build-iso.yml .github/workflows/build-iso-summit.yml .github/workflows/build-iso-server.yml; then
+    ok "build: SysVinit only (no OpenRC), based on Devuan stable in every edition"
 else
     fail "build scripts still mix OpenRC or miss INIT=sysvinit"
 fi
-if grep -q 'clover-amd64.iso' scripts/03-build-iso.sh \
+EDITION_OK=1
+for ed in desktop summit server; do
+    f="config/editions/$ed.env"
+    [ -s "$f" ] || { EDITION_OK=0; fail "edition file missing: $f"; }
+done
+grep -q '^CLOVER_EDITION_NAME=.*Clover Summit (LTS)' config/editions/summit.env \
+    && grep -q 'clover-summit-amd64.iso' config/editions/summit.env \
+    && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Server (Server)' config/editions/server.env \
+    && grep -q 'clover-server-amd64.iso' config/editions/server.env \
+    && grep -q 'config/packages-server.list' config/editions/server.env \
+    && grep -q '^CLOVER_SERVER=.*1' config/editions/server.env \
+    && grep -q '^CLOVER_DESKTOP=.*0' config/editions/server.env \
+    && grep -q 'clover-amd64.iso' config/editions/desktop.env \
+    || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Summit LTS, Server, Desktop)"; }
+[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit (LTS) and Clover Server (Server) with separate ISO names"
+if grep -q 'clover_load_edition' scripts/build.sh \
+    && grep -q 'clover_load_edition' scripts/01-debootstrap.sh \
+    && grep -q 'clover_load_edition' scripts/02-chroot-setup.sh \
+    && grep -q 'clover_load_edition' scripts/03-build-iso.sh \
+    && [ -x scripts/edition.sh ] \
     && grep -q 'MANIFEST_NAME="packages.manifest"' scripts/03-build-iso.sh \
     && grep -q 'POLICY_NAME="backports.policy"' scripts/03-build-iso.sh; then
-    ok "03-build-iso.sh: ISO clover-amd64.iso with packages.manifest and backports.policy"
+    ok "build scripts load the edition (separate packages, kernel policy, ISO name, manifest and backports.policy)"
 else
-    fail "03-build-iso.sh without single-ISO names/artifacts"
+    fail "build scripts do not load the edition or miss names/artifacts"
 fi
 if grep -q 'clover-amd64.iso' scripts/smoke-iso.sh && ! grep -qi 'openrc' scripts/smoke-iso.sh; then
-    ok "smoke-iso.sh: boots clover-amd64.iso and expects PID1=init (SysVinit)"
+    ok "smoke-iso.sh: boots an ISO and expects PID1=init (SysVinit)"
 else
-    fail "smoke-iso.sh not aligned with the single SysVinit ISO"
+    fail "smoke-iso.sh not aligned with SysVinit"
 fi
-if grep -q '^build:' Makefile && grep -q 'clover-amd64.iso' Makefile \
-    && ! grep -qE 'build-openrc|build-sysvinit|build-all|CLOVER_INIT' Makefile; then
-    ok "Makefile: single build target (clover-amd64.iso)"
+if grep -q '^build:' Makefile && grep -q '^build-summit:' Makefile && grep -q '^build-server:' Makefile \
+    && grep -q 'clover-summit-amd64.iso' Makefile && grep -q 'clover-server-amd64.iso' Makefile \
+    && grep -q 'clover-amd64.iso' Makefile; then
+    ok "Makefile: separate build targets build (Desktop), build-summit (LTS) and build-server (Server)"
 else
-    fail "Makefile still has OpenRC targets or misses the single ISO build"
+    fail "Makefile misses separate edition build targets"
 fi
 if grep -q 'scripts/build.sh' .github/workflows/build-iso.yml \
     && grep -q 'clover-amd64.iso' .github/workflows/build-iso.yml \
+    && grep -q 'CLOVER_EDITION: summit' .github/workflows/build-iso-summit.yml \
+    && grep -q 'clover-summit-amd64.iso' .github/workflows/build-iso-summit.yml \
+    && grep -q 'CLOVER_EDITION: server' .github/workflows/build-iso-server.yml \
+    && grep -q 'clover-server-amd64.iso' .github/workflows/build-iso-server.yml \
     && ! grep -qE 'openrc|for init in' .github/workflows/build-iso.yml; then
-    ok "CI: builds and publishes the single SysVinit ISO (clover-amd64.iso)"
+    ok "CI: separate build-iso workflows for Desktop, Summit (LTS) and Server"
 else
-    fail "CI workflow not aligned with the single ISO build"
+    fail "CI workflows not aligned with the edition ISOs"
+fi
+# --- Clover Server (Server): no DE, SSH, admin helpers ---
+for bad in plasma-desktop sddm kde-plasma-desktop plasma-workspace; do
+    if grep -qx "$bad" config/packages-server.list; then fail "server package list contains desktop package: $bad"; fi
+done
+for need in openssh-server ufw fail2ban calamares calamares openssh-client; do
+    grep -qx "$need" config/packages-server.list || fail "server package list missing $need"
+done
+grep -qx 'clover-server' packaging/clover-server/DEBIAN/control && [ -x packaging/clover-server/usr/local/bin/clover-server ] \
+    && [ -x packaging/clover-server/usr/local/bin/clover-server-install ] \
+    && ok "Clover Server package: CLI helpers and Calamares installer launcher" \
+    || fail "Clover Server package incomplete"
+if python3 packaging/clover-server/usr/local/bin/clover-server --dry-run status >/dev/null 2>&1 \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run homelab list 2>/dev/null | grep -q '^  files' \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run ssh enable 2>/dev/null | grep -q 'update-rc.d ssh defaults' \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run firewall enable 2>/dev/null | grep -q 'ufw --force enable' \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run enterprise harden 2>/dev/null | grep -q 'PermitRootLogin no' \
+    && python3 packaging/clover-server/usr/local/bin/clover-server --dry-run service list 2>/dev/null | head -1 | grep -q . \
+    && ! grep -qE 'systemctl|snap ' packaging/clover-server/usr/local/bin/clover-server; then
+    ok "clover-server: dry-run for status, homelab, ssh, firewall, enterprise harden and service (SysVinit only)"
+else
+    fail "clover-server dry-run checks failed"
+fi
+if grep -q 'clover-install' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -q 'rm -f /usr/local/bin/clover-install' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh \
+    && grep -qx '[[:space:]]*- calamares' packaging/clover-calamares/etc/calamares/modules/packages.conf \
+    && grep -qx '[[:space:]]*- clover-calamares' packaging/clover-calamares/etc/calamares/modules/packages.conf \
+    && grep -q 'apt-get purge -y calamares clover-calamares' packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh; then
+    ok "installer cleanup: Calamares and clover-install are removed from the installed system"
+else
+    fail "installer cleanup missing (Calamares / clover-install not removed)"
+fi
+if [ -x packaging/clover-magic/usr/local/bin/clover-profile ] \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --list 2>/dev/null | grep -q '^student' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run musician 2>/dev/null | grep -q 'apt-get install' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-profile --dry-run gamer 2>/dev/null | grep -q 'clover-gaming' \
+    && grep -q '"id": "everyone-infra"' packaging/clover-magic/usr/local/bin/central-clover \
+    && [ -s docs/clover-for-everyone.md ]; then
+    ok "Clover For Everyone: profiles (student, office, musician, gamer, infra), Control Center actions and docs"
+else
+    fail "Clover For Everyone profiles/actions/docs incomplete"
+fi
+if [ -s packaging/clover-edition/DEBIAN/control ] \
+    && grep -q '@EDITION_NAME@' packaging/clover-edition/usr/lib/clover/edition \
+    && grep -q 'clover-edition' scripts/make-local-pkgs.sh \
+    && grep -q 'CLOVER_EDITION' packaging/clover-edition/DEBIAN/postinst; then
+    ok "clover-edition: per-edition os-release/lsb-release identity and Server Calamares sequence"
+else
+    fail "clover-edition package incomplete"
 fi
 UEFI_OK=1
 grep -q -- '--uefi' scripts/smoke-iso.sh || UEFI_OK=0
@@ -1233,19 +1340,18 @@ breath CloverBreath breeze CloverBreath Breath
 breath-dark CloverBreathDark breeze-dark CloverBreathDark Breath-Dark
 breeze Breeze breeze breeze Breeze
 breeze-dark BreezeDark breeze-dark breeze-dark Breeze-Dark
-clover Breeze breeze breeze Clover
-clover-dark BreezeDark breeze-dark breeze-dark Clover-Dark
-raspberry Breeze breeze breeze Raspberry
-raspberry-dark BreezeDark breeze-dark breeze-dark Raspberry-Dark
-pop Breeze breeze breeze Pop
-pop-dark BreezeDark breeze-dark breeze-dark Pop-Dark
 LOOKEOF
+    for gone in clover clover-dark raspberry raspberry-dark pop pop-dark; do
+        if bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$gone" >/dev/null 2>&1; then
+            LOOK_OK=0; echo "  clover-look $gone still accepted"
+        fi
+    done
     for pair in "light breath" "dark breath-dark"; do
         set -- $pair
         out="$(bash packaging/clover-magic/usr/local/bin/clover-look --dry-run "$1" 2>/dev/null | tail -1)"
         case "$out" in *"mode=$2 "*) : ;; *) LOOK_OK=0; echo "  clover-look alias $1: $out" ;; esac
     done
-    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: Clover Breath default (light/dark) with Breeze icons, Breeze decoration and Breath GTK, plus Breeze/Clover/Raspberry/Pop extras; light/dark shortcuts" \
+    [ "$LOOK_OK" -eq 1 ] && ok "clover-look: Clover Breath default (light/dark) with Breeze icons, Breeze decoration and Breath GTK, plus Breeze; old Clover/Raspberry/Pop modes removed" \
         || fail "clover-look does not apply Clover Breath / GTK / icons correctly"
 else
     fail "clover-look missing"

@@ -4,7 +4,7 @@
 Clover GNU/Linux - clover-welcome (Python 3 + GTK 3)
 =====================================================================
 First-login welcome window. It uses the native GTK 3 theme (no custom CSS),
-so it follows the Raspberry, Clover or Pop theme chosen by the user.
+so it follows the Clover Breath or Breeze theme chosen by the user.
 On the Live ISO it offers "Install Clover"; on an installed system that
 option disappears. Everything can be closed, nothing blocks your work.
 
@@ -57,7 +57,7 @@ def base_actions():
         {
             "id": "central",
             "title": "Open Clover Control Center",
-            "desc": "Drivers, firmware, apps, themes (Raspberry, Clover, Pop), settings and maintenance in one place.",
+            "desc": "Drivers, firmware, apps, Clover Breath themes, Clover For Everyone setups, settings and maintenance in one place.",
             "exec": [CENTRAL],
             "icon": "preferences-system",
             "primary": True,

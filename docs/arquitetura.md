@@ -8,7 +8,9 @@
 │   ├── build-iso.yml                   # verify, build da ISO, smoke em QEMU, release
 │   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages
 ├── config/
-│   ├── packages.list                   # lista enxuta de pacotes APT (sem systemd, snap ou PIM)
+│   ├── editions/{desktop,summit,server}.env  # edições: nome, ISO, kernel, lista de pacotes
+│   ├── packages.list                   # lista enxuta de pacotes APT do Desktop/Summit (sem systemd, snap ou PIM)
+│   ├── packages-server.list            # lista do Clover Server (sem DE, SSH, firewall, Calamares)
 │   ├── sources.list                    # Devuan Excalibur + updates + security + non-free-firmware
 │   ├── excalibur-backports.list        # backports (equivalente Devuan do trixie-backports)
 │   ├── apt-preferences                 # pinning 100 do backports
@@ -19,7 +21,9 @@
 │   ├── yogurt/                   # Yogurt: gerenciador de pacotes APT (CLI + GUI GTK 3)
 │   ├── clover-archive-keyring/         # chave pública do repositório APT
 │   ├── clover-repo/                    # fonte APT assinada + pin 600
-│   └── clover-apt-guard/               # hook APT que protege a base
+│   ├── clover-apt-guard/               # hook APT que protege a base
+│   ├── clover-edition/                 # identidade da edição (os-release/lsb-release + /etc/clover/edition)
+│   └── clover-server/                  # clover-server (sysadmin/homelab/enterprise) e clover-server-install
 ├── repo/
 │   ├── clover-archive-keyring.gpg      # chave pública (privada no secret do GitHub)
 │   └── clover.list                     # linha APT para usuários
@@ -31,7 +35,8 @@
 │   ├── 02-chroot-setup.sh              # pacotes APT, .deb locais via dpkg, locales, update-rc.d, limpeza
 │   ├── 03-build-iso.sh                 # limpeza final, SquashFS zstd, manifest, policy, ISO híbrida, SHA256SUMS
 │   ├── make-local-pkgs.sh              # constrói os .deb locais a partir de packaging/
-│   ├── build.sh                        # orquestrador (root, trap de umount seguro)
+│   ├── edition.sh                      # carrega config/editions/<edição>.env
+│   ├── build.sh                        # orquestrador (root, trap de umount seguro; CLOVER_EDITION=desktop|summit|server)
 │   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
 │   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador (SysVinit)
 │   ├── build-repo.sh                   # monta e assina o repositório APT
@@ -60,7 +65,15 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 - `/usr/share/plasma/desktoptheme/breeze-{light,dark}/plasmarc`: contraste discreto e transparência adaptativa no papel de parede (instalados com `dpkg-divert`; o `postrm` remove o divert), com `defaultWallpaperTheme=Bamboo`.
 - `/usr/share/wayland-sessions/*.desktop`: o `preinst` desvia todas as sessões Wayland com `dpkg-divert --rename` para `*.clover-disabled`, então o SDDM oferece só o Plasma X11 (`plasmax11.desktop`, com `kwin-x11`). O `postrm` devolve os arquivos.
 - `/usr/lib/firefox-esr/distribution/policies.json`: pasta de favoritos **Work & Study** no Firefox ESR (Google, Gmail, Drive, Maps, Wikipedia, GitHub, Stack Overflow e YouTube), para qualquer país.
-- `/usr/share/themes/{Breath,Breath-Dark,Clover,Clover-Dark,Raspberry,Raspberry-Dark,Pop,Pop-Dark}` (GTK 3/2), `/usr/share/color-schemes/` (CloverBreath e CloverBreathDark com as cores originais de BreathLight/BreathDark, além de BreathLight, BreathDark e extras), `/usr/share/plasma/desktoptheme/` (breath*, CloverBreath*), `/usr/share/plasma/look-and-feel/` (org.manjaro.breath*, org.clover.breath*), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst).
+- `/usr/share/themes/{Breath,Breath-Dark}` (GTK 3/2; os temas Clover, Clover-Dark, Raspberry, Raspberry-Dark, Pop e Pop-Dark foram removidos), `/usr/share/color-schemes/` (CloverBreath e CloverBreathDark com as cores originais de BreathLight/BreathDark, além de BreathLight, BreathDark e extras), `/usr/share/plasma/desktoptheme/` (breath*, CloverBreath*), `/usr/share/plasma/look-and-feel/` (org.manjaro.breath*, org.clover.breath*), `/usr/share/pixmaps/`, `/usr/share/icons/` (hicolor e os ícones do Clover dentro do breeze e do breeze-dark, via `dpkg-divert` no preinst; todos os `start-here*` — normais, `-symbolic` e tamanhos 16 a 96, inclusive 48 — são links para `clover-logo.png`/`clover-logo.svg`). O tema de ícones Breeze colorido vem do pacote `breeze-icon-theme` (`kf6-breeze-icon-theme`) na lista de pacotes; o `postinst` atualiza o cache de ícones.
+
+### `clover-edition`
+
+- Gerado por `make-local-pkgs.sh` com a identidade da edição (`EDITION`, `EDITION_NAME`, `EDITION_KIND`) em `/usr/lib/clover/edition`. O `postinst` ajusta `NAME`, `PRETTY_NAME` e `CLOVER_EDITION` em `/etc/os-release` e `/usr/lib/os-release`, `DISTRIB_DESCRIPTION`/`DISTRIB_ID` em `/etc/lsb-release` e grava `/etc/clover/edition`. No Server, remove `displaymanager` da sequência do Calamares (não há DM).
+
+### `clover-server`
+
+- `/usr/local/bin/clover-server` (Python 3): `status`, `doctor`, `service`, `ssh`, `firewall`, `user`, `share`, `homelab`, `enterprise check|harden` e `install`; tudo com `--dry-run` e sem `systemctl`. `/usr/local/bin/clover-server-install` inicia o Calamares no console (X11 mínimo com openbox). `/etc/profile.d/clover-server.sh` mostra a dica de login. O `postinst` habilita `ssh`, `cron` e `fail2ban` com `update-rc.d`.
 
 ### `clover-magic`
 

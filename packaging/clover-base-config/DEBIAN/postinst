@@ -4,6 +4,13 @@
 set -e
 
 if [ "$1" = "configure" ]; then
+    # Refresh the icon caches so the Clover start-here icons show at once.
+    if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+        for t in breeze breeze-dark hicolor; do
+            [ -d "/usr/share/icons/$t" ] && gtk-update-icon-cache -qtf "/usr/share/icons/$t" >/dev/null 2>&1 || true
+        done
+    fi
+
     # Correções de permissões (sudoers precisa ser 0440).
     [ -f /etc/sudoers.d/clover-live ] && chmod 0440 /etc/sudoers.d/clover-live || true
 

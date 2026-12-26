@@ -1,0 +1,564 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover Server (Server) - clover-server
+=====================================================================
+Admin helpers for homelabs, sysadmins and enterprise servers.
+Works on SysVinit only (no systemctl), and never hides a command:
+use --dry-run to read the exact commands first.
+
+Usage:
+  clover-server status                 system overview
+  clover-server doctor                 read-only health check
+  clover-server service list|status|start|stop|restart|enable|disable NAME
+  clover-server ssh status|enable|disable|port N|root-login on|off
+  clover-server firewall status|enable|disable|allow SPEC|deny SPEC|delete SPEC
+  clover-server user list|add NAME [--sudo]|del NAME|passwd NAME
+  clover-server share list|add PATH NAME|remove NAME
+  clover-server homelab list|install APP|remove APP
+  clover-server enterprise check|harden
+  clover-server install                start the Calamares installer (live)
+  clover-server --help | --version
+Global flag: --dry-run (show the commands, change nothing).
+"""
+import os
+import platform
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Clover Server"
+APP_VERSION = "26.12.7"
+EDITION_FILE = Path("/etc/clover/edition")
+SSH_DROPIN = Path("/etc/ssh/sshd_config.d/99-clover-server.conf")
+SYSCTL_DROPIN = Path("/etc/sysctl.d/99-clover-server-hardening.conf")
+SMB_SERVICES = ("smbd", "nmbd")
+HOMELAB = {
+    "files": {
+        "pkgs": ["samba"],
+        "services": ["smbd", "nmbd"],
+        "note": "SMB file server. Create a share with: clover-server share add /srv/files NAME",
+    },
+    "web": {
+        "pkgs": ["nginx"],
+        "services": ["nginx"],
+        "note": "Web server. Put sites in /var/www/html and test with http://<server-ip>/",
+    },
+    "dns": {
+        "pkgs": ["bind9"],
+        "services": ["named"],
+        "note": "DNS server (BIND). Zones live in /etc/bind/",
+    },
+    "dhcp": {
+        "pkgs": ["isc-dhcp-server"],
+        "services": ["isc-dhcp-server"],
+        "note": "DHCP server. Set the interface in /etc/default/isc-dhcp-server",
+    },
+    "vpn": {
+        "pkgs": ["wireguard-tools"],
+        "services": [],
+        "note": "WireGuard tools. Create keys with: wg genkey | tee private.key | wg pubkey > public.key",
+    },
+    "backup": {
+        "pkgs": ["borgbackup"],
+        "services": [],
+        "note": "Backups with Borg. Example: borg init --encryption=repokey /srv/backups/repo",
+    },
+    "media": {
+        "pkgs": ["transmission-daemon"],
+        "services": ["transmission-daemon"],
+        "note": "Download daemon. Web UI on http://<server-ip>:9091",
+    },
+    "monitor": {
+        "pkgs": ["glances"],
+        "services": [],
+        "note": "Monitoring. Run: glances -w  (web UI on port 61208)",
+    },
+    "print": {
+        "pkgs": ["cups"],
+        "services": ["cups"],
+        "note": "Print server. Admin UI on http://<server-ip>:631",
+    },
+}
+
+DRY = False
+
+
+def paint(text, color=""):
+    if not sys.stdout.isatty() or os.environ.get("NO_COLOR") is not None:
+        return str(text)
+    return f"{color}{text}\033[0m"
+
+
+def info(msg):
+    print(f"[clover-server] {msg}")
+
+
+def run(cmd, check=False, quiet=False):
+    """Print the exact command, then run it (unless --dry-run)."""
+    line = shlex.join([str(c) for c in cmd])
+    if not quiet:
+        print(paint("$ " + line, "\033[1;33m"))
+    if DRY:
+        return 0
+    try:
+        rc = subprocess.run([str(c) for c in cmd]).returncode
+    except FileNotFoundError:
+        print(f"Command not found: {cmd[0]}", file=sys.stderr)
+        return 127
+    if rc != 0 and check:
+        print(f"Command failed with code {rc}: {line}", file=sys.stderr)
+        sys.exit(rc)
+    return rc
+
+
+def need_root():
+    if os.geteuid() != 0 and not DRY:
+        print("Root is required. Run with sudo (or add --dry-run to only see the commands).", file=sys.stderr)
+        sys.exit(1)
+
+
+def read(path, default=""):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return default
+
+
+def edition_name():
+    if EDITION_FILE.exists() and not DRY:
+        pass
+    lines = {}
+    for line in read(EDITION_FILE).splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            lines[k.strip()] = v.strip()
+    return lines.get("EDITION", "server")
+
+
+def service_enabled(name):
+    for rc in ("/etc/rc2.d", "/etc/rc3.d", "/etc/rc5.d"):
+        d = Path(rc)
+        if d.is_dir() and any(f.name.startswith("S") and f.name.endswith(name) for f in d.iterdir()):
+            return True
+    return False
+
+
+def service_running(name):
+    path = Path("/etc/init.d") / name
+    if not path.is_file():
+        return None
+    res = subprocess.run([str(path), "status"], capture_output=True, text=True)
+    return res.returncode == 0
+
+
+def cmd_status():
+    print(paint(f"{APP_NAME} {APP_VERSION} - system status", "\033[1;36m"))
+    mem = {}
+    for line in read("/proc/meminfo").splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            mem[k.strip()] = v.strip()
+    uptime = read("/proc/uptime").split()[0] if read("/proc/uptime") else "?"
+    ssh_enabled = service_enabled("ssh")
+    ssh_active = service_running("ssh")
+    fw = "unknown"
+    if shutil.which("ufw"):
+        res = subprocess.run(["ufw", "status"], capture_output=True, text=True)
+        fw = "active" if "Status: active" in (res.stdout or "") else "inactive"
+    tiles = [
+        ("Hostname", socket.gethostname()),
+        ("Edition", edition_name()),
+        ("Kernel", platform.release()),
+        ("Init", "PID 1 = " + read("/proc/1/comm", "?").strip()),
+        ("Uptime (s)", uptime),
+        ("Memory free", mem.get("MemAvailable", "?")),
+        ("SSH", f"{'enabled' if ssh_enabled else 'disabled'} / {'running' if ssh_active else 'stopped'}"),
+        ("Firewall (ufw)", fw),
+    ]
+    for label, value in tiles:
+        print(f"  {label:<16} {value}")
+    return 0
+
+
+def cmd_doctor():
+    print(paint(f"{APP_NAME} {APP_VERSION} - health check (read only)", "\033[1;36m"))
+    problems = 0
+
+    def check(ok, text):
+        nonlocal problems
+        mark = paint("OK  ", "\033[1;32m") if ok else paint("WARN", "\033[1;33m")
+        print(f"  [{mark}] {text}")
+        if not ok:
+            problems += 1
+
+    init_name = read("/proc/1/comm", "?").strip()
+    check(init_name == "init", f"PID 1 is SysVinit ({init_name})")
+    check(not shutil.which("systemctl"), "systemd is not installed")
+    check(Path("/etc/apt/sources.list.d/clover.list").is_file(), "Clover signed APT repository is configured")
+    try:
+        st = os.statvfs("/")
+        free_gb = st.f_bavail * st.f_frsize / 1e9
+        check(free_gb > 1, f"Root filesystem free space: {free_gb:.1f} GB")
+    except OSError:
+        pass
+    check(service_enabled("ssh"), "SSH is enabled at boot")
+    check(service_enabled("cron"), "cron is enabled at boot")
+    if shutil.which("ufw"):
+        res = subprocess.run(["ufw", "status"], capture_output=True, text=True)
+        check("Status: active" in (res.stdout or ""), "firewall (ufw) is active")
+    res = subprocess.run(["dpkg", "--audit"], capture_output=True, text=True)
+    check(not (res.stdout or "").strip(), "dpkg audit is clean")
+    if shutil.which("apt-get"):
+        res = subprocess.run(["apt-get", "-s", "upgrade"], capture_output=True, text=True)
+        check(res.returncode == 0, "APT upgrade simulation works")
+    print(f"\n  {problems} warning(s).")
+    return 0 if problems == 0 else 3
+
+
+def cmd_service(args):
+    if not args or args[0] == "list":
+        initd = Path("/etc/init.d")
+        names = sorted(p.name for p in initd.iterdir() if p.is_file() and os.access(p, os.X_OK)) if initd.is_dir() else []
+        for n in names:
+            print(f"  {n:<28} boot: {'yes' if service_enabled(n) else 'no'}")
+        return 0
+    action = args[0]
+    if action in ("status", "start", "stop", "restart") and len(args) == 2:
+        name = args[1]
+        if not Path("/etc/init.d", name).is_file():
+            print(f"Unknown service: {name}", file=sys.stderr)
+            return 2
+        if action != "status":
+            need_root()
+        return run(["/etc/init.d/" + name, action], check=False)
+    if action in ("enable", "disable") and len(args) == 2:
+        need_root()
+        name = args[1]
+        if not Path("/etc/init.d", name).is_file():
+            print(f"Unknown service: {name}", file=sys.stderr)
+            return 2
+        if action == "enable":
+            return run(["update-rc.d", name, "defaults"], check=True)
+        return run(["update-rc.d", "-f", name, "remove"], check=True)
+    print("Usage: clover-server service list|status|start|stop|restart|enable|disable NAME", file=sys.stderr)
+    return 2
+
+
+def ssh_status():
+    enabled = service_enabled("ssh")
+    running = service_running("ssh")
+    port = "22"
+    for line in read(SSH_DROPIN).splitlines():
+        if line.lower().startswith("port "):
+            port = line.split()[1]
+    print(f"  ssh: {'enabled' if enabled else 'disabled'} at boot, {'running' if running else 'stopped'}, port {port}")
+    return 0
+
+
+def cmd_ssh(args):
+    if not args or args[0] == "status":
+        return ssh_status()
+    action = args[0]
+    need_root()
+    if action == "enable":
+        run(["update-rc.d", "ssh", "defaults"], check=True)
+        return run(["/etc/init.d/ssh", "start"])
+    if action == "disable":
+        run(["/etc/init.d/ssh", "stop"])
+        return run(["update-rc.d", "-f", "ssh", "remove"], check=True)
+    if action == "port" and len(args) == 2 and args[1].isdigit():
+        SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+        old = read(SSH_DROPIN)
+        lines = [l for l in old.splitlines() if not l.lower().startswith("port ")]
+        lines.insert(0, f"Port {args[1]}")
+        if not DRY:
+            SSH_DROPIN.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        else:
+            print("$ write " + str(SSH_DROPIN))
+        run(["/etc/init.d/ssh", "reload"])
+        print("Allow the new port in the firewall: clover-server firewall allow " + args[1] + "/tcp")
+        return 0
+    if action == "root-login" and len(args) == 2 and args[1] in ("on", "off"):
+        SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+        old = read(SSH_DROPIN)
+        lines = [l for l in old.splitlines() if not l.lower().startswith("permitrootlogin")]
+        lines.append("PermitRootLogin " + ("yes" if args[1] == "on" else "no"))
+        if not DRY:
+            SSH_DROPIN.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        else:
+            print("$ write " + str(SSH_DROPIN))
+        run(["/etc/init.d/ssh", "reload"])
+        return 0
+    print("Usage: clover-server ssh status|enable|disable|port N|root-login on|off", file=sys.stderr)
+    return 2
+
+
+def cmd_firewall(args):
+    if not shutil.which("ufw"):
+        print("ufw is not installed. Install it with: apt-get install ufw", file=sys.stderr)
+        return 1
+    if not args or args[0] == "status":
+        return run(["ufw", "status", "verbose"])
+    action = args[0]
+    need_root()
+    if action == "enable":
+        run(["ufw", "default", "deny", "incoming"], check=True)
+        run(["ufw", "default", "allow", "outgoing"], check=True)
+        run(["ufw", "allow", "22/tcp"])
+        return run(["ufw", "--force", "enable"], check=True)
+    if action == "disable":
+        return run(["ufw", "disable"])
+    if action in ("allow", "deny", "delete") and len(args) == 2:
+        return run(["ufw", action, args[1]], check=True)
+    print("Usage: clover-server firewall status|enable|disable|allow SPEC|deny SPEC|delete SPEC", file=sys.stderr)
+    return 2
+
+
+def cmd_user(args):
+    if not args or args[0] == "list":
+        res = subprocess.run(["getent", "passwd"], capture_output=True, text=True)
+        for line in res.stdout.splitlines():
+            parts = line.split(":")
+            if len(parts) >= 7 and not line.endswith("/bin/false") and int(parts[2]) >= 1000 and int(parts[2]) < 60000:
+                print(f"  {parts[0]:<20} uid={parts[2]} home={parts[5]}")
+        return 0
+    action = args[0]
+    need_root()
+    if action == "add" and len(args) >= 2:
+        name = args[1]
+        rc = run(["adduser", "--gecos", "", name])
+        if "--sudo" in args:
+            run(["usermod", "-aG", "sudo", name])
+            run(["usermod", "-aG", "adm", name])
+        return rc
+    if action == "del" and len(args) == 2:
+        return run(["deluser", "--remove-home", args[1]])
+    if action == "passwd" and len(args) == 2:
+        return run(["passwd", args[1]])
+    print("Usage: clover-server user list|add NAME [--sudo]|del NAME|passwd NAME", file=sys.stderr)
+    return 2
+
+
+def smb_conf():
+    return Path("/etc/samba/smb.conf")
+
+
+def ensure_samba_include():
+    conf = smb_conf()
+    include = "include = /etc/samba/clover-shares.conf"
+    text = read(conf)
+    if not DRY and include not in text:
+        conf.parent.mkdir(parents=True, exist_ok=True)
+        with conf.open("a", encoding="utf-8") as fh:
+            fh.write("\n# Clover Server shares\n" + include + "\n")
+    elif DRY:
+        print(f"$ ensure {include} in {conf}")
+
+
+def cmd_share(args):
+    shares = Path("/etc/samba/clover-shares.conf")
+    if not args or args[0] == "list":
+        print(read(shares, "# no shares configured\n"))
+        return 0
+    if not shutil.which("smbd") and args[0] != "list":
+        need_root()
+        run(["apt-get", "update"], check=True)
+        run(["apt-get", "install", "-y", "--no-install-recommends", "samba"], check=True)
+    need_root()
+    if args[0] == "add" and len(args) == 3:
+        path, name = args[1], args[2]
+        if not DRY:
+            Path(path).mkdir(parents=True, exist_ok=True)
+        run(["chmod", "0775", path])
+        block = f"\n[{name}]\n   path = {path}\n   browseable = yes\n   read only = no\n   guest ok = no\n   create mask = 0664\n   directory mask = 0775\n"
+        if not DRY:
+            with shares.open("a", encoding="utf-8") as fh:
+                fh.write(block)
+        else:
+            print("$ append share " + name + " -> " + str(shares))
+        ensure_samba_include()
+        run(["testparm", "-s"], quiet=True)
+        run(["/etc/init.d/smbd", "restart"])
+        run(["/etc/init.d/nmbd", "restart"])
+        print(f"Share ready. Add a Samba password with: smbpasswd -a USER")
+        return 0
+    if args[0] == "remove" and len(args) == 2:
+        name = args[1]
+        if not DRY and shares.is_file():
+            blocks = read(shares).split("\n[")
+            kept = [b for b in blocks if not (b.startswith(name + "]") or b.startswith("\n" + name + "]"))]
+            text = "\n[".join(kept)
+            if not text.startswith("\n[") and text.strip():
+                text = "\n[" + text
+            shares.write_text(text, encoding="utf-8")
+        else:
+            print(f"$ remove share {name} from {shares}")
+        run(["/etc/init.d/smbd", "restart"])
+        return 0
+    print("Usage: clover-server share list|add PATH NAME|remove NAME", file=sys.stderr)
+    return 2
+
+
+def cmd_homelab(args):
+    if not args or args[0] == "list":
+        print(paint(f"{APP_NAME} {APP_VERSION} - homelab apps", "\033[1;36m"))
+        for key, app in HOMELAB.items():
+            print(f"  {key:<10} {', '.join(app['pkgs']):<28} {app['note']}")
+        return 0
+    action = args[0]
+    if action not in ("install", "remove") or len(args) != 2:
+        print("Usage: clover-server homelab list|install APP|remove APP", file=sys.stderr)
+        return 2
+    key = args[1]
+    if key not in HOMELAB:
+        print(f"Unknown homelab app: {key} (try: clover-server homelab list)", file=sys.stderr)
+        return 2
+    app = HOMELAB[key]
+    need_root()
+    if action == "install":
+        run(["apt-get", "update"], check=True)
+        run(["apt-get", "install", "-y", "--no-install-recommends"] + app["pkgs"], check=True)
+        for svc in app["services"]:
+            if Path("/etc/init.d", svc).is_file():
+                run(["update-rc.d", svc, "defaults"])
+                run(["/etc/init.d/" + svc, "start"])
+    else:
+        for svc in app["services"]:
+            if Path("/etc/init.d", svc).is_file():
+                run(["/etc/init.d/" + svc, "stop"])
+                run(["update-rc.d", "-f", svc, "remove"])
+        run(["apt-get", "remove", "--purge", "-y"] + app["pkgs"])
+    print("Note: " + app["note"])
+    return 0
+
+
+def cmd_enterprise(args):
+    if not args or args[0] == "check":
+        print(paint(f"{APP_NAME} {APP_VERSION} - enterprise checklist", "\033[1;36m"))
+        findings = []
+
+        def add(ok, text):
+            mark = paint("OK  ", "\033[1;32m") if ok else paint("TODO", "\033[1;33m")
+            print(f"  [{mark}] {text}")
+            if not ok:
+                findings.append(text)
+
+        add(service_enabled("ssh"), "SSH enabled at boot")
+        ssh_cfg = read(SSH_DROPIN)
+        add("permitrootlogin no" in ssh_cfg.lower(), "SSH root login disabled (drop-in)")
+        fw_active = False
+        if shutil.which("ufw"):
+            res = subprocess.run(["ufw", "status"], capture_output=True, text=True)
+            fw_active = "Status: active" in (res.stdout or "")
+        add(fw_active, "UFW firewall active")
+        add(Path("/etc/apt/apt.conf.d/20auto-upgrades").is_file(), "unattended-upgrades enabled")
+        add(Path("/etc/sysctl.d/99-clover-server-hardening.conf").is_file(), "kernel/network hardening sysctl applied")
+        add(Path("/usr/sbin/fail2ban-server").exists() or shutil.which("fail2ban-client") is not None, "fail2ban installed")
+        add(service_enabled("cron"), "cron enabled at boot")
+        add(Path("/etc/apt/sources.list.d/clover.list").is_file(), "Clover signed repository configured")
+        print(f"\n  {len(findings)} item(s) to do. Run: sudo clover-server enterprise harden")
+        return 0 if not findings else 3
+    if args[0] == "harden":
+        need_root()
+        SSH_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+        ssh_text = (
+            "# Clover Server - enterprise SSH hardening\n"
+            "PermitRootLogin no\n"
+            "MaxAuthTries 4\n"
+            "X11Forwarding no\n"
+            "ClientAliveInterval 300\n"
+            "ClientAliveCountMax 2\n"
+        )
+        if not DRY:
+            SSH_DROPIN.write_text(ssh_text, encoding="utf-8")
+        else:
+            print("$ write " + str(SSH_DROPIN))
+        sysctl_text = (
+            "# Clover Server - enterprise kernel/network hardening\n"
+            "net.ipv4.conf.all.rp_filter = 1\n"
+            "net.ipv4.conf.default.rp_filter = 1\n"
+            "net.ipv4.tcp_syncookies = 1\n"
+            "net.ipv4.conf.all.accept_redirects = 0\n"
+            "net.ipv4.conf.all.send_redirects = 0\n"
+            "net.ipv4.icmp_echo_ignore_broadcasts = 1\n"
+            "kernel.dmesg_restrict = 1\n"
+            "kernel.kptr_restrict = 2\n"
+        )
+        if not DRY:
+            Path(SYSCTL_DROPIN).write_text(sysctl_text, encoding="utf-8")
+        else:
+            print("$ write " + str(SYSCTL_DROPIN))
+        run(["sysctl", "-p", str(SYSCTL_DROPIN)])
+        auto = Path("/etc/apt/apt.conf.d/20auto-upgrades")
+        if not DRY:
+            auto.write_text(
+                'APT::Periodic::Update-Package-Lists "1";\n'
+                'APT::Periodic::Unattended-Upgrade "1";\n',
+                encoding="utf-8",
+            )
+        else:
+            print("$ write " + str(auto))
+        run(["/etc/init.d/ssh", "reload"])
+        if shutil.which("ufw"):
+            run(["ufw", "default", "deny", "incoming"])
+            run(["ufw", "default", "allow", "outgoing"])
+            run(["ufw", "allow", "22/tcp"])
+            run(["ufw", "--force", "enable"])
+        print("Hardening applied. Test a new SSH login before closing this session.")
+        return 0
+    print("Usage: clover-server enterprise check|harden", file=sys.stderr)
+    return 2
+
+
+def cmd_install():
+    installer = "/usr/local/bin/clover-server-install"
+    if not DRY and os.geteuid() != 0 and os.path.exists(installer):
+        os.execv(installer, [installer])
+        return 0
+    if not os.path.exists(installer):
+        print("The Calamares installer launcher is not installed on this system.", file=sys.stderr)
+        return 1
+    os.execv(installer, [installer])
+
+
+def print_help():
+    print(__doc__.strip())
+
+
+def main():
+    global DRY
+    args = sys.argv[1:]
+    if "--dry-run" in args:
+        DRY = True
+        args = [a for a in args if a != "--dry-run"]
+    if not args or args[0] in ("-h", "--help"):
+        print_help()
+        return 0
+    if args[0] == "--version":
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    cmd, rest = args[0], args[1:]
+    handlers = {
+        "status": lambda: cmd_status(),
+        "doctor": lambda: cmd_doctor(),
+        "service": lambda: cmd_service(rest),
+        "ssh": lambda: cmd_ssh(rest),
+        "firewall": lambda: cmd_firewall(rest),
+        "user": lambda: cmd_user(rest),
+        "share": lambda: cmd_share(rest),
+        "homelab": lambda: cmd_homelab(rest),
+        "enterprise": lambda: cmd_enterprise(rest),
+        "install": lambda: cmd_install(),
+    }
+    if cmd not in handlers:
+        print(f"Unknown command: {cmd} (try --help)", file=sys.stderr)
+        return 2
+    return handlers[cmd]()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

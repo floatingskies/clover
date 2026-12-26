@@ -1,0 +1,38 @@
+#!/bin/sh
+# Clover edition - postinst
+# Applies the edition name to the system identity files.
+set -e
+
+EDITION_FILE=/usr/lib/clover/edition
+[ -f "$EDITION_FILE" ] || exit 0
+# shellcheck disable=SC1090
+. "$EDITION_FILE"
+
+if [ "$1" = "configure" ]; then
+    ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
+    [ -n "$ver" ] || ver="26.12"
+    for f in /etc/os-release /usr/lib/os-release; do
+        [ -f "$f" ] || continue
+        sed -i \
+            -e "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" \
+            -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" \
+            -e "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
+        if ! grep -q '^CLOVER_EDITION=' "$f"; then
+            printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
+        fi
+    done
+    if [ -f /etc/lsb-release ]; then
+        sed -i \
+            -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
+            -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
+    fi
+    mkdir -p /etc/clover
+    printf '%s\n' "$EDITION" > /etc/clover/edition
+    chmod 0644 /etc/clover/edition
+    # Server has no display manager: remove it from the Calamares sequence.
+    if [ "$EDITION" = "server" ] && [ -f /etc/calamares/settings.conf ]; then
+        sed -i '/^[[:space:]]*- displaymanager$/d' /etc/calamares/settings.conf || true
+    fi
+fi
+
+exit 0

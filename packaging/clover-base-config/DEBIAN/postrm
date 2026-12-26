@@ -20,7 +20,7 @@ case "$1" in
             fi
         done
         for t in breeze breeze-dark; do
-            for s in 16 22 24 32 64 96; do
+            for s in 16 22 24 32 48 64 96; do
                 undivert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"
                 undivert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
             done
@@ -49,6 +49,11 @@ case "$1" in
             | while IFS= read -r f; do
                 dpkg-divert --package clover-base-config --remove --rename "$f" >/dev/null 2>&1 || true
             done
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            for t in breeze breeze-dark; do
+                [ -d "/usr/share/icons/$t" ] && gtk-update-icon-cache -qtf "/usr/share/icons/$t" >/dev/null 2>&1 || true
+            done
+        fi
         update-rc.d -f zramswap remove >/dev/null 2>&1 || true
         update-rc.d -f clover-bootcheck remove >/dev/null 2>&1 || true
         ;;

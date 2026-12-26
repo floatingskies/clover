@@ -9,10 +9,9 @@
 # Themes:
 #   breath | breath-dark          Clover Breath (light/dark, default)
 #   breeze | breeze-dark          Breeze GTK + Breeze/Breeze Dark (KDE vanilla)
-#   clover | clover-dark          Clover GTK (Mint-Y style, green)
-#   raspberry | raspberry-dark    Raspberry GTK (Pixel style, red)
-#   pop | pop-dark                Pop GTK (Pop!_OS style, orange)
 # Shortcuts: light = breath, dark = breath-dark.
+# The old Clover, Raspberry and Pop GTK themes were removed: Clover Breath
+# (Manjaro Breath based) and Breeze are the only looks.
 #
 # Usage:
 #   clover-look <theme>
@@ -29,12 +28,12 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY_RUN=1; shift ;;
         --text)    TEXT=1; shift ;;
-        breath|breath-dark|breeze|breeze-dark|clover|clover-dark|raspberry|raspberry-dark|pop|pop-dark)
+        breath|breath-dark|breeze|breeze-dark)
             MODE="$1"; shift ;;
         light|claro) MODE="breath"; shift ;;
         dark|escuro) MODE="breath-dark"; shift ;;
         -h|--help)   MODE="help"; shift ;;
-        *) echo "ERROR: unknown option: $1 (use breath, breath-dark, breeze, breeze-dark, clover, clover-dark, raspberry, raspberry-dark, pop, pop-dark, light or dark)" >&2; exit 2 ;;
+        *) echo "ERROR: unknown option: $1 (use breath, breath-dark, breeze, breeze-dark, light or dark)" >&2; exit 2 ;;
     esac
 done
 
@@ -55,9 +54,6 @@ if [ -z "$MODE" ] || [ "$MODE" = "help" ]; then
     echo "  breath                  Clover Breath light (default; based on Manjaro Breath)"
     echo "  breath-dark             Clover Breath Dark (based on Manjaro Breath)"
     echo "  breeze | breeze-dark    Breeze GTK + Breeze icons (KDE vanilla)"
-    echo "  clover | clover-dark    Clover GTK light/dark + Breeze KDE"
-    echo "  raspberry | raspberry-dark  Raspberry GTK light/dark + Breeze KDE"
-    echo "  pop | pop-dark          Pop GTK light/dark + Breeze KDE"
     echo "  light | dark            shortcuts for breath / breath-dark"
     exit 0
 fi
@@ -81,30 +77,6 @@ case "$MODE" in
         SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
         DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
         GTK="Breeze-Dark"; DESC="Breeze Dark" ;;
-    clover)
-        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Clover"; DESC="Clover (light)" ;;
-    clover-dark)
-        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Clover-Dark"; DESC="Clover Dark" ;;
-    raspberry)
-        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Raspberry"; DESC="Raspberry (light)" ;;
-    raspberry-dark)
-        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Raspberry-Dark"; DESC="Raspberry Dark" ;;
-    pop)
-        SCHEME="Breeze"; ICONS="breeze"; PLASMA="breeze"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Pop"; DESC="Pop (light)" ;;
-    pop-dark)
-        SCHEME="BreezeDark"; ICONS="breeze-dark"; PLASMA="breeze-dark"
-        DECO_LIB="org.kde.breeze"; DECO_THEME="Breeze"
-        GTK="Pop-Dark"; DESC="Pop Dark" ;;
 esac
 case "$MODE" in
     *-dark) PREFER_DARK="true";  GS_SCHEME="prefer-dark" ;;

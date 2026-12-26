@@ -1,5 +1,11 @@
 # Clover (clover) - Makefile
-# Atalhos para validar, construir, testar, limpar e verificar a ISO.
+# Atalhos para validar, construir, testar, limpar e verificar as ISOs.
+#
+# Edições (build-iso separados, todos baseados no Devuan estável):
+#   make build         Clover GNU/Linux (Desktop)   -> clover-amd64.iso
+#   make build-summit  Clover Summit (LTS)          -> clover-summit-amd64.iso
+#   make build-server  Clover Server (Server)       -> clover-server-amd64.iso
+#   make build-all     constrói as três ISOs em sequência
 
 SHELL       := /bin/bash
 WORK_DIR    ?= /tmp/clover-build
@@ -8,15 +14,40 @@ MAX_ISO_MB  ?= 2050
 ISO_NAME    ?= clover-amd64.iso
 ISO_FILE    := $(DIST_DIR)/$(ISO_NAME)
 
-.PHONY: all build clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
+.PHONY: all build build-summit build-server build-netinstall build-all _build-edition \
+        clean check-size verify shellcheck smoke-iso repo upstream-rebuild help
 
 all: build
 
-## build: valida o repositório, constrói a ISO completa (root) e confere o tamanho
+## build: valida o repositório, constrói a ISO Desktop (root) e confere o tamanho
 build: verify
-	sudo env CLOVER_WORK=$(WORK_DIR) CLOVER_DIST=$(abspath $(DIST_DIR)) \
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=desktop \
+		ISO_NAME=clover-amd64.iso MAX_ISO_MB=2050
+
+## build-summit: valida o repositório, constrói a ISO Clover Summit (LTS) e confere o tamanho
+build-summit: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit \
+		ISO_NAME=clover-summit-amd64.iso MAX_ISO_MB=2050
+
+## build-server: valida o repositório, constrói a ISO Clover Server (Server) e confere o tamanho
+build-server: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=server \
+		ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200
+
+## build-netinstall: valida o repositório, constrói a ISO Clover Netinstall e confere o tamanho
+build-netinstall: verify
+	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=netinstall \
+		ISO_NAME=clover-netinstall-amd64.iso MAX_ISO_MB=1200
+
+## build-all: constrói as três ISOs (Desktop, Summit LTS e Server)
+build-all: build-summit build-server build
+	@echo "[clover] Todas as ISOs foram construídas em $(DIST_DIR)."
+
+_build-edition:
+	sudo env CLOVER_EDITION=$(CLOVER_EDITION) CLOVER_ISO_NAME=$(ISO_NAME) \
+		CLOVER_WORK=$(WORK_DIR) CLOVER_DIST=$(abspath $(DIST_DIR)) \
 		CLOVER_MAX_ISO_MB=$(MAX_ISO_MB) bash scripts/build.sh
-	@$(MAKE) check-size
+	@$(MAKE) --no-print-directory check-size ISO_NAME=$(ISO_NAME) MAX_ISO_MB=$(MAX_ISO_MB)
 
 ## verify: roda lint, checagem de pacotes .deb, políticas e smoke da ISO (se existir)
 verify:
@@ -60,12 +91,14 @@ upstream-rebuild:
 ## clean: desmonta o chroot e remove temporários, ISO e artefatos
 clean:
 	@if [ "$$(id -u)" -eq 0 ]; then \
-		for d in $(WORK_DIR)/chroot/dev/pts $(WORK_DIR)/chroot/dev $(WORK_DIR)/chroot/proc $(WORK_DIR)/chroot/sys $(WORK_DIR)/chroot/run; do \
-			mountpoint -q "$$d" && umount "$$d" || true; \
+		for w in /tmp/clover-build /tmp/clover-build-summit /tmp/clover-build-server; do \
+			for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do \
+				mountpoint -q "$$d" && umount "$$d" || true; \
+			done; \
+			rm -rf $$w; \
 		done; \
-		rm -rf $(WORK_DIR); \
 	else \
-		sudo bash -c 'for d in $(WORK_DIR)/chroot/dev/pts $(WORK_DIR)/chroot/dev $(WORK_DIR)/chroot/proc $(WORK_DIR)/chroot/sys $(WORK_DIR)/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $(WORK_DIR)'; \
+		sudo bash -c 'for w in /tmp/clover-build /tmp/clover-build-summit /tmp/clover-build-server; do for d in $$w/chroot/dev/pts $$w/chroot/dev $$w/chroot/proc $$w/chroot/sys $$w/chroot/run; do mountpoint -q "$$d" && umount "$$d" || true; done; rm -rf $$w; done'; \
 	fi
 	rm -rf $(DIST_DIR)/*.iso $(DIST_DIR)/SHA256SUMS $(DIST_DIR)/*.manifest $(DIST_DIR)/*.policy
 	rm -rf repo-out public upstream-pool

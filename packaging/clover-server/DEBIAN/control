@@ -1,0 +1,14 @@
+Package: clover-server
+Version: 26.12.7
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: bash, python3, openssh-server, ufw, cron, adduser
+Recommends: fail2ban, unattended-upgrades, borgbackup, tmux, htop, ncdu
+Section: admin
+Priority: optional
+Description: Clover Server admin helpers (sysadmin, homelab and enterprise)
+ Command line helpers for Clover Server (Server): clover-server with status,
+ doctor, service, ssh, firewall, user, share, homelab, enterprise check and
+ enterprise harden; clover-server-install starts the Calamares installer from
+ the live console. No desktop environment, SysVinit only, no systemd.

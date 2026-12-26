@@ -40,6 +40,21 @@ for pkgdir in "$REPO_ROOT"/packaging/*/; do
     stage="$STAGE_ROOT/$pkg"
     cp -a "$pkgdir" "$stage"
 
+    # clover-edition: substitui a identidade da edição escolhida no build.
+    if [ "$pkg" = "clover-edition" ]; then
+        ed="${CLOVER_EDITION:-desktop}"
+        ename="${CLOVER_EDITION_NAME:-Clover GNU/Linux}"
+        ekind="${CLOVER_EDITION_KIND:-Desktop}"
+        esc_sed() { printf '%s' "$1" | sed 's/[&|]/\\&/g'; }
+        for f in "$stage/usr/lib/clover/edition" "$stage/DEBIAN/control"; do
+            [ -f "$f" ] || continue
+            sed -i \
+                -e "s|@EDITION@|$(esc_sed "$ed")|g" \
+                -e "s|@EDITION_NAME@|$(esc_sed "$ename")|g" \
+                -e "s|@EDITION_KIND@|$(esc_sed "$ekind")|g" "$f"
+        done
+    fi
+
     # Permissões canônicas.
     find "$stage" -type d -exec chmod 0755 {} +
     find "$stage" -type f -exec chmod 0644 {} +

@@ -20,6 +20,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# shellcheck source=scripts/edition.sh
+. "$SCRIPT_DIR/edition.sh"
+clover_load_edition "$REPO_ROOT" || exit 1
+
 WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 CACHE_DIR="$WORK_DIR/cache"
@@ -191,7 +195,8 @@ install -m 0644 "$REPO_ROOT/config/apt-preferences"          "$CHROOT_DIR/etc/ap
 # DNS para o apt dentro do chroot.
 cp /etc/resolv.conf "$CHROOT_DIR/etc/resolv.conf"
 
-# Lista de pacotes para a etapa 02.
-install -m 0644 "$REPO_ROOT/config/packages.list" "$CHROOT_DIR/tmp/clover-packages.list"
+# Lista de pacotes da edição para a etapa 02.
+install -m 0644 "$CLOVER_PACKAGES_LIST" "$CHROOT_DIR/tmp/clover-packages.list"
 
+log "Edição: $CLOVER_EDITION_NAME ($CLOVER_EDITION_KIND)"
 log "Etapa 01 concluída: $CHROOT_DIR"

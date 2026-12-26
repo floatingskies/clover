@@ -19,7 +19,18 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-export CLOVER_WORK="${CLOVER_WORK:-/tmp/clover-build}"
+# shellcheck source=scripts/edition.sh
+. "$SCRIPT_DIR/edition.sh"
+clover_load_edition "$REPO_ROOT" || exit 1
+
+if [ -z "${CLOVER_WORK:-}" ]; then
+    if [ "$CLOVER_EDITION" = "desktop" ]; then
+        CLOVER_WORK="/tmp/clover-build"
+    else
+        CLOVER_WORK="/tmp/clover-build-$CLOVER_EDITION"
+    fi
+fi
+export CLOVER_WORK
 export CLOVER_DIST="${CLOVER_DIST:-$REPO_ROOT/dist}"
 export CLOVER_MAX_ISO_MB="${CLOVER_MAX_ISO_MB:-2050}"
 CHROOT_DIR="$CLOVER_WORK/chroot"
@@ -74,6 +85,7 @@ run_step() {
     bash "$script" 2>&1 | tee "$LOG_DIR/$name.log"
 }
 
+log "Edição: $CLOVER_EDITION_NAME ($CLOVER_EDITION_KIND) · ISO: $CLOVER_ISO_NAME · kernel: $CLOVER_KERNEL"
 T0=$(date +%s)
 run_step "$SCRIPT_DIR/01-debootstrap.sh"
 run_step "$SCRIPT_DIR/02-chroot-setup.sh"
@@ -83,7 +95,7 @@ run_step "$SCRIPT_DIR/03-build-iso.sh"
 SAFE_UMOUNT
 T1=$(date +%s)
 
-ISO_FILE="$CLOVER_DIST/${CLOVER_ISO_NAME:-clover-amd64.iso}"
+ISO_FILE="$CLOVER_DIST/$CLOVER_ISO_NAME"
 log "Build concluído em $((T1 - T0))s"
 if [ -f "$ISO_FILE" ]; then
     log "ISO: $ISO_FILE ($(du -h "$ISO_FILE" | cut -f1))"

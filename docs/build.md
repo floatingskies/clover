@@ -19,13 +19,19 @@ A etapa 01 baixa e extrai o `debootstrap` do Devuan e o `devuan-keyring` em `/tm
 ## Comandos
 
 ```bash
-sudo make build          # verify + build da ISO (SysVinit) + check-size
-sudo bash scripts/build.sh   # ISO única clover-amd64.iso
+sudo make build          # verify + ISO Desktop (clover-amd64.iso) + check-size
+sudo make build-summit   # verify + ISO Clover Summit (LTS) (clover-summit-amd64.iso)
+sudo make build-server   # verify + ISO Clover Server (Server) (clover-server-amd64.iso)
+sudo make build-all      # as três ISOs em sequência
+sudo bash scripts/build.sh   # equivalente a make build (edição desktop)
+sudo CLOVER_EDITION=server bash scripts/build.sh   # escolhe a edição direto
 make verify              # verify-repo.sh (lint, .deb, políticas, dry-run, ISO se existir)
-make check-size          # limite de 2050 MB + sha256sum -c SHA256SUMS
-make smoke-iso           # boot em QEMU até CLOVER_BOOT_OK (SysVinit)
-make clean               # desmonta o chroot e apaga temporários e artefatos
+make check-size ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200
+make smoke-iso ISO_NAME=clover-summit-amd64.iso
+make clean               # desmonta os chroots e apaga temporários e artefatos
 ```
+
+As edições ficam em `config/editions/{desktop,summit,server}.env` (`CLOVER_EDITION_NAME`, `CLOVER_ISO_NAME`, `CLOVER_PACKAGES_LIST`, `CLOVER_KERNEL=backports|lts`, `CLOVER_DESKTOP`, `CLOVER_SERVER`, `CLOVER_LTS`, `CLOVER_MAX_ISO_MB`). O Desktop recebe o kernel atual do backports + LTS; Summit e Server ficam só no kernel LTS do Devuan estável. O Server não instala KDE, Central GTK nem Yogurt; recebe `clover-server`, `clover-edition` e o Calamares com X11 mínimo (openbox).
 
 ### Variáveis
 
@@ -37,7 +43,8 @@ make clean               # desmonta o chroot e apaga temporários e artefatos
 | `CLOVER_SQUASH_COMP` | `zstd` | `zstd` ou `xz` (com BCJ x86) |
 | `CLOVER_ZSTD_LEVEL` | `19` | Nível de compressão do zstd |
 | `CLOVER_SQUASH_BLOCK` | `1M` | Bloco do SquashFS |
-| `CLOVER_ISO_NAME` | `clover-amd64.iso` | Nome da ISO |
+| `CLOVER_ISO_NAME` | por edição | Nome da ISO (`clover-amd64.iso`, `clover-summit-amd64.iso`, `clover-server-amd64.iso`) |
+| `CLOVER_EDITION` | `desktop` | `desktop`, `summit` (LTS) ou `server` (Server) |
 | `DEVUAN_MIRROR` | `http://deb.devuan.org/merged` | Espelho Devuan |
 | `DEVUAN_SUITE` | `excalibur` | Suíte Devuan |
 

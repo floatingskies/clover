@@ -15,6 +15,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# shellcheck source=scripts/edition.sh
+. "$SCRIPT_DIR/edition.sh"
+clover_load_edition "$REPO_ROOT" || exit 1
+
 WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 ISO_DIR="$WORK_DIR/iso"
@@ -103,8 +107,8 @@ log "Manifest: $(wc -l < "$DIST_DIR/$MANIFEST_NAME") pacotes."
 # --- Política de backports (documentada e verificável) ---
 log "Gerando backports.policy..."
 {
-    echo "# Clover (clover) - Política de repositórios e backports"
-    echo "# Base: Devuan Excalibur (Debian 13 Trixie), init=sysvinit, sem systemd"
+    echo "# Clover (clover) - Política de repositórios e backports ($CLOVER_EDITION_NAME)"
+    echo "# Base: Devuan Excalibur estável (Debian 13 Trixie), init=sysvinit, sem systemd"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo
     echo "## Pinning (/etc/apt/preferences.d/99-backports) - prioridade 100 (opt-in)"
@@ -141,7 +145,11 @@ log "SquashFS: $(du -h "$ISO_DIR/live/filesystem.squashfs" | cut -f1)"
 # --- Kernel, initrd e metadados do live-boot ---
 cp "$VMLINUZ" "$ISO_DIR/live/vmlinuz"
 cp "$INITRD"  "$ISO_DIR/live/initrd.img"
-printf 'Clover GNU/Linux 26.12 - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' > "$ISO_DIR/.disk/info"
+if [ "$CLOVER_DESKTOP" = "1" ]; then
+    printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
+else
+    printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - Server (no desktop)\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
+fi
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
 # --- Tema do GRUB (o mesmo do sistema instalado) ---
@@ -151,8 +159,10 @@ cp -a "$REPO_ROOT/packaging/clover-base-config/boot/grub/themes/clover" \
     "$ISO_DIR/boot/grub/themes/clover"
 
 # --- Configuração do GRUB (BIOS + UEFI) ---
-# Boot normal com SysVinit (PID 1 = /sbin/init).
-cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
+# Boot normal com SysVinit (PID 1 = /sbin/init). O Desktop usa splash; o
+# Server inicia em console de texto (sem ambiente gráfico).
+{
+    cat <<'EOF'
 # Clover GNU/Linux - Live ISO boot menu (SysVinit)
 # Base: Devuan Excalibur (Debian Trixie), sem systemd.
 set default=0
@@ -169,8 +179,29 @@ loadfont ($root)/boot/grub/themes/clover/zilla-regular-18.pf2
 loadfont ($root)/boot/grub/themes/clover/zilla-bold-18.pf2
 loadfont ($root)/boot/grub/themes/clover/zilla-bold-24.pf2
 set theme=($root)/boot/grub/themes/clover/theme.txt
+EOF
+    if [ "$CLOVER_SERVER" = "1" ]; then
+        cat <<EOF
 
-menuentry "Clover GNU/Linux Live - start" --class clover --class linux {
+menuentry "$CLOVER_EDITION_NAME Live - start (console)" --class clover --class linux {
+    linux /live/vmlinuz boot=live components username=clover quiet console=tty0 zswap.enabled=0 nowatchdog
+    initrd /live/initrd.img
+}
+
+menuentry "$CLOVER_EDITION_NAME Live - compatibility mode (nomodeset)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover nomodeset console=tty0 zswap.enabled=0 nowatchdog
+    initrd /live/initrd.img
+}
+
+menuentry "$CLOVER_EDITION_NAME Live - serial console (ttyS0)" --class linux {
+    linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog
+    initrd /live/initrd.img
+}
+EOF
+    else
+        cat <<EOF
+
+menuentry "$CLOVER_EDITION_NAME Live - start" --class clover --class linux {
     linux /live/vmlinuz boot=live components username=clover quiet splash zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
@@ -184,6 +215,9 @@ menuentry "Clover Live - serial diagnosis (console=ttyS0)" --class linux {
     linux /live/vmlinuz boot=live components username=clover console=ttyS0,115200n8 nosplash zswap.enabled=0 nowatchdog
     initrd /live/initrd.img
 }
+EOF
+    fi
+    cat <<'EOF'
 
 menuentry "Restart" {
     reboot
@@ -193,6 +227,7 @@ menuentry "Shut down" {
     halt
 }
 EOF
+} > "$ISO_DIR/boot/grub/grub.cfg"
 
 # --- Empacota ISO híbrida BIOS+UEFI ---
 log "Empacotando ISO híbrida (BIOS+UEFI) com grub-mkrescue..."

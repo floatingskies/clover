@@ -1,0 +1,12 @@
+Package: clover-edition
+Version: 26.12.7
+Architecture: all
+Maintainer: Clover GNU/Linux <clover@localhost>
+Installed-Size: 1
+Depends: clover-base-config
+Section: admin
+Priority: optional
+Description: Clover edition identity (Desktop, Summit LTS or Server)
+ Sets the edition name in /etc/os-release (/usr/lib/os-release) and
+ /etc/lsb-release and records /etc/clover/edition. Built per edition by
+ scripts/make-local-pkgs.sh.

@@ -106,6 +106,7 @@ CAT_PT = {
     "network": "Rede",
     "settings": "Configurações",
     "tools": "Ferramentas",
+    "everyone": "Clover For Everyone",
 }
 
 UI_PT = {
@@ -210,7 +211,8 @@ CAT_DESC_PT = {
     "home": "Ações recomendadas e ferramentas rápidas",
     "hardware": "Drivers, firmware, kernels, memória e dispositivos",
     "software": "Escritório, jogos, desenvolvimento, design e codecs",
-    "appearance": "Clover Breath (padrão, baseado no Manjaro Breath), Breeze, Clover, Raspberry e Pop",
+    "appearance": "Clover Breath (padrão, baseado no Manjaro Breath) e o visual Breeze opcional",
+    "everyone": "Conjuntos prontos para estudante, escritório, músico, gamer e infraestrutura de redes",
     "system": "Atualizações, boot, conserto, limpeza e backups",
     "network": "Wi-Fi, Bluetooth, impressoras e Flatpak",
     "settings": "Configure tudo: tela, som, teclado, usuários, idioma e mais",
@@ -269,7 +271,7 @@ UI_PT.update({
     "Mode: Live (ISO) - the installer is available.": "Modo: Live (ISO) - o instalador está disponível.",
     "Mode: installed system - the install option is hidden.": "Modo: sistema instalado - a opção de instalar fica oculta.",
     "Open Clover Control Center": "Abrir a Central Clover",
-    "Drivers, firmware, apps, themes (Raspberry, Clover, Pop), settings and maintenance in one place.": "Drivers, firmware, apps, temas (Raspberry, Clover, Pop), configurações e manutenção em um só lugar.",
+    "Drivers, firmware, apps, Clover Breath themes, Clover For Everyone setups, settings and maintenance in one place.": "Drivers, firmware, apps, temas Clover Breath, conjuntos Clover For Everyone, configurações e manutenção em um só lugar.",
     "App store (KDE Discover)": "Loja de aplicativos (KDE Discover)",
     "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.": "Instale, remova e atualize apps dos repositórios do Clover, Devuan e Debian. Apps do Flatpak aparecem quando o Flatpak está ativo.",
     "Quick guide: internet, apps, updates, themes, init freedom, drivers and recovery.": "Guia rápido: internet, apps, atualizações, temas, liberdade de init, drivers e recuperação.",
@@ -330,12 +332,11 @@ ACTION_PT = {
     "theme-breath-dark": ("Clover Breath Dark", "Clover Breath escuro: esquema e estilo Plasma Clover Breath Dark (baseados no Manjaro Breath), ícones Breeze Dark com o logo do Clover, decoração Breeze e tema GTK Breath Dark. As opções clara e escura do KDE usam Clover Breath Light e Clover Breath Dark.", "Escuro"),
     "theme-breeze": ("Breeze (KDE Breeze + GTK Breeze)", "Visual opcional Breeze: cores e estilo Plasma Breeze originais, ícones Breeze (com o logo do Clover nos menus Iniciar) e tema GTK Breeze, para os apps GTK 3 seguirem o KDE.", "Claro"),
     "theme-breeze-dark": ("Breeze Dark (KDE Breeze Dark + GTK Breeze Dark)", "Cores e estilo Plasma Breeze Dark originais, ícones Breeze Dark (com o logo do Clover nos menus Iniciar) e tema GTK Breeze Dark para apps GTK 3.", "Escuro"),
-    "theme-clover": ("Clover Light (Breeze + GTK Clover)", "Cores claras originais do KDE Breeze, logo do Clover nos ícones Breeze (menus Iniciar) e tema GTK Clover claro.", "Claro"),
-    "theme-clover-dark": ("Clover Dark (Breeze Dark + GTK Clover)", "Cores escuras originais do KDE Breeze Dark, logo do Clover nos ícones Breeze Dark (menus Iniciar) e tema GTK Clover escuro.", "Escuro"),
-    "theme-raspberry": ("Raspberry Light (Breeze + GTK Raspberry)", "Cores claras originais do KDE Breeze com o tema GTK Raspberry (estilo Pixel) e ícones Breeze com o logo do Clover.", "Claro"),
-    "theme-raspberry-dark": ("Raspberry Dark (Breeze Dark + GTK Raspberry)", "Cores escuras originais do KDE Breeze Dark com o tema GTK Raspberry escuro (estilo Pixel) e ícones Breeze Dark com o logo do Clover.", "Escuro"),
-    "theme-pop": ("Pop Light (Breeze + GTK Pop)", "Cores claras originais do KDE Breeze com o tema GTK Pop (estilo Pop!_OS) e ícones Breeze com o logo do Clover.", "Claro"),
-    "theme-pop-dark": ("Pop Dark (Breeze Dark + GTK Pop)", "Cores escuras originais do KDE Breeze Dark com o tema GTK Pop escuro (estilo Pop!_OS) e ícones Breeze Dark com o logo do Clover.", "Escuro"),
+    "everyone-student": ("Estudante (Clover For Everyone)", "Instala o kit de estudos: LibreOffice, Zotero, Anki, fontes de tipografia, ferramentas de PDF/OCR, anotações e as ferramentas de desenvolvimento do Clover para aulas de programação.", "Estudante"),
+    "everyone-office": ("Escritório (Clover For Everyone)", "Instala o kit de escritório: LibreOffice, fontes compatíveis com Word, HomeBank, KeePassXC, PDF Arranger, OCRmyPDF, Tesseract, Simple Scan e Poppler.", "Escritório"),
+    "everyone-musician": ("Músico (Clover For Everyone)", "Instala o kit de produção musical: Ardour, Audacity, Hydrogen, JACK/QjackCtl, PipeWire JACK, plugins LV2 (LSP, Calf), privilégios de tempo real e o grupo de áudio.", "Músico"),
+    "everyone-gamer": ("Gamer (Clover For Everyone)", "Instala o kit de jogos: clover-gaming, Wine, Winetricks, GameMode, drivers Mesa Vulkan/OpenGL, ferramentas Vulkan e suporte a controles de jogo.", "Gamer"),
+    "everyone-infra": ("Infraestrutura e redes (Clover For Everyone)", "Instala o kit de infra/redes: nmap, tcpdump, wireshark, sshfs, net-tools, dnsutils, ethtool, tmux e as ferramentas do Clover Server. O Clover Server é a edição dedicada a servidores.", "Infra"),
     "sddm-wallpaper": ("Papel de parede do Plasma no SDDM", "Copia o papel de parede atual do KDE Plasma para a tela de login (SDDM, tema Breeze), mantendo o logo do Clover. O novo fundo aparece na próxima tela de login.", "Sincronizar"),
     "migrar": ("Atualizar e sincronizar (sem reinstalar)", "Salva /etc, garante o repositório assinado, roda apt full-upgrade, sincroniza o papel de parede do Plasma com o SDDM, aplica tipografia e perfil do Konsole aos usuários existentes e confere a versão. Seus arquivos e programas continuam.", "Sem reinstalar"),
     "aptfix": ("Consertar pacotes (APT/dpkg)", "dpkg --configure -a, apt -f install, autoremove e clean: conserta instalações interrompidas.", "Conserto"),
@@ -419,14 +420,12 @@ em /etc/fonts/conf.d/99-clover-hinting.conf, /etc/gtk-3.0/settings.ini,
 /etc/gtk-4.0/settings.ini e kdeglobals.
 O clover-typography-sync adiciona só as chaves que faltam no perfil.
 
-Temas extras de GTK: Breeze, Clover, Raspberry e Pop (claro e escuro).
-Abra Central Clover > Aparência e clique num tema, ou rode:
+Clover Breath (claro e escuro, padrão) e Breeze (claro e escuro) são os dois
+visuais. Abra Central Clover > Aparência e clique num tema, ou rode:
   clover-look breath
   clover-look breath-dark
   clover-look breeze
-  clover-look clover
-  clover-look raspberry
-  clover-look pop
+  clover-look breeze-dark
   clover-look light     (igual a breath)
   clover-look dark      (igual a breath-dark)
 

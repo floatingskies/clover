@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# Clover GNU/Linux - clover-convert
+# Converts an installed Clover system between Desktop and Summit (LTS).
+# Usage: clover-convert desktop|summit [--dry-run]
+set -u
+
+MODE="convert"
+DRY=0
+TARGET=""
+for arg in "$@"; do
+    case "$arg" in
+        --dry-run) DRY=1 ;;
+        -h|--help) MODE="help" ;;
+        desktop|summit) TARGET="$arg" ;;
+        *) echo "ERRO: opcao desconhecida: $arg" >&2; exit 2 ;;
+    esac
+done
+
+if [ "$MODE" = "help" ]; then
+    cat <<'EOF'
+clover-convert - convert between Clover Desktop and Clover Summit (LTS)
+  clover-convert desktop   convert the current system to Clover Desktop
+  clover-convert summit    convert the current system to Clover Summit (LTS)
+  --dry-run                show the commands without running them
+EOF
+    exit 0
+fi
+
+if [ -z "$TARGET" ]; then
+    echo "ERRO: informe 'desktop' ou 'summit'." >&2
+    exit 2
+fi
+
+if [ "$(id -u)" -ne 0 ] && [ "$DRY" -eq 0 ]; then
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo env CLOVER_TARGET="$TARGET" /usr/local/bin/clover-convert "$TARGET"
+    elif command -v pkexec >/dev/null 2>&1; then
+        exec pkexec env CLOVER_TARGET="$TARGET" /usr/local/bin/clover-convert "$TARGET"
+    else
+        echo "ERRO: execute como root." >&2
+        exit 1
+    fi
+fi
+
+CURRENT="desktop"
+if [ -r /etc/clover/edition ]; then
+    ed="$(cat /etc/clover/edition 2>/dev/null || true)"
+    case "$ed" in
+        summit) CURRENT="summit" ;;
+        *) CURRENT="desktop" ;;
+    esac
+fi
+
+if [ "$CURRENT" = "$TARGET" ]; then
+    echo "O sistema ja esta na edicao $TARGET. Nada a fazer."
+    exit 0
+fi
+
+run() {
+    if [ "$DRY" -eq 1 ]; then
+        echo "+ $*"
+    else
+        echo "==> $*"
+        bash -c "$*" || { echo "ERRO: falhou: $*" >&2; exit 1; }
+    fi
+}
+
+echo "==> Convertendo Clover $CURRENT -> $TARGET"
+
+# Backup de /etc antes de converter.
+if [ "$DRY" -eq 0 ]; then
+    mkdir -p /var/backups/clover
+    tar -C / -czf "/var/backups/clover/clover-convert-$(date +%Y%m%d-%H%M%S).tar.gz" etc >/dev/null 2>&1 || true
+fi
+
+# Atualiza a identidade da edicao.
+printf '%s\n' "$TARGET" > /etc/clover/edition
+chmod 0644 /etc/clover/edition
+
+case "$TARGET" in
+    summit)
+        EDITION_NAME="Clover Summit (LTS)"
+        EDITION_KIND="LTS"
+        ;;
+    desktop)
+        EDITION_NAME="Clover GNU/Linux"
+        EDITION_KIND="Desktop"
+        ;;
+esac
+
+ver="$(sed -n 's/^VERSION=\"\(.*\)\"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
+[ -n "$ver" ] || ver="26.12"
+for f in /etc/os-release /usr/lib/os-release; do
+    [ -f "$f" ] || continue
+    if [ "$DRY" -eq 0 ]; then
+        sed -i \
+            -e "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" \
+            -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" \
+            -e "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
+        if ! grep -q '^CLOVER_EDITION=' "$f"; then
+            printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
+        fi
+    fi
+done
+if [ -f /etc/lsb-release ]; then
+    if [ "$DRY" -eq 0 ]; then
+        sed -i \
+            -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
+            -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
+    fi
+fi
+
+# Kernel: Summit usa apenas o kernel LTS; Desktop tambem o kernel atual dos backports.
+if [ "$TARGET" = "summit" ]; then
+    # Remove o kernel do backports quando presente, mantendo o LTS.
+    run "apt-get update"
+    run "apt-get install -y --no-install-recommends linux-image-amd64 linux-headers-amd64"
+else
+    run "apt-get update"
+    run "apt-get install -y --no-install-recommends -t excalibur-backports linux-image-amd64 linux-headers-amd64"
+fi
+
+run "apt-get full-upgrade -y"
+run "update-grub"
+
+echo "Conversao concluida: $CURRENT -> $TARGET. Reinicie para aplicar o kernel."
+exit 0

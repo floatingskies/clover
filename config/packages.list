@@ -167,6 +167,9 @@ apt-config-icons-hidpi
 apt-config-icons-large-hidpi
 # breeze-gtk-theme: tema Breeze para GTK 2/3. Os apps GTK seguem o KDE Breeze.
 breeze-gtk-theme
+# breeze-icon-theme (kf6-breeze-icon-theme): tema de ícones Breeze colorido.
+# Sem ele, os ícones do GTK (Central, Boas-vindas, Serviços) ficam em branco.
+breeze-icon-theme
 # Modulos do Sistema (KCM) que o kde-plasma-desktop so recomenda e por isso
 # faltavam com --no-install-recommends: monitores (kscreen), energia/bateria
 # (powerdevil), Bluetooth (bluedevil), atualizacoes (kde-config-updates),

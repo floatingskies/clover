@@ -18,6 +18,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
+# shellcheck source=scripts/edition.sh
+. "$SCRIPT_DIR/edition.sh"
+clover_load_edition "$REPO_ROOT" || exit 1
+
 WORK_DIR="${CLOVER_WORK:-/tmp/clover-build}"
 CHROOT_DIR="$WORK_DIR/chroot"
 
@@ -76,44 +80,66 @@ log "Instalando pacotes base (locales, sudo, ca-certificates)..."
 in_chroot apt-get install -y --no-install-recommends \
     locales sudo ca-certificates apt-utils kmod bc
 
-# --- Instala a lista enxuta de pacotes ---
-# Lê config/packages.list direto do repositório (comentários e linhas vazias ignorados).
-mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$REPO_ROOT/config/packages.list" | sed 's/#.*//' | awk '{$1=$1};1')
-log "Instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
+# --- Instala a lista enxuta de pacotes da edição ---
+# A etapa 01 copiou a lista da edição para /tmp/clover-packages.list no chroot
+# (comentários e linhas vazias ignorados).
+mapfile -t PACKAGES < <(grep -vE '^\s*(#|$)' "$CHROOT_DIR/tmp/clover-packages.list" | sed 's/#.*//' | awk '{$1=$1};1')
+log "Edição $CLOVER_EDITION_NAME: instalando ${#PACKAGES[@]} pacotes com --no-install-recommends..."
 in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 
 # Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
 # Ficam no metapacote clover-extras do repositório APT (ou na Central Clover).
 
-# --- Kernel ATUAL via backports, mantendo o kernel LTS da base (6.12) ---
-# A lista acima já instalou o linux-image-amd64 LTS (main, 6.12.x). Agora o
-# metapacote sobe para a série mais nova do excalibur-backports (ex.: 7.x);
-# o pacote linux-image-6.12.x continua instalado como opção LTS no GRUB.
-log "Instalando kernel atual do backports (mantendo o kernel LTS da base)..."
-in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
-    linux-image-amd64 linux-headers-amd64 \
-    || die "Falha ao instalar o kernel do backports."
+# --- Kernel: Desktop recebe o atual dos backports + LTS da base; Summit (LTS)
+# e Server ficam só no kernel LTS do Devuan estavel, mais conservador.
+if [ "$CLOVER_KERNEL" = "backports" ]; then
+    log "Instalando kernel atual do backports (mantendo o kernel LTS da base)..."
+    in_chroot apt-get install -y --no-install-recommends -t excalibur-backports \
+        linux-image-amd64 linux-headers-amd64 \
+        || die "Falha ao instalar o kernel do backports."
+fi
 KERNELS="$(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmlinuz-*' 2>/dev/null | wc -l)"
 log "Kernels no /boot: $(find "$CHROOT_DIR/boot" -maxdepth 1 -type f -name 'vmlinuz-*' -printf '%f ' 2>/dev/null)"
-[ "$KERNELS" -ge 2 ] || die "Esperados 2 kernels (atual do backports + LTS da base), encontrei $KERNELS."
+if [ "$CLOVER_KERNEL" = "backports" ]; then
+    [ "$KERNELS" -ge 2 ] || die "Esperados 2 kernels (atual do backports + LTS da base), encontrei $KERNELS."
+else
+    [ "$KERNELS" -ge 1 ] || die "Esperado o kernel LTS do Devuan estavel, encontrei $KERNELS."
+fi
 
 # --- Pacotes locais do Clover (.deb construídos a partir de packaging/) ---
 # Nenhuma customização é copiada "na mão" para dentro do chroot: branding,
 # sysctl, zram, skel, atalhos e as ferramentas da Central Clover pertencem a
 # pacotes registrados no dpkg (clover-base-config e clover-magic).
-log "Construindo os pacotes locais do Clover (.deb)..."
-bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
+log "Construindo os pacotes locais do Clover (.deb) para $CLOVER_EDITION..."
+CLOVER_EDITION="$CLOVER_EDITION" CLOVER_EDITION_NAME="$CLOVER_EDITION_NAME" \
+    CLOVER_EDITION_KIND="$CLOVER_EDITION_KIND" \
+    bash "$SCRIPT_DIR/make-local-pkgs.sh" "$WORK_DIR/pkgs"
 rm -f "$CHROOT_DIR"/tmp/clover-*.deb "$CHROOT_DIR"/tmp/yogurt_*.deb
-cp "$WORK_DIR"/pkgs/clover-*.deb "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
+cp "$WORK_DIR"/pkgs/clover-*.deb "$CHROOT_DIR/tmp/"
 
-log "Instalando clover-base-config, clover-magic, clover-calamares e yogurt via dpkg -i..."
+# Pacotes locais por edição: o Desktop/Summit leva o desktop inteiro (Central,
+# tema, Calamares, Yogurt); o Server leva base config, edição, Calamares e os
+# helpers do clover-server, sem KDE, sem Central GTK e sem Yogurt.
+LOCAL_DEBS="/tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-edition_*.deb /tmp/clover-calamares_*.deb"
+LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"
+if [ "$CLOVER_DESKTOP" = "1" ]; then
+    cp "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt"
+fi
+if [ "$CLOVER_SERVER" = "1" ]; then
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-server_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-server"
+fi
+
+log "Instalando pacotes locais do Clover ($LOCAL_PKGS) via dpkg -i..."
 # --force-confnew: /etc/issue, /etc/issue.net, /etc/motd e /etc/lsb-release
 # são conffiles do base-files desviados no preinst (dpkg os vê como "apagados
 # por um script"); sem isso o dpkg abre prompt interativo e o dpkg -i falha.
 # Com a opção, a versão nova do Clover é usada sem perguntar.
 # O glob precisa ser expandido DENTRO do chroot (no host os .deb estão em $WORK_DIR/pkgs).
-in_chroot sh -c 'dpkg --force-confnew -i /tmp/clover-archive-keyring_*.deb /tmp/clover-repo_*.deb /tmp/clover-base-config_*.deb /tmp/clover-magic_*.deb /tmp/clover-calamares_*.deb /tmp/yogurt_*.deb' \
+in_chroot sh -c "dpkg --force-confnew -i $LOCAL_DEBS" \
     || die "Falha ao instalar os pacotes locais do Clover (dpkg -i)."
 # dpkg sem apt: garante que dependências declaradas não ficaram pendentes.
 in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após os pacotes locais." || true
@@ -122,14 +148,16 @@ in_chroot dpkg --audit | grep -q . && die "dpkg --audit reportou problemas após
 log "Atualizando initramfs (modulos MacBook e GPUs antigas)..."
 in_chroot update-initramfs -u -k all >/dev/null 2>&1 \
     || die "Falha ao atualizar o initramfs com o hook de hardware do Clover."
-for p in clover-archive-keyring clover-repo clover-base-config clover-magic clover-calamares yogurt; do
+for p in $LOCAL_PKGS; do
     in_chroot dpkg-query -W -f='${Status}' "$p" 2>/dev/null | grep -q "install ok installed" \
         || die "Pacote local $p não ficou instalado corretamente."
 done
-# Catalogo AppStream da Loja (Discover): o Devuan nao publica os dados DEP-11.
-log "Baixando o catalogo AppStream da Loja (Discover)..."
-in_chroot /usr/local/bin/clover-store-catalog >/dev/null 2>&1 \
-    || log "AVISO: catalogo da Loja nao baixado agora (o clover-store-catalog tenta de novo depois)."
+# Catalogo AppStream da Loja (Discover): so no Desktop/Summit.
+if [ "$CLOVER_DESKTOP" = "1" ]; then
+    log "Baixando o catalogo AppStream da Loja (Discover)..."
+    in_chroot /usr/local/bin/clover-store-catalog >/dev/null 2>&1 \
+        || log "AVISO: catalogo da Loja nao baixado agora (o clover-store-catalog tenta de novo depois)."
+fi
 rm -f "$CHROOT_DIR"/tmp/clover-*.deb "$CHROOT_DIR"/tmp/yogurt_*.deb
 
 # --- Repositorio APT do Clover pre-instalado no ISO e no sistema instalado ---
@@ -175,16 +203,31 @@ if [ -f "$CHROOT_DIR/etc/default/keyboard" ]; then
 fi
 
 # --- Serviços (SysVinit: update-rc.d, sem systemctl) ---
-log "Habilitando serviços com update-rc.d (sddm, network-manager, zramswap, live-config)..."
-in_chroot update-rc.d network-manager defaults || true
-in_chroot update-rc.d sddm defaults || true
-in_chroot update-rc.d zramswap defaults || true
-in_chroot update-rc.d clover-bootcheck defaults || true
-in_chroot update-rc.d live-config defaults || true
-in_chroot update-rc.d cron defaults || true
-in_chroot update-rc.d cups defaults || true
-in_chroot update-rc.d elogind defaults || true
-in_chroot update-rc.d dbus defaults || true
+if [ "$CLOVER_DESKTOP" = "1" ]; then
+    log "Habilitando serviços do desktop com update-rc.d (sddm, network-manager, zramswap, live-config)..."
+    in_chroot update-rc.d network-manager defaults || true
+    in_chroot update-rc.d sddm defaults || true
+    in_chroot update-rc.d zramswap defaults || true
+    in_chroot update-rc.d clover-bootcheck defaults || true
+    in_chroot update-rc.d live-config defaults || true
+    in_chroot update-rc.d cron defaults || true
+    in_chroot update-rc.d cups defaults || true
+    in_chroot update-rc.d elogind defaults || true
+    in_chroot update-rc.d dbus defaults || true
+else
+    log "Habilitando serviços do servidor com update-rc.d (ssh, ufw, fail2ban, cron, live-config)..."
+    in_chroot update-rc.d network-manager defaults || true
+    in_chroot update-rc.d ssh defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/ufw" ] && in_chroot update-rc.d ufw defaults || true
+    [ -x "$CHROOT_DIR/etc/init.d/fail2ban" ] && in_chroot update-rc.d fail2ban defaults || true
+    in_chroot update-rc.d cron defaults || true
+    in_chroot update-rc.d rsyslog defaults || true
+    in_chroot update-rc.d zramswap defaults || true
+    in_chroot update-rc.d clover-bootcheck defaults || true
+    in_chroot update-rc.d live-config defaults || true
+    in_chroot update-rc.d elogind defaults || true
+    in_chroot update-rc.d dbus defaults || true
+fi
 # No sistema live, o network-manager cuida da rede; o ifupdown não é necessário.
 in_chroot update-rc.d -f networking remove 2>/dev/null || true
 
@@ -248,4 +291,4 @@ rm -f "$CHROOT_DIR/etc/machine-id" \
 # Garante que o usuário live não fica com histórico ou cache.
 rm -rf "$CHROOT_DIR"/root/.cache "$CHROOT_DIR"/root/.local/share/* 2>/dev/null || true
 
-log "Etapa 02 concluída. Tamanho atual do chroot: $(du -sh "$CHROOT_DIR" | cut -f1)"
+log "Etapa 02 concluída ($CLOVER_EDITION_NAME). Tamanho atual do chroot: $(du -sh "$CHROOT_DIR" | cut -f1)"

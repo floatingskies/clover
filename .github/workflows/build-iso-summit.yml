@@ -1,0 +1,140 @@
+name: Build Clover Summit (LTS) ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      squash_comp:
+        description: "Compressão do SquashFS (zstd ou xz)"
+        required: false
+        default: "zstd"
+      zstd_level:
+        description: "Nível de compressão zstd (1-19)"
+        required: false
+        default: "19"
+  push:
+    tags:
+      - "v*"
+    branches:
+      - main
+    paths:
+      - "config/**"
+      - "packaging/**"
+      - "scripts/**"
+      - "Makefile"
+      - ".github/workflows/build-iso-summit.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  verify:
+    name: Verify repo (lint, packaging, policies)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar ferramentas de validação
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck python3-yaml dpkg-dev
+
+      - name: Validar repositório (verify-repo.sh)
+        run: bash scripts/verify-repo.sh --no-iso
+
+  build-iso-summit:
+    name: Build Clover Summit (LTS) ISO amd64 (Devuan estável, SysVinit, kernel LTS)
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar dependências do host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl wget xz-utils gpgv \
+            xorriso squashfs-tools zstd mtools dosfstools \
+            grub-pc-bin grub-efi-amd64-bin grub-common \
+            dpkg-dev python3-yaml ovmf
+
+      - name: Cache do debootstrap e dos pacotes
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/clover-build-summit/cache
+          key: clover-summit-debootstrap-${{ hashFiles('config/editions/summit.env', 'config/sources.list', 'config/packages.list') }}
+          restore-keys: clover-summit-debootstrap-
+
+      - name: Construir a ISO Clover Summit (LTS)
+        env:
+          CLOVER_EDITION: summit
+          CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
+          CLOVER_ZSTD_LEVEL: ${{ inputs.zstd_level || '19' }}
+          CLOVER_WORK: ${{ runner.temp }}/clover-build-summit
+          CLOVER_DIST: ${{ github.workspace }}/dist
+        run: |
+          sudo -E env CLOVER_EDITION=summit CLOVER_ISO_NAME=clover-summit-amd64.iso \
+            CLOVER_WORK="$CLOVER_WORK" CLOVER_DIST="$CLOVER_DIST" \
+            CLOVER_SQUASH_COMP="$CLOVER_SQUASH_COMP" \
+            CLOVER_ZSTD_LEVEL="$CLOVER_ZSTD_LEVEL" \
+            CLOVER_MAX_ISO_MB=2050 \
+            bash scripts/build.sh
+
+      - name: Verificar tamanho (<= 2050 MB) e SHA256SUMS
+        run: make check-size ISO_NAME=clover-summit-amd64.iso MAX_ISO_MB=2050
+
+      - name: Smoke test estrutural da ISO (BIOS+UEFI, kernel, initrd, squashfs)
+        run: bash scripts/verify-repo.sh --iso dist/clover-summit-amd64.iso
+
+      - name: Salvar logs do build
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-summit
+          path: ${{ runner.temp }}/clover-build-summit/logs/*.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publicar ISO e artefatos
+        uses: actions/upload-artifact@v4
+        with:
+          name: clover-summit-iso
+          path: |
+            dist/clover-summit-amd64.iso
+            dist/SHA256SUMS
+            dist/packages.manifest
+            dist/backports.policy
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Preparar notas da release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          source VERSION
+          {
+            echo "## Clover Summit (LTS) ${CLOVER_VERSION}"
+            echo ""
+            echo "- Versão: ${CLOVER_VERSION}"
+            echo "- Edição: Clover Summit (LTS), kernel LTS, Devuan estável"
+            echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo ""
+            echo "### Arquivos"
+            echo ""
+            echo "- \`clover-summit-amd64.iso\`: live e instalação, SysVinit, BIOS e UEFI"
+          } > release-body-summit.md
+
+      - name: Release (tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-body-summit.md
+          files: |
+            dist/clover-summit-amd64.iso
+            dist/SHA256SUMS
+            dist/packages.manifest
+            dist/backports.policy
+          generate_release_notes: true

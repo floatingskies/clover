@@ -45,7 +45,7 @@ case "$1" in
             fi
         done
         for t in breeze breeze-dark; do
-            for s in 16 22 24 32 64 96; do
+            for s in 16 22 24 32 48 64 96; do
                 divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde.svg"
                 divert_breeze "/usr/share/icons/$t/places/$s/start-here-kde-plasma.svg"
             done

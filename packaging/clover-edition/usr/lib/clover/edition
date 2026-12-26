@@ -1,0 +1,4 @@
+# Clover edition identity (written by scripts/make-local-pkgs.sh)
+EDITION="@EDITION@"
+EDITION_NAME="@EDITION_NAME@"
+EDITION_KIND="@EDITION_KIND@"

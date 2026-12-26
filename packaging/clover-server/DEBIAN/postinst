@@ -1,0 +1,19 @@
+#!/bin/sh
+# Clover Server - postinst
+# Enables SSH and cron with update-rc.d (SysVinit, no systemctl) and reloads
+# sshd when it is already running. Safe to run more than once.
+set -e
+
+if [ "$1" = "configure" ]; then
+    update-rc.d ssh defaults >/dev/null 2>&1 || true
+    update-rc.d cron defaults >/dev/null 2>&1 || true
+    [ -x /etc/init.d/fail2ban ] && update-rc.d fail2ban defaults >/dev/null 2>&1 || true
+    if [ -x /etc/init.d/ssh ] && /etc/init.d/ssh status >/dev/null 2>&1; then
+        /etc/init.d/ssh reload >/dev/null 2>&1 || true
+    fi
+    if [ -d /run/systemd/system ]; then
+        echo "WARNING: systemd was detected. Clover Server expects SysVinit." >&2
+    fi
+fi
+
+exit 0

@@ -67,14 +67,12 @@ scheme), hinting hintslight/RGB and 96 DPI in /etc/fonts/conf.d/99-clover-hintin
 /etc/gtk-3.0/settings.ini, /etc/gtk-4.0/settings.ini and kdeglobals.
 clover-typography-sync adds only missing keys to an existing user profile.
 
-Extra GTK themes: Breeze, Clover, Raspberry and Pop (light and dark).
-Open Clover Control Center > Appearance and click a theme, or run:
+Clover Breath (light and dark, the default) and Breeze (light and dark) are
+the two looks. Open Clover Control Center > Appearance and click a theme, or:
   clover-look breath
   clover-look breath-dark
   clover-look breeze
-  clover-look clover
-  clover-look raspberry
-  clover-look pop
+  clover-look breeze-dark
   clover-look light     (same as breath)
   clover-look dark      (same as breath-dark)
 
