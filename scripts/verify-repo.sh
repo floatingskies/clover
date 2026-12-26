@@ -1941,6 +1941,154 @@ else
     fail "Control Center icon resolver or system-help missing"
 fi
 
+# --- Shared clover-ui: tokens, icon resolver, metrics guards and profile flags ---
+UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
+if [ -s "$UI_MOD" ] \
+    && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.10$' packaging/clover-ui/DEBIAN/control \
+    && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
+    && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
+    && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
+    && grep -q 'clover-ui' scripts/build-repo.sh \
+    && python3 - <<'PYUI'
+import os, sys
+sys.path.insert(0, 'packaging/clover-ui/usr/lib/clover/ui')
+import clover_ui as ui
+for need in ('TOKENS', 'ICON_ALIASES', 'LOCAL_ICONS', 'IconResolver', 'clamp_label',
+             'read_mem_usage', 'read_disk_usage', 'read_kernel', 'read_init', 'split_suggestion',
+             'detect_profile', 'features', 'action_enabled', 'load_script_module'):
+    assert hasattr(ui, need), need
+r = ui.IconResolver(None)
+tok = r.resolve('applications-office')
+assert tok and tok != '?', tok
+assert '?' not in ui.read_metric(lambda: '?')
+assert ui.read_mem_usage() not in ('', '?') and ui.read_disk_usage('/') not in ('', '?')
+assert ui.detect_profile({'CLOVER_EDITION': 'LTS', 'EDITION': 'summit'}) == 'summit'
+assert ui.detect_profile({'EDITION': 'server'}) == 'server'
+assert ui.features('summit')['backports'] is False and ui.features('summit')['summit_lts'] is True
+assert ui.features('server')['server_tools'] is True
+assert ui.action_enabled({'profiles': ['server']}, 'desktop') is False
+cause, hint = ui.split_suggestion('Something failed (run: sudo clover-migrate).')
+assert hint == 'run: sudo clover-migrate', (cause, hint)
+print('clover-ui ok')
+PYUI
+then
+    ok "clover-ui: shared tokens, deterministic icon resolver, guarded metrics (no '?' fallback), Summit/Server profile flags, packaged dependency"
+else
+    fail "clover-ui module, package, dependencies or profile checks failed"
+fi
+
+# --- Hub pages: integrated utilities reuse the shared backends ---
+CENTRAL="packaging/clover-magic/usr/local/bin/central-clover"
+if grep -q 'import clover_ui' "$CENTRAL" \
+    && grep -q 'clover_ui.load_script_module' "$CENTRAL" \
+    && grep -q 'def open_page' "$CENTRAL" \
+    && grep -q 'def close_page' "$CENTRAL" \
+    && grep -q 'def page_doctor' "$CENTRAL" \
+    && grep -q 'def page_services' "$CENTRAL" \
+    && grep -q 'def page_rescue' "$CENTRAL" \
+    && grep -q 'def page_updates' "$CENTRAL" \
+    && grep -q 'def page_hardening' "$CENTRAL" \
+    && grep -q '"page": "doctor"' "$CENTRAL" \
+    && grep -q '"page": "services"' "$CENTRAL" \
+    && grep -q '"page": "rescue"' "$CENTRAL" \
+    && grep -q '"page": "updates"' "$CENTRAL" \
+    && grep -q '"page": "hardening"' "$CENTRAL" \
+    && grep -q 'Open in own window' "$CENTRAL" \
+    && grep -q 'View command' "$CENTRAL" \
+    && grep -q 'read_mem_usage' "$CENTRAL" \
+    && grep -q 'read_disk_usage' "$CENTRAL" \
+    && grep -q 'detect_profile' "$CENTRAL" \
+    && ! grep -q 'return "?"' "$CENTRAL" \
+    && ! grep -q 'Central de Controle do Clover' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name\[pt_BR\]=Central Clover$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name\[pt_BR\]=Central Clover$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run updates 2>/dev/null | grep -q 'updates page' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run hardening 2>/dev/null | grep -q 'hardening page' \
+    && CLOVER_PROFILE=server python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run 2>/dev/null | grep -q '^server ' ; then
+    ok "Central Clover hub: integrated pages (doctor, services, rescue, updates, hardening) + own-window launch, profile flags (Summit/Server), guarded metrics, short desktop name"
+else
+    fail "Central Clover hub pages, profile flags, metrics guards or desktop name missing"
+fi
+# Server-only actions must stay hidden as GUI actions on Summit/Desktop (profile filter in visible_actions).
+if python3 - <<'PYHUB'
+import os, subprocess, sys
+out = subprocess.run([sys.executable, 'packaging/clover-magic/usr/local/bin/central-clover', '--text'],
+                     capture_output=True, text=True, env={**os.environ, 'CLOVER_PROFILE': 'summit'}).stdout
+assert 'server' not in [l.split()[0] for l in out.splitlines() if l.startswith('  ')], 'server action visible on Summit'
+assert 'clover_ui' in open('packaging/clover-magic/usr/local/bin/central-clover', encoding='utf-8').read()
+print('hub profile filter ok')
+PYHUB
+then
+    ok "Central Clover profile filter: Summit hides desktop-only server helpers in text output"
+else
+    fail "Central Clover profile filter failed"
+fi
+
+# --- Clover Rescue: human descriptions, command behind 'View command' ---
+RESCUE_SCRIPT="packaging/clover-magic/usr/local/bin/clover-rescue"
+if grep -q 'def show_command' "$RESCUE_SCRIPT" \
+    && grep -q 'View command' "$RESCUE_SCRIPT" \
+    && grep -q '"desc":' "$RESCUE_SCRIPT" \
+    && grep -q 'def launch_tool' "$RESCUE_SCRIPT" \
+    && grep -q 'This tool is not installed.' "$RESCUE_SCRIPT" \
+    && ! grep -q 'Gtk.Label(label=cmd)' "$RESCUE_SCRIPT" \
+    && python3 "$RESCUE_SCRIPT" --text 2>/dev/null | grep -q 'Recover lost partitions' \
+    && python3 "$RESCUE_SCRIPT" --dry-run 2>/dev/null | grep -q 'pkexec /usr/sbin/gparted'; then
+    ok "Clover Rescue: human descriptions, 'View command' audit button, readable missing-tool/error messages, raw commands hidden from the list"
+else
+    fail "Clover Rescue still exposes raw commands or lacks readable descriptions"
+fi
+
+# --- Clover Doctor: every warning/failure has a cause + suggested action ---
+if python3 - <<'PYDOC'
+import os, re, subprocess, sys, tempfile
+sys.path.insert(0, 'packaging/clover-ui/usr/lib/clover/ui')
+import clover_ui
+env = {**os.environ, 'HOME': tempfile.mkdtemp(prefix='clover-doc-')}
+out = subprocess.run(['bash', 'packaging/clover-magic/usr/local/bin/clover-doctor', '--text'],
+                     capture_output=True, text=True, env=env).stdout
+bad = []
+count = 0
+for line in out.splitlines():
+    m = re.match(r'^\[ (WARN|FAIL) \]\s+(.*)$', line)
+    if m:
+        count += 1
+        cause, hint = clover_ui.split_suggestion(m.group(2))
+        if not hint:
+            bad.append(m.group(2))
+assert count > 0, 'doctor produced no warnings on this host'
+assert not bad, 'warnings without suggested action: %r' % bad
+gui = open('packaging/clover-magic/usr/local/bin/clover-doctor-gui', encoding='utf-8').read()
+assert 'split_suggestion' in gui and 'Suggested action' in gui, 'doctor GUI does not show suggested action'
+print('doctor suggestions ok')
+PYDOC
+then
+    ok "Clover Doctor: every warning/failure carries cause + suggested action (CLI) and the GUI shows a 'Suggested action' line"
+else
+    fail "Clover Doctor warnings without cause/suggested action"
+fi
+
+# --- Yogurt grid/sidebar polish: shared tokens, clamped cards, resolved icons ---
+YOG_GUI="packaging/yogurt/usr/local/bin/yogurt-gui"
+if grep -q 'import clover_ui' "$YOG_GUI" \
+    && grep -q 'clamp_label' "$YOG_GUI" \
+    && grep -q 'TOKENS.SIDEBAR_WIDTH' "$YOG_GUI" \
+    && grep -q 'TOKENS.GRID_CARD_HEIGHT' "$YOG_GUI" \
+    && grep -q 'IconResolver' "$YOG_GUI" \
+    && grep -q 'restyle_categories' "$YOG_GUI" \
+    && grep -q 'caption' "$YOG_GUI" \
+    && python3 - <<'PYYOG'
+import ast
+ast.parse(open('packaging/yogurt/usr/local/bin/yogurt-gui', encoding='utf-8').read())
+print('yogurt polish ok')
+PYYOG
+then
+    ok "Yogurt GUI polish: clover-ui icon resolver, clamped title/summary cards with uniform height, compact backend badge, unified sidebar with selection contrast"
+else
+    fail "Yogurt GUI grid/sidebar polish missing"
+fi
+
 # --- Version and branding ---
 if grep -q '^CLOVER_VERSION="26.12.10"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
     && grep -q '^CLOVER_NEXT_VERSION="26.12.11"$' VERSION \
@@ -2280,7 +2428,7 @@ PYDATE
         fail "repository: Release Date is in the future (APT would say 'not valid yet')"
     fi
     if [ -s "$RPACK" ]; then
-        for need in clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
+        for need in clover-ui clover-base-config clover-magic clover-calamares clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
             grep -qx "Package: $need" "$RPACK" && ok "repository has $need" || fail "repository without $need"
         done
         if grep -qE '^Version: .*\+clover[0-9]+' "$RPACK"; then
