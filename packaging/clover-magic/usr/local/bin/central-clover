@@ -1094,6 +1094,8 @@ def run_gui():
     })
 
     def setup_icon_theme():
+        if clover_ui is not None:
+            return clover_ui.setup_icon_theme(Gtk)
         try:
             theme = Gtk.IconTheme.get_default()
         except Exception:
@@ -1101,7 +1103,7 @@ def run_gui():
         if theme is None:
             return None
         try:
-            if not theme.has_icon("preferences-system") and os.path.isfile(BREEZE_INDEX):
+            if theme.lookup_icon("user-home", 24, 0) is None and os.path.isfile(BREEZE_INDEX):
                 theme.set_custom_theme("breeze")
         except Exception:
             pass

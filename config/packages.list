@@ -172,6 +172,9 @@ breeze-gtk-theme
 # breeze-icon-theme (kf6-breeze-icon-theme): tema de ícones Breeze colorido.
 # Sem ele, os ícones do GTK (Central, Boas-vindas, Serviços) ficam em branco.
 breeze-icon-theme
+# librsvg2-common: carregador SVG do gdk-pixbuf. Os ícones do Breeze são SVG;
+# sem ele o GTK mostra o placeholder genérico no lugar de cada ícone.
+librsvg2-common
 # Modulos do Sistema (KCM) que o kde-plasma-desktop so recomenda e por isso
 # faltavam com --no-install-recommends: monitores (kscreen), energia/bateria
 # (powerdevil), Bluetooth (bluedevil), atualizacoes (kde-config-updates),

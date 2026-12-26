@@ -187,6 +187,44 @@ LOCAL_ICONS = {
     ),
 }
 
+# When GTK cannot decode SVG icons (gdk-pixbuf SVG loader missing, i.e.
+# librsvg2-common not installed), theme.has_icon() can still be True while
+# lookup_icon() fails and GTK paints a generic placeholder. For that case,
+# map semantic icons to PNG icons that GTK can always render: bundled Clover
+# artwork or PNG app icons already on disk.
+SEMANTIC_PNG = {
+    "utilities-system-monitor": ("clover-doctor",),
+    "preferences-system": ("clover-services",),
+    "applications-system": ("clover-services",),
+    "preferences-system-services": ("clover-services",),
+    "preferences-other": ("clover-services",),
+    "applications-utilities": ("clover-services",),
+    "preferences-desktop": ("clover-services",),
+    "tools-wizard": ("clover-services",),
+    "applications-office": ("libreoffice-startcenter", "clover-install"),
+    "x-office-document": ("libreoffice-writer", "clover-install"),
+    "x-office-spreadsheet": ("libreoffice-calc", "clover-install"),
+    "x-office-presentation": ("libreoffice-impress", "clover-install"),
+    "system-help": ("clover-help",),
+    "help-browser": ("clover-help",),
+    "help-about": ("clover-help",),
+    "help-contents": ("clover-help",),
+    "system-software-install": ("clover-install",),
+    "system-software-update": ("clover-install",),
+    "package-x-generic": ("clover-install",),
+    "applications-other": ("clover-install",),
+    "drive-harddisk": ("clover-rescue",),
+    "drive-harddisk-root": ("clover-rescue",),
+    "drive-removable-media": ("clover-rescue",),
+    "user-home": ("clover-tux",),
+    "system-users": ("clover-tux",),
+    "computer": ("clover-logo",),
+}
+PNG_CONTEXTS = ("apps", "devices", "actions", "places", "status", "mimetypes", "categories")
+PNG_SIZES = (256, 128, 96, 64, 48, 32, 24, 22, 16)
+PNG_THEME_BASES = ("/usr/share/icons/hicolor", "/usr/local/share/icons/hicolor")
+PNG_PIXMAP_DIRS = ("/usr/share/pixmaps", "/usr/local/share/pixmaps")
+
 # Last-resort crisp fallback: a bundled Clover icon if present, otherwise the
 # theme's generic executable icon. Never a blank document sheet.
 FALLBACK_ICON = "application-x-executable"
@@ -226,24 +264,68 @@ class IconResolver:
         if local:
             self.local.update(local)
         self.cache = cache if cache is not None else {}
+        self._lookup = {}
+        self._png = {}
 
     def set_theme(self, theme):
         self.theme = theme
         self.cache.clear()
+        self._lookup.clear()
+        self._png.clear()
 
     def theme_has(self, name):
         if not name or self.theme is None:
             return False
+        if name in self._lookup:
+            return self._lookup[name]
+        ok = False
         try:
-            return bool(self.theme.has_icon(name))
+            # lookup_icon() only succeeds when GTK can decode the icon.
+            # has_icon() can be True for SVG icons that fail to load when
+            # the gdk-pixbuf SVG loader (librsvg2-common) is missing.
+            ok = self.theme.lookup_icon(name, 24, 0) is not None
         except Exception:
-            return False
+            ok = False
+        self._lookup[name] = ok
+        return ok
 
     def _local_file(self, name):
         for path in self.local.get(name, ()):
             if os.path.isfile(path):
                 return path
         return ""
+
+    def _png_file(self, name):
+        if not name or "/" in name:
+            return self._png.get(name, "")
+        if name in self._png:
+            return self._png[name]
+        found = ""
+        for base in PNG_THEME_BASES:
+            for size in PNG_SIZES:
+                size_dir = os.path.join(base, f"{size}x{size}")
+                for context in PNG_CONTEXTS:
+                    path = os.path.join(size_dir, context, name + ".png")
+                    if os.path.isfile(path):
+                        found = path
+                        break
+                if found:
+                    break
+            if found:
+                break
+        if not found:
+            for folder in PNG_PIXMAP_DIRS:
+                path = os.path.join(folder, name + ".png")
+                if os.path.isfile(path):
+                    found = path
+                    break
+        self._png[name] = found
+        return found
+
+    def _png_for_name(self, png_name):
+        if png_name.startswith("clover-"):
+            return self._local_file(png_name) or self._png_file(png_name)
+        return self._png_file(png_name) or self._local_file(png_name)
 
     def _candidates(self, name):
         out = []
@@ -280,11 +362,20 @@ class IconResolver:
             if local_path:
                 self.cache[key] = local_path
                 return local_path
+            png_path = self._png_file(cand)
+            if png_path:
+                self.cache[key] = png_path
+                return png_path
+            for png_name in SEMANTIC_PNG.get(cand, ()):
+                png_path = self._png_for_name(png_name)
+                if png_path:
+                    self.cache[key] = png_path
+                    return png_path
         for cand in GENERIC_ICONS:
             if self.theme_has(cand):
                 self.cache[key] = cand
                 return cand
-            local_path = self._local_file(cand)
+            local_path = self._local_file(cand) or self._png_for_name(cand) or self._png_file(cand)
             if local_path:
                 self.cache[key] = local_path
                 return local_path
@@ -312,7 +403,8 @@ def setup_icon_theme(Gtk, prefer="breeze"):
     if theme is None:
         return None
     try:
-        if not theme.has_icon("preferences-system") and os.path.isfile(f"/usr/share/icons/{prefer}/index.theme"):
+        usable = theme.lookup_icon("user-home", 24, 0) is not None
+        if not usable and os.path.isfile(f"/usr/share/icons/{prefer}/index.theme"):
             theme.set_custom_theme(prefer)
     except Exception:
         pass

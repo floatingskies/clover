@@ -162,7 +162,8 @@ def run_gui(initial_search=None):
 
     def theme_has(name):
         try:
-            return bool(name and theme and theme.has_icon(name))
+            # lookup_icon() only succeeds when GTK can decode the icon.
+            return bool(name and theme and theme.lookup_icon(name, 24, 0) is not None)
         except Exception:
             return False
 

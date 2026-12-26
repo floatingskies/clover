@@ -1950,17 +1950,44 @@ if [ -s "$UI_MOD" ] \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
     && grep -q 'clover-ui' scripts/build-repo.sh \
+    && grep -q 'librsvg2-common' packaging/clover-ui/DEBIAN/control \
+    && grep -q 'librsvg2-common' config/packages.list \
     && python3 - <<'PYUI'
 import os, sys
 sys.path.insert(0, 'packaging/clover-ui/usr/lib/clover/ui')
 import clover_ui as ui
-for need in ('TOKENS', 'ICON_ALIASES', 'LOCAL_ICONS', 'IconResolver', 'clamp_label',
+for need in ('TOKENS', 'ICON_ALIASES', 'LOCAL_ICONS', 'SEMANTIC_PNG', 'IconResolver', 'clamp_label',
              'read_mem_usage', 'read_disk_usage', 'read_kernel', 'read_init', 'split_suggestion',
              'detect_profile', 'features', 'action_enabled', 'load_script_module'):
     assert hasattr(ui, need), need
 r = ui.IconResolver(None)
 tok = r.resolve('applications-office')
 assert tok and tok != '?', tok
+
+class FakeTheme:
+    # Mimics a theme where has_icon() lies but GTK cannot decode the icon.
+    def has_icon(self, name):
+        return True
+    def lookup_icon(self, name, size, flags):
+        return None
+
+r2 = ui.IconResolver(FakeTheme())
+assert r2.theme_has('applications-office') is False
+r2.local = {k: () for k in r2.local}
+r2._png = {}
+r2._bundled_fallback = lambda: ui.FALLBACK_ICON
+orig_png = ui.IconResolver._png_file
+orig_sem = dict(ui.SEMANTIC_PNG)
+try:
+    ui.IconResolver._png_file = lambda self, name: ''
+    ui.SEMANTIC_PNG.clear()
+    tok2 = r2.resolve('applications-office')
+    assert tok2 == ui.FALLBACK_ICON, tok2
+finally:
+    ui.IconResolver._png_file = orig_png
+    ui.SEMANTIC_PNG.clear()
+    ui.SEMANTIC_PNG.update(orig_sem)
+assert isinstance(ui.SEMANTIC_PNG.get('preferences-system'), tuple)
 assert '?' not in ui.read_metric(lambda: '?')
 assert ui.read_mem_usage() not in ('', '?') and ui.read_disk_usage('/') not in ('', '?')
 assert ui.detect_profile({'CLOVER_EDITION': 'LTS', 'EDITION': 'summit'}) == 'summit'
