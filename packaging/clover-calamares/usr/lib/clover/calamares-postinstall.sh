@@ -7,46 +7,64 @@ set -e
 
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
+pkg_installed() {
+    dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
 # --- Edition ---
 EDITION=desktop
 [ -r /etc/clover/edition ] && EDITION="$(cat /etc/clover/edition 2>/dev/null || echo desktop)"
 
 # Netinstall: derive the final edition from the packages the user selected.
 if [ "$EDITION" = "netinstall" ]; then
-    if dpkg-query -W -f='${Status}' clover-server 2>/dev/null | grep -q 'install ok installed'; then
+    if pkg_installed clover-server; then
         EDITION=server
-    elif dpkg-query -W -f='${Status}' plasma-workspace 2>/dev/null | grep -q 'install ok installed'; then
+    elif pkg_installed plasma-desktop || pkg_installed plasma-workspace || pkg_installed kwin-x11; then
         KERNELS="$(ls /boot/vmlinuz-* 2>/dev/null | wc -l)"
-        if [ "$KERNELS" -ge 2 ]; then EDITION=desktop; else EDITION=summit; fi
+        if [ "$KERNELS" -lt 2 ] && pkg_installed libreoffice-writer; then
+            EDITION=summit
+        else
+            EDITION=desktop
+        fi
     else
         EDITION=server
     fi
-    printf '%s\n' "$EDITION" > /etc/clover/edition
-    chmod 0644 /etc/clover/edition
 fi
 
-# Apply the edition identity to os-release/lsb-release (netinstall or any edition).
 case "$EDITION" in
-    server) EDITION_NAME="Clover Server (Server)"; EDITION_KIND="Server" ;;
-    summit) EDITION_NAME="Clover Summit (LTS)"; EDITION_KIND="LTS" ;;
+    server) EDITION_NAME="Clover Server"; EDITION_KIND="Server" ;;
+    summit) EDITION_NAME="Clover Summit"; EDITION_KIND="LTS" ;;
     *) EDITION_NAME="Clover GNU/Linux"; EDITION_KIND="Desktop" ;;
 esac
-ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
-[ -n "$ver" ] || ver="26.12"
-for f in /etc/os-release /usr/lib/os-release; do
-    [ -f "$f" ] || continue
-    sed -i \
-        -e "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" \
-        -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" \
-        -e "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
-    if ! grep -q '^CLOVER_EDITION=' "$f"; then
-        printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
+
+# Update the per-edition identity package data, then apply it to os-release,
+# lsb-release and /etc/clover/edition.
+mkdir -p /etc/clover /usr/lib/clover
+cat > /usr/lib/clover/edition <<EOF
+EDITION="$EDITION"
+EDITION_NAME="$EDITION_NAME"
+EDITION_KIND="$EDITION_KIND"
+EOF
+if [ -x /usr/lib/clover/apply-edition ]; then
+    /usr/lib/clover/apply-edition
+else
+    ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
+    [ -n "$ver" ] || ver="26.12"
+    for f in /etc/os-release /usr/lib/os-release; do
+        [ -f "$f" ] || continue
+        sed -i \
+            -e "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" \
+            -e "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" \
+            -e "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
+        grep -q '^CLOVER_EDITION=' "$f" || printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
+    done
+    if [ -f /etc/lsb-release ]; then
+        sed -i \
+            -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
+            -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
     fi
-done
-if [ -f /etc/lsb-release ]; then
-    sed -i \
-        -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
-        -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
+    printf '%s\n' "$EDITION" > /etc/clover/edition
+    chmod 0644 /etc/clover/edition
 fi
 
 # --- Live system leftovers ---
@@ -66,13 +84,22 @@ if [ "$EDITION" = "server" ]; then
     apt-get autoremove --purge -y >/dev/null 2>&1 || true
     rm -rf /etc/calamares /usr/share/calamares 2>/dev/null || true
 else
-    # --- SDDM: remove live autologin, keep Breeze theme ---
+    # --- SDDM: X11 Plasma session and no live autologin ---
     mkdir -p /etc/sddm.conf.d
     cat > /etc/sddm.conf.d/10-clover.conf <<'EOF'
 [General]
 Numlock=on
+
+[Autologin]
+Session=plasmax11.desktop
 EOF
     chmod 0644 /etc/sddm.conf.d/10-clover.conf
+    # Only the Plasma X11 session (kwin-x11) is offered; wayland sessions are
+    # disabled so SDDM never starts a black Wayland screen.
+    for f in /usr/share/wayland-sessions/*.desktop; do
+        [ -e "$f" ] || continue
+        mv "$f" "$f.clover-disabled" 2>/dev/null || true
+    done
 fi
 
 # Keyboard: keep the layout chosen in Calamares. Only set a neutral default
@@ -87,6 +114,23 @@ EOF
 fi
 if command -v setupcon >/dev/null 2>&1; then
     setupcon --force >/dev/null 2>&1 || true
+fi
+
+# --- machine-id valido (elogind/D-Bus nao iniciam com /etc/machine-id vazio) ---
+if [ ! -s /etc/machine-id ]; then
+    if [ -s /var/lib/dbus/machine-id ]; then
+        cp /var/lib/dbus/machine-id /etc/machine-id
+    elif command -v dbus-uuidgen >/dev/null 2>&1; then
+        dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+    else
+        _mid="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
+        [ "${#_mid}" -eq 32 ] && printf '%s\n' "$_mid" > /etc/machine-id
+    fi
+fi
+[ -s /etc/machine-id ] && chmod 0444 /etc/machine-id 2>/dev/null || true
+if [ ! -s /var/lib/dbus/machine-id ] && [ -s /etc/machine-id ]; then
+    mkdir -p /var/lib/dbus
+    cp /etc/machine-id /var/lib/dbus/machine-id 2>/dev/null || true
 fi
 
 # --- Services enabled at boot (SysVinit) ---
@@ -151,4 +195,5 @@ if [ -x /usr/sbin/update-grub ]; then
     /usr/sbin/update-grub >/dev/null 2>&1 || true
 fi
 
+rm -f /var/tmp/clover-postinstall.sh 2>/dev/null || true
 exit 0

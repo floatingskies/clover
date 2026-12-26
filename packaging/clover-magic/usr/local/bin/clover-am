@@ -15,6 +15,7 @@ Usage:
 """
 import os
 import shlex
+import shutil
 import signal
 import subprocess
 import sys
@@ -24,12 +25,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import BOLD, CYAN, DIM, GREEN, RED, YELLOW, paint, tr
 
 APP_NAME = "Clover AM"
-APP_VERSION = "26.12.8"
+APP_VERSION = "26.12.10"
 AM = "/usr/local/bin/am"
 AM_CORE = "/opt/am/APP-MANAGER"
 AM_GUI = "/usr/local/bin/am-gui"
-GUI_CANDIDATES = ("/usr/local/bin/am-gui", "/opt/am-gui/am-gui")
 MAGIC = "/usr/local/bin/clover-magic-cmd"
+
+
+def gui_candidates():
+    home = os.path.expanduser("~")
+    xdg_bin = os.environ.get("XDG_BIN_HOME") or os.path.join(home, ".local", "bin")
+    return (
+        os.path.join(xdg_bin, "am-gui"),
+        AM_GUI,
+        "/opt/am-gui/am-gui",
+        os.path.join(home, ".local", "opt", "am-gui", "am-gui"),
+        os.path.join(home, ".local", "AM", "am-gui", "am-gui"),
+        os.path.join(home, "Applications", "am-gui"),
+    )
 
 TERMINAL_SH = (
     'echo "AM (AppImage manager) - quick commands"; '
@@ -44,9 +57,12 @@ TERMINAL_CMD = "konsole --title \"Clover AM\" -e sh -c " + shlex.quote(TERMINAL_
 
 
 def gui_path():
-    for path in GUI_CANDIDATES:
+    for path in gui_candidates():
         if os.path.isfile(path) and os.access(path, os.X_OK):
             return path
+    found = shutil.which("am-gui")
+    if found:
+        return found
     return None
 
 
@@ -63,7 +79,7 @@ def actions():
             "id": "open-gui",
             "title": tr("Open AM-GUI"),
             "desc": tr("Open the AM-GUI graphical store to search, install, update and remove AppImage apps."),
-            "cmd": "/usr/local/bin/am-gui",
+            "cmd": gui_path() or "/usr/local/bin/am-gui",
             "mode": "gui",
         },
         {

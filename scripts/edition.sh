@@ -4,7 +4,7 @@
 # Loads config/editions/<edition>.env (desktop, summit, server) and exports
 # the edition variables used by the build scripts:
 #   CLOVER_EDITION        desktop | summit | server
-#   CLOVER_EDITION_NAME   display name (Clover GNU/Linux, Clover Summit (LTS), Clover Server (Server))
+#   CLOVER_EDITION_NAME   display name (Clover GNU/Linux, Clover Summit, Clover Server)
 #   CLOVER_EDITION_KIND   Desktop | LTS | Server
 #   CLOVER_ISO_NAME       ISO file name
 #   CLOVER_PACKAGES_LIST  absolute path to the package list

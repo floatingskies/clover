@@ -39,7 +39,7 @@ import subprocess
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.8"
+APP_VERSION = "26.12.10"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -74,13 +74,31 @@ def is_installed_system():
     return not is_live_system()
 
 
+def resolve_program(exe):
+    """Resolve a command name with PATH (systemsettings, clover-look, ...)."""
+    if not exe:
+        return None
+    if os.path.sep in exe:
+        return exe if os.path.isfile(exe) and os.access(exe, os.X_OK) else None
+    found = shutil.which(exe)
+    if found:
+        return found
+    for folder in ("/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"):
+        cand = os.path.join(folder, exe)
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return None
+
+
 def spawn_detached(args):
     """Start a program detached from this window."""
     if not args:
         return False, "No program given."
     exe = args[0]
-    if not (os.path.isfile(exe) and os.access(exe, os.X_OK)):
+    resolved = resolve_program(exe)
+    if not resolved:
         return False, f"Program not found: {exe}"
+    args = [resolved] + list(args[1:])
     try:
         subprocess.Popen(
             args,
@@ -881,7 +899,7 @@ ACTIONS = [
         "title": "Clover Help",
         "desc": "Quick guide: internet, apps, updates, themes, init freedom, drivers and installation.",
         "cat": "tools",
-        "icon": "help-contents",
+        "icon": "system-help",
         "badge": "Help",
         "pkgs": [],
         "tool": HELP,
@@ -982,6 +1000,75 @@ def run_gui():
             file=sys.stderr,
         )
         return 1
+
+    # --- Icon detection: use the active theme, prefer Breeze when the theme
+    # cannot find core system icons, and fall back to an existing icon so no
+    # card ever shows a blank icon. ---
+    BREEZE_INDEX = "/usr/share/icons/breeze/index.theme"
+    ICON_ALIASES = {
+        "help-contents": ("system-help", "help-about"),
+        "bluetooth": ("preferences-system-bluetooth", "preferences-system"),
+        "drive-harddisk-system": ("drive-harddisk-root", "drive-harddisk"),
+        "multimedia-video-player": ("video-x-generic", "video-display"),
+        "software-update-available-symbolic": ("system-software-update", "view-refresh"),
+        "emblem-ok": ("emblem-ok-symbolic", "dialog-ok-apply", "emblem-default"),
+        "emblem-ok-symbolic": ("emblem-ok-symbolic", "dialog-ok-apply", "emblem-default"),
+        "application-x-executable": ("application-x-executable", "preferences-other"),
+    }
+    FALLBACK_ICONS = ("application-x-executable", "image-missing", "preferences-other")
+
+    def setup_icon_theme():
+        try:
+            theme = Gtk.IconTheme.get_default()
+        except Exception:
+            return None
+        if theme is None:
+            return None
+        try:
+            if not theme.has_icon("preferences-system") and os.path.isfile(BREEZE_INDEX):
+                theme.set_custom_theme("breeze")
+        except Exception:
+            pass
+        return theme
+
+    ICON_THEME = setup_icon_theme()
+    ICON_CACHE = {}
+
+    def resolve_icon(name):
+        if not name:
+            return "application-x-executable"
+        if name in ICON_CACHE:
+            return ICON_CACHE[name]
+        candidates = [name]
+        candidates.extend(ICON_ALIASES.get(name, ()))
+        if name.endswith("-symbolic"):
+            candidates.append(name[:-9])
+            candidates.extend(ICON_ALIASES.get(name[:-9], ()))
+        else:
+            candidates.append(name + "-symbolic")
+        candidates.extend(FALLBACK_ICONS)
+        chosen = FALLBACK_ICONS[0]
+        for cand in candidates:
+            try:
+                if ICON_THEME is not None and ICON_THEME.has_icon(cand):
+                    chosen = cand
+                    break
+            except Exception:
+                continue
+        else:
+            try:
+                if ICON_THEME is not None and ICON_THEME.lookup_icon(chosen, 24, 0) is None:
+                    chosen = "application-x-executable"
+            except Exception:
+                pass
+        ICON_CACHE[name] = chosen
+        return chosen
+
+    def make_icon(name, size=Gtk.IconSize.MENU, pixel=None):
+        img = Gtk.Image.new_from_icon_name(resolve_icon(name), size)
+        if pixel:
+            img.set_pixel_size(pixel)
+        return img
 
     def read_file(path, default=""):
         try:
@@ -1120,8 +1207,7 @@ def run_gui():
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
             box.set_border_width(12)
             head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-            ic = Gtk.Image.new_from_icon_name(icon_name, Gtk.IconSize.MENU)
-            ic.set_pixel_size(20)
+            ic = make_icon(icon_name, Gtk.IconSize.MENU, 20)
             head.pack_start(ic, False, False, 0)
             lbl = Gtk.Label(label=label)
             lbl.set_xalign(0)
@@ -1154,9 +1240,8 @@ def run_gui():
             self.add(box)
 
             top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            ic = Gtk.Image.new_from_icon_name(action.get("icon", "application-x-executable"),
-                                              Gtk.IconSize.DIALOG)
-            ic.set_pixel_size(40)
+            ic = make_icon(action.get("icon", "application-x-executable"),
+                           Gtk.IconSize.DIALOG, 40)
             top.pack_start(ic, False, False, 0)
 
             tcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
@@ -1186,7 +1271,7 @@ def run_gui():
             state = self._state()
             if state[0]:
                 sicon = "emblem-ok-symbolic" if state[0] == "Installed" else "software-update-available-symbolic"
-                sic = Gtk.Image.new_from_icon_name(sicon, Gtk.IconSize.MENU)
+                sic = make_icon(sicon, Gtk.IconSize.MENU)
                 sic.set_valign(Gtk.Align.START)
                 sic.set_tooltip_text(tr(state[0]))
                 top.pack_end(sic, False, False, 0)
@@ -1207,7 +1292,7 @@ def run_gui():
                 st.set_xalign(0)
                 st.get_style_context().add_class("dim-label")
                 foot.pack_start(st, True, True, 0)
-            arrow = Gtk.Image.new_from_icon_name("go-next-symbolic", Gtk.IconSize.MENU)
+            arrow = make_icon("go-next-symbolic", Gtk.IconSize.MENU)
             arrow.set_halign(Gtk.Align.END)
             foot.pack_end(arrow, False, False, 0)
             box.pack_start(foot, False, False, 0)
@@ -1370,13 +1455,14 @@ def run_gui():
             header.set_subtitle(f"Clover GNU/Linux 26.12 · kernel {kernel_version()} · {init_state()}")
             self.set_titlebar(header)
 
-            self.refresh_btn = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+            self.refresh_btn = Gtk.Button()
+            self.refresh_btn.set_image(make_icon("view-refresh-symbolic", Gtk.IconSize.BUTTON))
             self.refresh_btn.set_tooltip_text(tr("Refresh installed state (F5)"))
             self.refresh_btn.connect("clicked", lambda *_: self.refresh())
             header.pack_start(self.refresh_btn)
 
             menu_btn = Gtk.MenuButton()
-            menu_btn.set_image(Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON))
+            menu_btn.set_image(make_icon("open-menu-symbolic", Gtk.IconSize.BUTTON))
             menu_btn.set_tooltip_text(tr("Menu"))
             pop = Gtk.Popover()
             pbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -1412,7 +1498,7 @@ def run_gui():
             root.pack_start(side, False, False, 0)
 
             brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            bic = Gtk.Image.new_from_icon_name("preferences-system", Gtk.IconSize.MENU)
+            bic = make_icon("preferences-system", Gtk.IconSize.MENU)
             bic.set_pixel_size(24)
             brand.pack_start(bic, False, False, 0)
             bcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
@@ -1444,8 +1530,7 @@ def run_gui():
                 row.set_tooltip_text(desc)
                 hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
                 hb.set_border_width(8)
-                ic = Gtk.Image.new_from_icon_name(CAT_ICONS.get(cid, "application-x-executable"), Gtk.IconSize.MENU)
-                ic.set_pixel_size(20)
+                ic = make_icon(CAT_ICONS.get(cid, "application-x-executable"), Gtk.IconSize.MENU, 20)
                 hb.pack_start(ic, False, False, 0)
                 lbl = Gtk.Label(label=title)
                 lbl.set_xalign(0)
@@ -1657,8 +1742,7 @@ def run_gui():
                 empty = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
                 empty.set_valign(Gtk.Align.CENTER)
                 empty.set_halign(Gtk.Align.CENTER)
-                eic = Gtk.Image.new_from_icon_name("system-search-symbolic", Gtk.IconSize.DIALOG)
-                eic.set_pixel_size(48)
+                eic = make_icon("system-search-symbolic", Gtk.IconSize.DIALOG, 48)
                 empty.pack_start(eic, False, False, 0)
                 el = Gtk.Label(label=tr("No action found for this search."))
                 el.get_style_context().add_class("dim-label")

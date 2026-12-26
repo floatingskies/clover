@@ -1,9 +1,9 @@
 Package: clover-desktop
-Version: 26.12.8
+Version: 26.12.10
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: clover-base-config, clover-magic, clover-calamares, yogurt, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
+Depends: clover-base-config, clover-magic, yogurt, clover-repo, clover-archive-keyring, clover-apt-guard, plasma-discover, packagekit-tools, kde-config-updates, apt-config-icons-large, apt-config-icons-hidpi, apt-config-icons-large-hidpi
 Section: metapackages
 Priority: optional
 Description: Conjunto completo do desktop Clover (metapacote)

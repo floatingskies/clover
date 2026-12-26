@@ -205,6 +205,19 @@ UI_PT = {
     "AM-GUI is not installed. Click 'Install or update AM-GUI' first.": "O AM-GUI não está instalado. Clique primeiro em 'Instalar ou atualizar o AM-GUI'.",
     "Could not open AM-GUI.": "Não foi possível abrir o AM-GUI.",
     "Could not open Konsole.": "Não foi possível abrir o Konsole.",
+    "Clover Doctor": "Diagnóstico do Clover",
+    "Read-only health check": "Verificação de saúde somente leitura",
+    "Search the report...": "Buscar no relatório...",
+    "Nothing is changed by this check.": "Esta verificação não altera nada.",
+    "Copy report": "Copiar relatório",
+    "Run again (F5)": "Executar de novo (F5)",
+    "No line matches the search.": "Nenhuma linha corresponde à busca.",
+    "OK": "OK",
+    "warnings": "avisos",
+    "failures": "falhas",
+    "Problems found. Review the failed checks below.": "Problemas encontrados. Veja as falhas abaixo.",
+    "Usable, with warnings. Review the warnings below.": "Utilizável, com avisos. Veja os avisos abaixo.",
+    "No problems found. The system is healthy.": "Nenhum problema encontrado. O sistema está saudável.",
 }
 
 CAT_DESC_PT = {

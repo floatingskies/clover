@@ -96,6 +96,7 @@ if [ "$DRY" -eq 1 ]; then
     echo "if [ -x /etc/init.d/dbus ]; then update-rc.d dbus defaults >/dev/null 2>&1 || true; fi"
     echo "apt-get autoremove --purge -y"
     echo "apt-get clean"
+    echo "if [ -x /usr/lib/clover/apply-edition ]; then /usr/lib/clover/apply-edition; fi"
     echo "if [ -x /usr/local/bin/clover-store-catalog ]; then /usr/local/bin/clover-store-catalog; elif command -v appstreamcli >/dev/null 2>&1; then appstreamcli refresh-cache --force; fi"
     echo "if [ -x /usr/local/bin/clover-wallpaper-sync ]; then clover-wallpaper-sync; fi"
     echo "for home in /home/*; do u=\$(basename \"\$home\"); id \"\$u\" >/dev/null 2>&1 && runuser -u \"\$u\" -- env HOME=\"\$home\" /usr/local/bin/clover-typography-sync; done"
@@ -171,6 +172,12 @@ for f in /etc/os-release /usr/lib/os-release /etc/issue /etc/issue.net /etc/motd
         rm -f "$f.dpkg-dist" 2>/dev/null || true
     fi
 done
+
+# Reaplica a identidade da edição (Desktop, Summit ou Server) em os-release.
+if [ -x /usr/lib/clover/apply-edition ]; then
+    echo "==> Reaplicando a identidade da edicao em /etc/os-release"
+    /usr/lib/clover/apply-edition || true
+fi
 
 for s in elogind dbus; do
     if [ -x "/etc/init.d/$s" ]; then

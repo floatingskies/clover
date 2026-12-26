@@ -14,8 +14,26 @@ if [ "$1" = "configure" ]; then
     # Correções de permissões (sudoers precisa ser 0440).
     [ -f /etc/sudoers.d/clover-live ] && chmod 0440 /etc/sudoers.d/clover-live || true
 
-    # SysVinit: zram e marcador de boot (usado também no smoke test do CI).
+    # machine-id válido: elogind e D-Bus não iniciam com /etc/machine-id vazio.
+    if [ ! -s /etc/machine-id ]; then
+        if [ -s /var/lib/dbus/machine-id ]; then
+            cp /var/lib/dbus/machine-id /etc/machine-id 2>/dev/null || true
+        elif command -v dbus-uuidgen >/dev/null 2>&1; then
+            dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+        fi
+    fi
+    [ -s /etc/machine-id ] && chmod 0444 /etc/machine-id 2>/dev/null || true
+
+    # Mantém a identidade da edição (Desktop, Summit ou Server) em
+    # os-release/lsb-release depois de cada atualização do pacote.
+    if [ -x /usr/lib/clover/apply-edition ]; then
+        /usr/lib/clover/apply-edition >/dev/null 2>&1 || true
+    fi
+
+    # SysVinit: zram, elogind, dbus e marcador de boot (usado também no smoke test do CI).
     update-rc.d zramswap defaults >/dev/null 2>&1 || true
+    update-rc.d elogind defaults >/dev/null 2>&1 || true
+    update-rc.d dbus defaults >/dev/null 2>&1 || true
     update-rc.d clover-bootcheck defaults >/dev/null 2>&1 || true
 
     # Regenera o grub.cfg para aplicar GRUB_DISTRIBUTOR="Clover" e incluir

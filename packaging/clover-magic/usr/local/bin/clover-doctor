@@ -16,7 +16,7 @@
 #   - elogind, D-Bus, PipeWire, screen locker and power management
 #
 # Usage:
-#   clover-doctor            show in a zenity (GTK 3) window, or text without GUI
+#   clover-doctor            show in the Clover Doctor GTK 3 window (or text without GUI)
 #   clover-doctor --text     plain text; exit 1 if any FAILURE
 # ---------------------------------------------------------------------------
 set -u
@@ -46,15 +46,27 @@ ok()   { add "[ OK ]    $*"; }
 warn() { add "[ WARN ]  $*"; WARNS=$((WARNS + 1)); }
 fail() { add "[ FAIL ]  $*"; FAILS=$((FAILS + 1)); }
 
-# --- 0. Version ---
+# --- 0. Version (compare os-release build with the installed config package) ---
 CLOVER_VER=""
+CLOVER_BUILD=""
 if [ -r /etc/os-release ]; then
     CLOVER_VER="$(. /etc/os-release 2>/dev/null; printf '%s' "${VERSION_ID:-}")"
+    CLOVER_BUILD="$(. /etc/os-release 2>/dev/null; printf '%s' "${CLOVER_VERSION:-${BUILD_ID:-}}")"
 fi
-if [ "$CLOVER_VER" = "27" ]; then
-    ok "Clover version: 27."
-elif [ -n "$CLOVER_VER" ]; then
-    warn "Clover version: $CLOVER_VER (expected 27; run clover-update or clover-migrate)."
+CLOVER_PKG=""
+if command -v dpkg-query >/dev/null 2>&1; then
+    CLOVER_PKG="$(dpkg-query -W -f='${Version}' clover-base-config 2>/dev/null || true)"
+fi
+if [ -n "$CLOVER_BUILD" ] && [ -n "$CLOVER_PKG" ] && command -v dpkg >/dev/null 2>&1; then
+    if dpkg --compare-versions "$CLOVER_BUILD" eq "$CLOVER_PKG"; then
+        ok "Clover version: $CLOVER_BUILD (series ${CLOVER_VER:-?})."
+    elif dpkg --compare-versions "$CLOVER_BUILD" lt "$CLOVER_PKG"; then
+        warn "Clover os-release ($CLOVER_BUILD) is older than the installed packages ($CLOVER_PKG); run sudo clover-update or sudo clover-migrate."
+    else
+        warn "clover-base-config ($CLOVER_PKG) is older than os-release ($CLOVER_BUILD); run sudo clover-migrate."
+    fi
+elif [ -n "$CLOVER_BUILD" ] || [ -n "$CLOVER_VER" ]; then
+    ok "Clover version: ${CLOVER_VER:-?}${CLOVER_BUILD:+ (build $CLOVER_BUILD)}."
 else
     warn "Could not detect the Clover version (/etc/os-release)."
 fi
@@ -329,6 +341,11 @@ if [ -f /usr/share/themes/Breeze/gtk-3.0/gtk.css ] || [ -f /usr/share/themes/Bre
 else
     warn "GTK 3 theme Breeze not found (install breeze-gtk-theme)."
 fi
+if [ -s /usr/share/icons/breeze/index.theme ] && [ -s /usr/share/icons/breeze-dark/index.theme ]; then
+    ok "Icons: Breeze and Breeze Dark themes installed (system icon theme)."
+else
+    warn "Breeze icon theme missing (/usr/share/icons/breeze/index.theme); install breeze-icon-theme."
+fi
 
 # --- 6b. Store (KDE Discover) ---
 if command -v dpkg-query >/dev/null 2>&1; then
@@ -348,7 +365,7 @@ else
 fi
 
 # --- 7. Essential services ---
-for svc in network-manager sddm zramswap; do
+for svc in network-manager sddm zramswap elogind; do
     if ls /etc/rc2.d/S*"$svc" >/dev/null 2>&1; then
         ok "Service $svc enabled at boot."
     elif [ -f "/etc/init.d/$svc" ]; then
@@ -388,7 +405,11 @@ fi
 if pgrep -x elogind >/dev/null 2>&1; then
     ok "elogind running (loginctl available to suspend/hibernate)."
 else
-    warn "elogind is not running (suspend/hibernate and lock may fail)."
+    if ls /etc/rc2.d/S*elogind >/dev/null 2>&1; then
+        warn "elogind is enabled at boot but not running (check /etc/machine-id and run: sudo /etc/init.d/elogind start)."
+    else
+        warn "elogind is not running and not enabled at boot (run: sudo update-rc.d elogind defaults && sudo /etc/init.d/elogind start)."
+    fi
 fi
 if pgrep -x pipewire >/dev/null 2>&1 && pgrep -x wireplumber >/dev/null 2>&1; then
     ok "Audio active: PipeWire and WirePlumber running."
@@ -428,14 +449,25 @@ $OUT
 Tip: Control Center logs are in /var/log/clover/central-clover.log
 Init: clover-init status | list | set sysvinit|runit"
 
-if [ "$TEXT" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || ! command -v zenity >/dev/null 2>&1; then
+SELF_DIR="$(dirname "$(readlink -f "$0" 2>/dev/null || printf '%s' "$0")")"
+DOCTOR_GUI="$SELF_DIR/clover-doctor-gui"
+if [ "$TEXT" -eq 1 ] || [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
     printf '%s\n' "$FULL"
-else
-    if [ "$FAILS" -gt 0 ]; then
-        zenity --error --no-markup --title="Clover Doctor" --text="$FULL" --width=900 --height=640 2>/dev/null || printf '%s\n' "$FULL"
+elif [ -x "$DOCTOR_GUI" ] && command -v python3 >/dev/null 2>&1; then
+    # Native GTK 3 window: status icons, search, copy, run again and a
+    # resizable scrollable list (buttons are never hidden below the screen).
+    "$DOCTOR_GUI"
+elif command -v zenity >/dev/null 2>&1; then
+    REPORT_FILE="$(mktemp /tmp/clover-doctor-XXXXXX.txt 2>/dev/null || true)"
+    if [ -n "$REPORT_FILE" ]; then
+        printf '%s\n' "$FULL" > "$REPORT_FILE"
+        trap 'rm -f "$REPORT_FILE"' EXIT
+        zenity --text-info --no-markup --title="Clover Doctor" --filename="$REPORT_FILE" --width=900 --height=560 2>/dev/null || printf '%s\n' "$FULL"
     else
-        zenity --info --no-markup --title="Clover Doctor" --text="$FULL" --width=900 --height=640 2>/dev/null || printf '%s\n' "$FULL"
+        printf '%s\n' "$FULL"
     fi
+else
+    printf '%s\n' "$FULL"
 fi
 
 [ "$FAILS" -eq 0 ]

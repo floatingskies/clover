@@ -7,10 +7,10 @@ Clover é um sistema feito para quem quer usar o computador no dia a dia sem bri
 | Edição | ISO | Para quem |
 |---|---|---|
 | **Clover GNU/Linux** (Desktop) | `clover-amd64.iso` | Dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimédia e desenvolvimento |
-| **Clover Summit (LTS)** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras |
-| **Clover Server (Server)** | `clover-server-amd64.iso` | Homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de sysadmin, homelab e enterprise |
+| **Clover Summit** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras |
+| **Clover Server** | `clover-server-amd64.iso` | Homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de sysadmin, homelab e enterprise |
 
-Cada edição tem o seu build (`make build`, `make build-summit`, `make build-server`) e o seu workflow de CI. Veja [Clover For Everyone](docs/clover-for-everyone.md), [Clover Server](docs/servidor.md) e [Clover Summit (LTS)](docs/lts.md).
+Cada edição tem o seu build (`make build`, `make build-summit`, `make build-server`) e o seu workflow de CI. Veja [Clover For Everyone](docs/clover-for-everyone.md), [Clover Server](docs/servidor.md) e [Clover Summit](docs/lts.md).
 
 A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora. O Clover é uma distro profissional e divertida, feita para a comunidade de hardware livre e software livre: roda bem em PCs antigos e atuais, usa padrões abertos e mantém o controle nas suas mãos.
 
@@ -31,15 +31,15 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 
 Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `yogurt` e `yogurt-gui`.
 
-**Versão atual:** `26.12.8` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.8`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.10` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.11`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 
 | Ficheiro | Descrição |
 |---|---|
 | `clover-amd64.iso` | Desktop: ISO híbrida (BIOS e UEFI), *live* e instalador, SysVinit (`runit` opcional) |
-| `clover-summit-amd64.iso` | Clover Summit (LTS): Desktop com kernel LTS e atualizações conservadoras |
-| `clover-server-amd64.iso` | Clover Server (Server): sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise |
+| `clover-summit-amd64.iso` | Clover Summit: Desktop com kernel LTS e atualizações conservadoras |
+| `clover-server-amd64.iso` | Clover Server: sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise |
 
 ```bash
 sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync

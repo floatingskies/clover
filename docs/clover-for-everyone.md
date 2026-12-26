@@ -27,8 +27,8 @@ O perfil filtra os pacotes que não existem no repositório atual e avisa. Nada 
 | Edição | ISO | Para quem |
 |---|---|---|
 | **Clover GNU/Linux** (Desktop) | `clover-amd64.iso` | Dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimédia e desenvolvimento |
-| **Clover Summit (LTS)** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e ambientes corporativos que querem só o kernel LTS e atualizações conservadoras |
-| **Clover Server (Server)** | `clover-server-amd64.iso` | Homelabs, servidores em produção, infra/redes: sem ambiente gráfico, com SSH, firewall e helpers de administração |
+| **Clover Summit** | `clover-summit-amd64.iso` | Máquinas de trabalho, escolas e ambientes corporativos que querem só o kernel LTS e atualizações conservadoras |
+| **Clover Server** | `clover-server-amd64.iso` | Homelabs, servidores em produção, infra/redes: sem ambiente gráfico, com SSH, firewall e helpers de administração |
 
 ## O que todas as edições têm em comum
 

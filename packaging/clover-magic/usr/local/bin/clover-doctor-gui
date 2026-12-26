@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover GNU/Linux - clover-doctor-gui (Python 3 + GTK 3)
+=====================================================================
+Graphical viewer for the Clover Doctor report. Uses the native GTK 3 theme
+(no custom CSS): status icons, search, copy report, run again and a resizable
+scrollable list so the buttons are never cut off below the screen.
+
+Usage:
+  clover-doctor-gui           open the window and run clover-doctor --text
+  clover-doctor-gui --text    print the report (no GTK)
+  clover-doctor-gui --version
+"""
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from clover_i18n import tr
+except Exception:
+    def tr(text):
+        return text
+
+APP_NAME = "Clover Doctor"
+APP_VERSION = "26.12.10"
+
+
+def doctor_script():
+    here = Path(__file__).resolve().parent / "clover-doctor"
+    if here.is_file() and os.access(str(here), os.X_OK):
+        return str(here)
+    return shutil.which("clover-doctor") or "/usr/local/bin/clover-doctor"
+
+
+def run_doctor():
+    try:
+        res = subprocess.run([doctor_script(), "--text"],
+                             capture_output=True, text=True, timeout=120)
+        text = res.stdout or ""
+        if not text.strip():
+            text = res.stderr or "Clover Doctor returned no output."
+    except Exception as exc:
+        text = f"Could not run clover-doctor: {exc}"
+    return text
+
+
+def parse_report(text):
+    items = []
+    ok_count = warn_count = fail_count = 0
+    for line in text.splitlines()[1:]:
+        m = re.match(r"^\[ (OK|WARN|FAIL) \]\s+(.*)$", line)
+        if m:
+            status, msg = m.groups()
+            if status == "OK":
+                ok_count += 1
+            elif status == "WARN":
+                warn_count += 1
+            else:
+                fail_count += 1
+            items.append((status.lower(), msg))
+        elif not line.strip() or line.startswith("─"):
+            continue
+        elif line.startswith(("Tip:", "Init:")):
+            items.append(("note", line))
+        else:
+            items.append(("info", line))
+    return {
+        "ok": ok_count,
+        "warn": warn_count,
+        "fail": fail_count,
+        "items": items,
+    }
+
+
+def system_pretty_name():
+    try:
+        for line in Path("/etc/os-release").read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("PRETTY_NAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    except OSError:
+        pass
+    return "Clover GNU/Linux"
+
+
+def main():
+    args = sys.argv[1:]
+    if "--version" in args:
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    if "--text" in args:
+        sys.stdout.write(run_doctor())
+        return 0
+    if not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+        sys.stdout.write(run_doctor())
+        return 0
+
+    try:
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        from gi.repository import Gdk, GLib, Gtk, Pango
+    except Exception:
+        sys.stdout.write(run_doctor())
+        return 0
+
+    # --- Icon detection: use the active theme, prefer Breeze when the theme
+    # cannot find core system icons, and fall back to an existing icon name so
+    # the window never shows blank icons. ---
+    BREEZE_INDEX = "/usr/share/icons/breeze/index.theme"
+
+    def setup_theme():
+        theme = Gtk.IconTheme.get_default()
+        if theme is None:
+            return None
+        if not theme.has_icon("preferences-system") and os.path.isfile(BREEZE_INDEX):
+            try:
+                theme.set_custom_theme("breeze")
+            except Exception:
+                pass
+        return theme
+
+    ICON_CANDIDATES = {
+        "ok": ("emblem-ok-symbolic", "dialog-ok-apply", "emblem-default", "emblem-ok"),
+        "warn": ("dialog-warning", "emblem-warning", "dialog-warning-symbolic"),
+        "fail": ("dialog-error", "emblem-error", "dialog-error-symbolic"),
+    }
+    FALLBACK_ICON = "application-x-executable"
+
+    def resolve_icon(theme, name):
+        for cand in ICON_CANDIDATES.get(name, (name,)):
+            try:
+                if theme is not None and theme.has_icon(cand):
+                    return cand
+            except Exception:
+                pass
+        for cand in (name, FALLBACK_ICON, "image-missing"):
+            try:
+                if theme is not None and theme.has_icon(cand):
+                    return cand
+            except Exception:
+                pass
+        return FALLBACK_ICON
+
+    theme = setup_theme()
+    report = {"text": run_doctor()}
+    parsed = parse_report(report["text"])
+
+    win = Gtk.Window(title=tr(APP_NAME))
+    win.set_default_size(960, 680)
+    win.set_size_request(720, 480)
+    for icon_path in ("/usr/share/pixmaps/clover-doctor.png",
+                      "/usr/share/icons/hicolor/256x256/apps/clover-doctor.png",
+                      "/usr/share/pixmaps/clover-logo.png"):
+        if os.path.isfile(icon_path):
+            try:
+                win.set_icon_from_file(icon_path)
+            except Exception:
+                pass
+            break
+
+    header = Gtk.HeaderBar()
+    header.set_show_close_button(True)
+    header.set_title(tr(APP_NAME))
+    header.set_subtitle(f"{system_pretty_name()} · {tr('Read-only health check')}")
+    win.set_titlebar(header)
+
+    root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    root.set_border_width(12)
+    win.add(root)
+
+    summary = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
+    summary.set_border_width(4)
+    ok_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    ok_icon = Gtk.Image.new_from_icon_name(resolve_icon(theme, "ok"), Gtk.IconSize.MENU)
+    ok_label = Gtk.Label()
+    ok_box.pack_start(ok_icon, False, False, 0)
+    ok_box.pack_start(ok_label, False, False, 0)
+    summary.pack_start(ok_box, False, False, 0)
+    warn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    warn_icon = Gtk.Image.new_from_icon_name(resolve_icon(theme, "warn"), Gtk.IconSize.MENU)
+    warn_label = Gtk.Label()
+    warn_box.pack_start(warn_icon, False, False, 0)
+    warn_box.pack_start(warn_label, False, False, 0)
+    summary.pack_start(warn_box, False, False, 0)
+    fail_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+    fail_icon = Gtk.Image.new_from_icon_name(resolve_icon(theme, "fail"), Gtk.IconSize.MENU)
+    fail_label = Gtk.Label()
+    fail_box.pack_start(fail_icon, False, False, 0)
+    fail_box.pack_start(fail_label, False, False, 0)
+    summary.pack_start(fail_box, False, False, 0)
+    overall = Gtk.Label()
+    overall.set_xalign(0)
+    overall.set_hexpand(True)
+    summary.pack_end(overall, True, True, 0)
+    root.pack_start(summary, False, False, 0)
+    root.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 0)
+
+    search_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    search = Gtk.SearchEntry()
+    search.set_placeholder_text(tr("Search the report..."))
+    search.set_hexpand(True)
+    search_row.pack_start(search, True, True, 0)
+    root.pack_start(search_row, False, False, 0)
+
+    scroller = Gtk.ScrolledWindow()
+    scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroller.set_shadow_type(Gtk.ShadowType.IN)
+    listbox = Gtk.ListBox()
+    listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+    listbox.set_activate_on_single_click(False)
+    scroller.add(listbox)
+    root.pack_start(scroller, True, True, 0)
+
+    footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+    hint = Gtk.Label(label=tr("Nothing is changed by this check."))
+    hint.set_xalign(0)
+    hint.set_hexpand(True)
+    hint.get_style_context().add_class("dim-label")
+    hint.set_line_wrap(True)
+    footer.pack_start(hint, True, True, 0)
+    copy_btn = Gtk.Button(label=tr("Copy report"))
+    rerun_btn = Gtk.Button(label=tr("Run again (F5)"))
+    close_btn = Gtk.Button(label=tr("Close"))
+    footer.pack_end(close_btn, False, False, 0)
+    footer.pack_end(rerun_btn, False, False, 0)
+    footer.pack_end(copy_btn, False, False, 0)
+    root.pack_end(footer, False, False, 0)
+
+    rows = []
+
+    def build_rows():
+        for child in listbox.get_children():
+            listbox.remove(child)
+        q = search.get_text().strip().lower()
+        tokens = q.split()
+        shown = 0
+        for status, msg in parsed["items"]:
+            if tokens and not all(tok in msg.lower() for tok in tokens):
+                continue
+            shown += 1
+            row = Gtk.ListBoxRow()
+            row.set_activatable(False)
+            row.set_selectable(False)
+            box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            box.set_border_width(4)
+            if status in ("ok", "warn", "fail"):
+                ic = Gtk.Image.new_from_icon_name(resolve_icon(theme, status), Gtk.IconSize.MENU)
+                ic.set_valign(Gtk.Align.START)
+                box.pack_start(ic, False, False, 0)
+            else:
+                spacer = Gtk.Box()
+                spacer.set_size_request(16, 1)
+                box.pack_start(spacer, False, False, 0)
+            label = Gtk.Label()
+            label.set_xalign(0)
+            label.set_line_wrap(True)
+            label.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+            label.set_selectable(True)
+            escaped = GLib.markup_escape_text(msg)
+            if status == "fail":
+                label.set_markup(f"<b>{escaped}</b>")
+            elif status == "warn":
+                label.set_markup(escaped)
+            else:
+                label.set_text(msg)
+            if status in ("note", "info"):
+                label.get_style_context().add_class("dim-label")
+            box.pack_start(label, True, True, 0)
+            row.add(box)
+            listbox.add(row)
+        if shown == 0:
+            row = Gtk.ListBoxRow()
+            row.set_activatable(False)
+            lbl = Gtk.Label(label=tr("No line matches the search."))
+            lbl.get_style_context().add_class("dim-label")
+            lbl.set_margin_top(24)
+            lbl.set_margin_bottom(24)
+            row.add(lbl)
+            listbox.add(row)
+        listbox.show_all()
+
+    def update_summary():
+        ok_count = parsed["ok"]
+        warn_count = parsed["warn"]
+        fail_count = parsed["fail"]
+        ok_label.set_markup(f"<b>{ok_count}</b> {GLib.markup_escape_text(tr('OK'))}")
+        warn_label.set_markup(f"<b>{warn_count}</b> {GLib.markup_escape_text(tr('warnings'))}")
+        fail_label.set_markup(f"<b>{fail_count}</b> {GLib.markup_escape_text(tr('failures'))}")
+        if fail_count:
+            overall.set_text(tr("Problems found. Review the failed checks below."))
+        elif warn_count:
+            overall.set_text(tr("Usable, with warnings. Review the warnings below."))
+        else:
+            overall.set_text(tr("No problems found. The system is healthy."))
+
+    def refresh():
+        report["text"] = run_doctor()
+        parsed.clear()
+        parsed.update(parse_report(report["text"]))
+        update_summary()
+        build_rows()
+        copy_btn.set_label(tr("Copy report"))
+
+    def on_search(_entry):
+        build_rows()
+
+    def on_copy(_btn):
+        Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(report["text"], -1)
+        copy_btn.set_label(tr("Copied!"))
+
+    def on_key(_widget, event):
+        ctrl = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+        keyval = Gdk.keyval_to_lower(event.keyval)
+        if ctrl and keyval == Gdk.KEY_f:
+            search.grab_focus()
+            return True
+        if event.keyval == Gdk.KEY_F5:
+            refresh()
+            return True
+        if event.keyval == Gdk.KEY_Escape and search.get_text():
+            search.set_text("")
+            return True
+        if event.keyval == Gdk.KEY_Escape:
+            win.close()
+            return True
+        return False
+
+    search.connect("search-changed", on_search)
+    copy_btn.connect("clicked", on_copy)
+    rerun_btn.connect("clicked", lambda *_: refresh())
+    close_btn.connect("clicked", lambda *_: win.close())
+    win.connect("key-press-event", on_key)
+
+    update_summary()
+    build_rows()
+    win.connect("destroy", Gtk.main_quit)
+    win.show_all()
+    for _sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, _sig, lambda: (Gtk.main_quit(), False)[1])
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

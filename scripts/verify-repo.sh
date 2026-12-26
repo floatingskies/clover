@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26\.12\.8$' "$ctl" && ok "$pkg: Version 26.12.8" || fail "$pkg: Version is not 26.12.8"
+        grep -q '^Version: 26\.12\.10$' "$ctl" && ok "$pkg: Version 26.12.10" || fail "$pkg: Version is not 26.12.10"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -244,9 +244,9 @@ BAD=()
 for p in "${PKGS[@]}"; do echo "$p" | grep -qE "$FORBIDDEN" && BAD+=("$p"); done
 if [ "${#BAD[@]}" -gt 0 ]; then fail "packages.list has forbidden packages: ${BAD[*]}"; else ok "packages.list without systemd/snapd/flatpak/PIM suite ($(( ${#PKGS[@]} )) packages)"; fi
 for need in sysvinit-core live-config-sysvinit eudev elogind kdialog konsole python3-gi gir1.2-gtk-3.0 zenity kinfocenter plasma-discover breeze-gtk-theme kscreen powerdevil bluedevil kde-config-updates kgamma kde-config-gtk-style-preview; do
-    printf '%s\n' "${PKGS[@]}" | grep -qx "$need" && ok "packages.list includes $need" || fail "packages.list missing $need"
+    printf '%s\n' "${PKGS[@]}" | grep -x "$need" >/dev/null && ok "packages.list includes $need" || fail "packages.list missing $need"
 done
-printf '%s\n' "${PKGS[@]}" | grep -qx 'python3-pyqt6' && fail "packages.list still has python3-pyqt6 (tools now use GTK 3)" || ok "packages.list: no PyQt6 (tools use GTK 3)"
+printf '%s\n' "${PKGS[@]}" | grep -x 'python3-pyqt6' >/dev/null && fail "packages.list still has python3-pyqt6 (tools now use GTK 3)" || ok "packages.list: no PyQt6 (tools use GTK 3)"
 
 if grep -rnE '\bsystemctl[[:space:]]+(enable|start|stop|restart|mask|set-default)' scripts packaging Makefile .github 2>/dev/null | grep -v 'scripts/verify-repo.sh' | grep -q .; then
     fail "scripts use systemctl; Clover services use update-rc.d and /etc/init.d"
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.8"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.10"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.8) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.10) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -587,7 +587,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26\.12\.8$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26\.12\.10$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -608,9 +608,24 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.8, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.10, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
+fi
+if python3 - <<'PYWORD'
+import struct
+from pathlib import Path
+for p in ('packaging/clover-calamares/etc/calamares/branding/clover/clover-wordmark.png',
+          'packaging/clover-base-config/usr/share/pixmaps/clover-wordmark.png'):
+    data = Path(p).read_bytes()
+    assert data[:8] == b'\x89PNG\r\n\x1a\n', p
+    w, h = struct.unpack('>II', data[16:24])
+    assert w <= 1024 and h <= 512, (p, w, h)
+PYWORD
+then
+    ok "Calamares wordmark: clover-wordmark.png resized for the welcome page (<=1024x512, not the 4596px original)"
+else
+    fail "clover-wordmark.png too large for the Calamares welcome page"
 fi
 if cmp -s "$BE/clover-logo.png" packaging/clover-base-config/usr/share/pixmaps/clover-logo.png \
     && cmp -s "$BE/clover-wordmark.png" packaging/clover-base-config/usr/share/pixmaps/clover-wordmark.png \
@@ -949,9 +964,11 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'view-list-symbolic' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'BACKEND_GROUPS' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def resolve_icon' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'def do_browse' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'def list_available' "$YOG_CORE" \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.8' "$TMP/yogver" \
+    && grep -q '26.12.10' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1191,17 +1208,17 @@ for ed in desktop summit server; do
     f="config/editions/$ed.env"
     [ -s "$f" ] || { EDITION_OK=0; fail "edition file missing: $f"; }
 done
-grep -q '^CLOVER_EDITION_NAME=.*Clover Summit (LTS)' config/editions/summit.env \
+grep -q '^CLOVER_EDITION_NAME=.*Clover Summit' config/editions/summit.env \
     && grep -q 'clover-summit-amd64.iso' config/editions/summit.env \
     && grep -q '^CLOVER_KERNEL=.*lts' config/editions/summit.env \
-    && grep -q '^CLOVER_EDITION_NAME=.*Clover Server (Server)' config/editions/server.env \
+    && grep -q '^CLOVER_EDITION_NAME=.*Clover Server' config/editions/server.env \
     && grep -q 'clover-server-amd64.iso' config/editions/server.env \
     && grep -q 'config/packages-server.list' config/editions/server.env \
     && grep -q '^CLOVER_SERVER=.*1' config/editions/server.env \
     && grep -q '^CLOVER_DESKTOP=.*0' config/editions/server.env \
     && grep -q 'clover-amd64.iso' config/editions/desktop.env \
     || { EDITION_OK=0; fail "edition names/ISOs/kernels wrong (Summit LTS, Server, Desktop)"; }
-[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit (LTS) and Clover Server (Server) with separate ISO names"
+[ "$EDITION_OK" -eq 1 ] && ok "editions: Clover GNU/Linux (Desktop), Clover Summit and Clover Server with separate ISO names"
 if grep -q 'clover_load_edition' scripts/build.sh \
     && grep -q 'clover_load_edition' scripts/01-debootstrap.sh \
     && grep -q 'clover_load_edition' scripts/02-chroot-setup.sh \
@@ -1777,8 +1794,8 @@ done
 for pair in \
     "packaging/clover-magic/usr/share/applications/central-clover.desktop:preferences-system" \
     "packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop:preferences-system" \
-    "packaging/clover-magic/usr/share/applications/clover-help.desktop:help-contents" \
-    "packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop:help-contents" \
+    "packaging/clover-magic/usr/share/applications/clover-help.desktop:system-help" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-help.desktop:system-help" \
     "packaging/clover-magic/usr/share/applications/clover-rescue.desktop:drive-harddisk" \
     "packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop:drive-harddisk" \
     "packaging/clover-magic/usr/share/applications/clover-install.desktop:system-software-install" \
@@ -1848,13 +1865,89 @@ else
     fail "xdg-user-dirs missing (package or post-install)"
 fi
 
-# --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.8"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.9"$' VERSION \
-    && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.8 current and 26.12.9 hotpatch next, numeric date scheme without codename"
+# --- Edition identity, release readiness and UI fixes (26.12.10) ---
+if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
+    && grep -q 'apply-edition' packaging/clover-edition/DEBIAN/postinst \
+    && grep -q 'apply-edition' packaging/clover-base-config/DEBIAN/postinst \
+    && grep -q 'apply-edition' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && grep -qE '^CLOVER_EDITION_NAME=.*Clover Summit\}?"?$' config/editions/summit.env \
+    && grep -qE '^CLOVER_EDITION_NAME=.*Clover Server\}?"?$' config/editions/server.env \
+    && grep -qE '^CLOVER_EDITION_NAME=.*Clover Netinstall\}?"?$' config/editions/netinstall.env; then
+    ok "edition identity: apply-edition persists Clover Summit / Clover Server / Clover Netinstall (no parentheses) across updates"
 else
-    fail "VERSION missing or not in the 26.12.8 / 26.12.9 numeric plan"
+    fail "edition identity helper or edition names missing"
+fi
+if grep -q 'CLOVER_EDITION' scripts/02-chroot-setup.sh \
+    && grep -q 'excalibur-backports' scripts/02-chroot-setup.sh \
+    && grep -q 'libreoffice-writer' scripts/02-chroot-setup.sh \
+    && grep -q 'libreoffice-gtk3' scripts/02-chroot-setup.sh \
+    && grep -q 'libreoffice-l10n-pt-br' scripts/02-chroot-setup.sh \
+    && grep -q 'CLOVER_EDITION" = "summit"' scripts/02-chroot-setup.sh; then
+    ok "Clover Summit: LibreOffice Fresh pre-installed via backports with stable fallback"
+else
+    fail "Clover Summit LibreOffice Fresh block missing"
+fi
+CAL_SET=packaging/clover-calamares/etc/calamares/settings.conf
+CAL_POST=packaging/clover-calamares/usr/lib/clover/calamares-postinstall.sh
+CAL_NI=packaging/clover-calamares/etc/calamares/modules/netinstall.conf
+if grep -q 'shellprocess@clover-preserve-postinstall' "$CAL_SET" \
+    && grep -q 'shellprocess@clover-postinstall' "$CAL_SET" \
+    && awk '/^  - packages$/{p=NR} /^  - shellprocess@clover-postinstall$/{s=NR} END{exit !(p && s && p < s)}' "$CAL_SET" \
+    && [ -s packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-preserve-postinstall.conf ] \
+    && grep -q '/var/tmp/clover-postinstall.sh' packaging/clover-calamares/etc/calamares/modules/shellprocess@clover-postinstall.conf \
+    && grep -q 'Session=plasmax11.desktop' "$CAL_POST" \
+    && grep -q 'wayland-sessions' "$CAL_POST" \
+    && grep -q 'Clover Summit' "$CAL_POST" \
+    && grep -q 'Clover Server' "$CAL_POST" \
+    && grep -q 'plasma-desktop' "$CAL_NI" \
+    && grep -q 'sddm-theme-breeze' "$CAL_NI" \
+    && grep -q 'libreoffice-writer' "$CAL_NI" \
+    && grep -q 'Clover Netinstall' "$CAL_NI"; then
+    ok "Calamares: post-install preserved before packages, netinstall groups install KDE/SDDM/X11/Summit LibreOffice, X11 session and Wayland disabled"
+else
+    fail "Calamares netinstall/ordering/desktop fix incomplete"
+fi
+if [ -x packaging/clover-base-config/usr/lib/live/config/0035-clover-user ] \
+    && grep -q 'clover' packaging/clover-base-config/usr/lib/live/config/0035-clover-user \
+    && grep -q 'chpasswd' packaging/clover-base-config/usr/lib/live/config/0035-clover-user \
+    && [ -x packaging/clover-calamares/usr/local/bin/clover-netinstall ] \
+    && grep -q 'startx' packaging/clover-calamares/usr/local/bin/clover-netinstall \
+    && grep -qx 'xauth' config/packages-server.list \
+    && grep -qx 'dbus-x11' config/packages-server.list \
+    && grep -qx 'x11-xserver-utils' config/packages-server.list; then
+    ok "live login: clover/clover documented and Clover Netinstall launcher with minimal X11 present"
+else
+    fail "live login hint or Clover Netinstall launcher missing"
+fi
+if [ -x packaging/clover-magic/usr/local/bin/clover-doctor-gui ] \
+    && grep -q 'clover-doctor-gui' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'Gtk.ListBox' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && grep -q 'SearchEntry' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && python3 -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' packaging/clover-magic/usr/local/bin/clover-doctor-gui \
+    && python3 packaging/clover-magic/usr/local/bin/clover-doctor-gui --text 2>/dev/null | grep -q 'Clover Doctor'; then
+    ok "Clover Doctor GUI: GTK 3 window with list, search, copy and run again; --text still works"
+else
+    fail "Clover Doctor GTK 3 GUI missing or broken"
+fi
+if grep -q 'def resolve_icon' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'has_icon' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'ICON_ALIASES' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'application-x-executable' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'system-help' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q 'system-help' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && ! grep -q 'help-contents' packaging/clover-magic/usr/local/bin/clover-help; then
+    ok "Control Center icon detection: theme lookup with aliases and fallback; Help uses system-help"
+else
+    fail "Control Center icon resolver or system-help missing"
+fi
+
+# --- Version and branding ---
+if grep -q '^CLOVER_VERSION="26.12.10"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.11"$' VERSION \
+    && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
+    ok "VERSION: 26.12.10 current and 26.12.11 hotpatch next, numeric date scheme without codename"
+else
+    fail "VERSION missing or not in the 26.12.10 / 26.12.11 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \

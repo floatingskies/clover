@@ -1,4 +1,4 @@
-# Clover Server (Server) - Lista enxuta de pacotes APT (sem ambiente grafico/DE)
+# Clover Server - Lista enxuta de pacotes APT (sem ambiente grafico/DE)
 # Base: Devuan Excalibur estavel (Debian 13 Trixie sem systemd), SysVinit.
 # SEM systemd, snap, flatpak ou PIM. Instalacao com --no-install-recommends.
 
@@ -122,12 +122,18 @@ calamares
 squashfs-tools
 xinit
 openbox
+xauth
+x11-xserver-utils
+dbus-x11
 xserver-xorg-core
 xserver-xorg-input-libinput
 xserver-xorg-video-vesa
 xserver-xorg-video-fbdev
 xserver-xorg-video-ati
 xserver-xorg-video-nouveau
+xserver-xorg-video-intel
+xserver-xorg-video-amdgpu
+fonts-dejavu-core
 
 # --- GRUB do sistema instalado (BIOS e UEFI) ---
 grub-common

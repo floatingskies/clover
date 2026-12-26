@@ -1,4 +1,4 @@
-name: Build Clover Summit (LTS) ISO
+name: Build Clover Summit ISO
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   build-iso-summit:
-    name: Build Clover Summit (LTS) ISO amd64 (Devuan estável, SysVinit, kernel LTS)
+    name: Build Clover Summit ISO amd64 (Devuan estável, SysVinit, kernel LTS)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 360
@@ -62,7 +62,7 @@ jobs:
           key: clover-summit-debootstrap-${{ hashFiles('config/editions/summit.env', 'config/sources.list', 'config/packages.list') }}
           restore-keys: clover-summit-debootstrap-
 
-      - name: Construir a ISO Clover Summit (LTS)
+      - name: Construir a ISO Clover Summit
         env:
           CLOVER_EDITION: summit
           CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
@@ -118,10 +118,10 @@ jobs:
         run: |
           source VERSION
           {
-            echo "## Clover Summit (LTS) ${CLOVER_VERSION}"
+            echo "## Clover Summit ${CLOVER_VERSION}"
             echo ""
             echo "- Versão: ${CLOVER_VERSION}"
-            echo "- Edição: Clover Summit (LTS), kernel LTS, Devuan estável"
+            echo "- Edição: Clover Summit, kernel LTS, Devuan estável"
             echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo ""

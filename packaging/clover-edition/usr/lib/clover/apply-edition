@@ -1,0 +1,42 @@
+#!/bin/sh
+# Clover GNU/Linux - apply the edition identity to the system files.
+# Idempotent: keeps NAME, PRETTY_NAME, CLOVER_EDITION and /etc/clover/edition
+# stable across package updates (clover-base-config upgrade, clover-migrate).
+set -e
+
+EDITION_FILE=/usr/lib/clover/edition
+[ -f "$EDITION_FILE" ] || exit 0
+# shellcheck disable=SC1090
+. "$EDITION_FILE"
+
+ver="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' /usr/lib/os-release 2>/dev/null | head -1)"
+[ -n "$ver" ] || ver="26.12"
+
+for f in /etc/os-release /usr/lib/os-release; do
+    [ -f "$f" ] || continue
+    if grep -q '^NAME=' "$f"; then
+        sed -i "s|^NAME=.*|NAME=\"$EDITION_NAME\"|" "$f"
+    else
+        printf 'NAME="%s"\n' "$EDITION_NAME" >> "$f"
+    fi
+    if grep -q '^PRETTY_NAME=' "$f"; then
+        sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"$EDITION_NAME $ver\"|" "$f"
+    else
+        printf 'PRETTY_NAME="%s %s"\n' "$EDITION_NAME" "$ver" >> "$f"
+    fi
+    if grep -q '^CLOVER_EDITION=' "$f"; then
+        sed -i "s|^CLOVER_EDITION=.*|CLOVER_EDITION=\"$EDITION_KIND\"|" "$f"
+    else
+        printf 'CLOVER_EDITION="%s"\n' "$EDITION_KIND" >> "$f"
+    fi
+done
+
+if [ -f /etc/lsb-release ]; then
+    sed -i \
+        -e "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$EDITION_NAME $ver\"|" \
+        -e "s|^DISTRIB_ID=.*|DISTRIB_ID=$EDITION_NAME|" /etc/lsb-release
+fi
+
+mkdir -p /etc/clover
+printf '%s\n' "$EDITION" > /etc/clover/edition
+chmod 0644 /etc/clover/edition

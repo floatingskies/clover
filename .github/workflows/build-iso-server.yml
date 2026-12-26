@@ -1,4 +1,4 @@
-name: Build Clover Server (Server) ISO
+name: Build Clover Server ISO
 
 on:
   workflow_dispatch:
@@ -38,7 +38,7 @@ jobs:
         run: bash scripts/verify-repo.sh --no-iso
 
   build-iso-server:
-    name: Build Clover Server (Server) ISO amd64 (sem DE, SSH, SysVinit, kernel LTS)
+    name: Build Clover Server ISO amd64 (sem DE, SSH, SysVinit, kernel LTS)
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -62,7 +62,7 @@ jobs:
           key: clover-server-debootstrap-${{ hashFiles('config/editions/server.env', 'config/sources.list', 'config/packages-server.list') }}
           restore-keys: clover-server-debootstrap-
 
-      - name: Construir a ISO Clover Server (Server)
+      - name: Construir a ISO Clover Server
         env:
           CLOVER_EDITION: server
           CLOVER_SQUASH_COMP: ${{ inputs.squash_comp || 'zstd' }}
@@ -118,10 +118,10 @@ jobs:
         run: |
           source VERSION
           {
-            echo "## Clover Server (Server) ${CLOVER_VERSION}"
+            echo "## Clover Server ${CLOVER_VERSION}"
             echo ""
             echo "- Versão: ${CLOVER_VERSION}"
-            echo "- Edição: Clover Server (Server), sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise"
+            echo "- Edição: Clover Server, sem ambiente gráfico, SSH, helpers de sysadmin/homelab/enterprise"
             echo "- Data e hora do build (UTC): $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
             echo "- Commit: \`${GITHUB_SHA}\`"
             echo ""

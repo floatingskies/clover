@@ -20,8 +20,8 @@ A etapa 01 baixa e extrai o `debootstrap` do Devuan e o `devuan-keyring` em `/tm
 
 ```bash
 sudo make build          # verify + ISO Desktop (clover-amd64.iso) + check-size
-sudo make build-summit   # verify + ISO Clover Summit (LTS) (clover-summit-amd64.iso)
-sudo make build-server   # verify + ISO Clover Server (Server) (clover-server-amd64.iso)
+sudo make build-summit   # verify + ISO Clover Summit (clover-summit-amd64.iso)
+sudo make build-server   # verify + ISO Clover Server (clover-server-amd64.iso)
 sudo make build-all      # as três ISOs em sequência
 sudo bash scripts/build.sh   # equivalente a make build (edição desktop)
 sudo CLOVER_EDITION=server bash scripts/build.sh   # escolhe a edição direto

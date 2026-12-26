@@ -1,6 +1,6 @@
-# Clover Server (Server)
+# Clover Server
 
-O **Clover Server (Server)** é a edição para servidores, homelabs e ambientes corporativos. A base é o **Devuan Excalibur estável** (Debian 13 sem `systemd`), com SysVinit, kernel LTS e **sem ambiente gráfico**.
+O **Clover Server** é a edição para servidores, homelabs e ambientes corporativos. A base é o **Devuan Excalibur estável** (Debian 13 sem `systemd`), com SysVinit, kernel LTS e **sem ambiente gráfico**.
 
 ISO: `clover-server-amd64.iso` (híbrida BIOS + UEFI, live e instalador).
 
@@ -14,7 +14,7 @@ ISO: `clover-server-amd64.iso` (híbrida BIOS + UEFI, live e instalador).
 
 ## Instalação
 
-No live, entre como `clover` e rode:
+No live, o login é `clover` e a senha é `clover` (aparece também no `/etc/issue` do console). Rode:
 
 ```bash
 sudo clover-server-install     # abre o Calamares num X11 mínimo (openbox), sem DE

@@ -134,6 +134,11 @@ for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clo
         cp "$src" "$dst" 2>/dev/null || true
         chmod 0755 "$dst" 2>/dev/null || true
         fix_owner "$dst"
+    elif [ "$name" = "clover-help.desktop" ] && grep -q '^Icon=help-contents' "$dst" 2>/dev/null; then
+        # Ajuda passa a usar o icone Breeze system-help (nao simbolico).
+        cp "$src" "$dst" 2>/dev/null || true
+        chmod 0755 "$dst" 2>/dev/null || true
+        fix_owner "$dst"
     fi
 done
 

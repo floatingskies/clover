@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Clover Netinstall - clover-netinstall
+# Starts the Calamares installer on the live netinstall console (minimal X11).
+set -euo pipefail
+
+log() { printf '\033[1;34m[clover-netinstall]\033[0m %s\n' "$*"; }
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Run as root: sudo clover-netinstall" >&2
+    exit 1
+fi
+
+if [ -e /etc/clover/installed ]; then
+    echo "Clover is already installed on this system."
+    exit 0
+fi
+
+if ! command -v calamares >/dev/null 2>&1; then
+    echo "Calamares is not installed in this system." >&2
+    exit 1
+fi
+
+if [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    log "Starting Calamares..."
+    exec /usr/bin/calamares "$@"
+fi
+
+if [ -x /usr/bin/startx ]; then
+    log "Starting Calamares on a minimal X11 session..."
+    exec /usr/bin/startx /usr/bin/calamares -- :0 -nolisten tcp -keeptty vt07 "$@"
+fi
+
+echo "No graphical display found and startx is missing." >&2
+exit 1

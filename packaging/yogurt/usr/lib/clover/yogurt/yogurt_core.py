@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.8"
+APP_VERSION = "26.12.10"
 SOURCES = ("apt", "flatpak", "brew", "am")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
@@ -918,6 +918,26 @@ def list_installed(sources: Optional[Iterable[str]] = None) -> list:
         except Exception:
             continue
     rows.sort(key=lambda p: (p.source, p.name.lower()))
+    return rows
+
+
+def list_available(sources: Optional[Iterable[str]] = None) -> list:
+    """List available APT packages for browsing (empty search)."""
+    ids = list(sources) if sources is not None else list(SOURCES)
+    if "apt" not in ids:
+        return []
+    backend = BACKENDS["apt"]
+    if not backend.available():
+        return []
+    try:
+        installed = {p.name for p in backend.installed()}
+    except Exception:
+        installed = set()
+    try:
+        rows = backend.search(["."], installed)
+    except Exception:
+        rows = []
+    rows.sort(key=lambda p: p.name.lower())
     return rows
 
 

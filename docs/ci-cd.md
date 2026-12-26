@@ -5,8 +5,8 @@ Cada edição tem o seu workflow de build, todos com o mesmo job de verificaçã
 | Workflow | Edição | ISO | Limite |
 |---|---|---|---|
 | `.github/workflows/build-iso.yml` | Desktop | `clover-amd64.iso` | 2050 MB |
-| `.github/workflows/build-iso-summit.yml` | Clover Summit (LTS) | `clover-summit-amd64.iso` | 2050 MB |
-| `.github/workflows/build-iso-server.yml` | Clover Server (Server) | `clover-server-amd64.iso` | 1200 MB |
+| `.github/workflows/build-iso-summit.yml` | Clover Summit | `clover-summit-amd64.iso` | 2050 MB |
+| `.github/workflows/build-iso-server.yml` | Clover Server | `clover-server-amd64.iso` | 1200 MB |
 
 Os workflows Summit e Server aceitam `workflow_dispatch` (`squash_comp`, `zstd_level`), rodam em `push` (tags `v*` e `main` nos caminhos de build) e em `pull_request` quando o workflow muda. Publicam a ISO, `SHA256SUMS`, `packages.manifest` e `backports.policy` como artefatos e em Releases `v*`.
 

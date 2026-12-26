@@ -50,6 +50,7 @@ APP_VERSION = core.APP_VERSION
 YOGURT = "/usr/local/bin/yogurt"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 tr = core.tr
+MAX_BROWSER_ROWS = 300
 
 
 def actions():
@@ -291,6 +292,10 @@ def run_gui(initial_search=None):
         "busy": 0,
         "installed_loaded": False,
         "base_rows": {"explore": [], "installed": []},
+        "catalog_rows": [],
+        "browse_loaded": False,
+        "browse_loading": False,
+        "seq_browse": 0,
         "syncing": False,
         "syncing_view": False,
     }
@@ -458,7 +463,8 @@ def run_gui(initial_search=None):
         if page_id == "installed":
             placeholder = ctext("No installed packages in this category/backend.",
                                 "Nenhum pacote instalado nesta categoria/backend.")
-        fill_browser(page_id, rows, placeholder)
+        visible_rows = rows[:MAX_BROWSER_ROWS]
+        fill_browser(page_id, visible_rows, placeholder)
         update_category_counts()
         return rows
 
@@ -614,6 +620,47 @@ def run_gui(initial_search=None):
 
         threading.Thread(target=worker, daemon=True).start()
 
+    def on_browse_finished(seq, rows):
+        if seq != state["seq_browse"]:
+            return False
+        state["browse_loading"] = False
+        state["browse_loaded"] = True
+        state["catalog_rows"] = rows
+        busy(False)
+        if state["page"] == "explore" and not search_entry.get_text().strip():
+            state["base_rows"]["explore"] = rows
+            shown = apply_rows("explore")
+            if shown:
+                msg = ctext("APT catalog: ", "Catálogo APT: ") + f"{len(shown)} / {len(rows)}"
+                if len(shown) > MAX_BROWSER_ROWS:
+                    msg += ctext(" (showing the first 300; search to narrow)",
+                                 " (mostrando os primeiros 300; busque para refinar)")
+                set_status(msg)
+            else:
+                set_status(ctext("No packages found in APT.", "Nenhum pacote encontrado no APT."))
+        return False
+
+    def do_browse():
+        if state.get("browse_loaded") or state.get("browse_loading"):
+            return
+        sources = selected_sources()
+        if "apt" not in sources:
+            return
+        state["browse_loading"] = True
+        state["seq_browse"] += 1
+        seq = state["seq_browse"]
+        busy(True)
+        set_status(ctext("Loading APT catalog...", "Carregando catálogo APT..."))
+
+        def worker():
+            try:
+                rows = core.list_available(["apt"])
+            except Exception:
+                rows = []
+            GLib.idle_add(on_browse_finished, seq, rows)
+
+        threading.Thread(target=worker, daemon=True).start()
+
     def on_installed_finished(seq, rows):
         if seq != state["seq_inst"]:
             return False
@@ -739,6 +786,10 @@ def run_gui(initial_search=None):
         sync_source_checks(sid, active)
         if search_entry.get_text().strip():
             do_search()
+        elif state["page"] == "explore" and state.get("browse_loaded"):
+            if active and sid == "apt":
+                state["base_rows"]["explore"] = state.get("catalog_rows") or []
+            apply_rows("explore")
         if state["installed_loaded"]:
             do_installed()
 
@@ -759,6 +810,8 @@ def run_gui(initial_search=None):
             if state["base_rows"]["explore"]:
                 shown = apply_rows("explore")
                 set_status(ctext("Results: ", "Resultados: ") + str(len(shown)))
+            elif not search_entry.get_text().strip():
+                do_browse()
 
     def make_browser(page_id):
         view_stack = Gtk.Stack()
@@ -976,11 +1029,22 @@ def run_gui(initial_search=None):
 
     def on_clear():
         search_entry.set_text("")
-        state["base_rows"]["explore"] = []
-        apply_rows("explore")
-        set_status(ctext("Ready. Search packages or open Installed.",
-                         "Pronto. Busque pacotes ou abra Instalados."))
         detail_reset()
+        if state.get("catalog_rows"):
+            state["base_rows"]["explore"] = state["catalog_rows"]
+            shown = apply_rows("explore")
+            msg = ctext("APT catalog: ", "Catálogo APT: ") + f"{len(shown)} / {len(state['catalog_rows'])}"
+            if len(shown) > MAX_BROWSER_ROWS:
+                msg += ctext(" (showing the first 300; search to narrow)",
+                             " (mostrando os primeiros 300; busque para refinar)")
+            set_status(msg)
+        elif state["sources"].get("apt", True):
+            do_browse()
+        else:
+            state["base_rows"]["explore"] = []
+            apply_rows("explore")
+            set_status(ctext("Ready. Search packages or open Installed.",
+                             "Pronto. Busque pacotes ou abra Instalados."))
 
     clear_btn.connect("clicked", lambda _b: on_clear())
     toolbar.pack_start(clear_btn, False, False, 0)
@@ -1219,6 +1283,7 @@ def run_gui(initial_search=None):
         search_entry.set_text(initial_search)
         do_search(initial_search.split())
     else:
+        do_browse()
         do_installed()
     Gtk.main()
     return 0

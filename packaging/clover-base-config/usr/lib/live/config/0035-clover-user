@@ -1,0 +1,52 @@
+#!/bin/sh
+# Clover GNU/Linux - live-config component
+# Sets a known password for the live user (login: clover / password: clover)
+# and prints the live login hint on the console (/etc/issue).
+# Runs after 0030-user-setup created the live user.
+
+. /usr/lib/live/config.sh
+
+Cmdline()
+{
+    for _PARAMETER in ${LIVE_CONFIG_CMDLINE}
+    do
+        case "${_PARAMETER}" in
+            live-config.user-password=*|user-password=*)
+                LIVE_USER_PASSWORD="${_PARAMETER#*user-password=}"
+                ;;
+        esac
+    done
+}
+
+Init()
+{
+    if ! pkg_is_installed "user-setup" || component_was_executed "clover-user"; then
+        exit 0
+    fi
+    echo -n " clover-user"
+}
+
+Config()
+{
+    [ -f /var/lib/live/config/user-setup ] || exit 0
+    user="${LIVE_USERNAME:-clover}"
+    pass="${LIVE_USER_PASSWORD:-clover}"
+    printf '%s:%s\n' "$user" "$pass" | chpasswd >/dev/null 2>&1 || true
+    if [ -w /etc/issue ] && ! grep -q 'Clover Live login' /etc/issue 2>/dev/null; then
+        hint=""
+        case "$(cat /etc/clover/edition 2>/dev/null || true)" in
+            server) hint='sudo clover-server-install' ;;
+            netinstall) hint='sudo clover-netinstall' ;;
+        esac
+        if [ -n "$hint" ]; then
+            printf '\nClover Live login: %s / %s\nInstaller: %s\n' "$user" "$pass" "$hint" >> /etc/issue
+        else
+            printf '\nClover Live login: %s / %s\n' "$user" "$pass" >> /etc/issue
+        fi
+    fi
+    touch /var/lib/live/config/clover-user 2>/dev/null || true
+}
+
+Cmdline
+Init
+Config

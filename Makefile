@@ -3,8 +3,8 @@
 #
 # Edições (build-iso separados, todos baseados no Devuan estável):
 #   make build         Clover GNU/Linux (Desktop)   -> clover-amd64.iso
-#   make build-summit  Clover Summit (LTS)          -> clover-summit-amd64.iso
-#   make build-server  Clover Server (Server)       -> clover-server-amd64.iso
+#   make build-summit  Clover Summit          -> clover-summit-amd64.iso
+#   make build-server  Clover Server       -> clover-server-amd64.iso
 #   make build-all     constrói as três ISOs em sequência
 
 SHELL       := /bin/bash
@@ -24,12 +24,12 @@ build: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=desktop \
 		ISO_NAME=clover-amd64.iso MAX_ISO_MB=2050
 
-## build-summit: valida o repositório, constrói a ISO Clover Summit (LTS) e confere o tamanho
+## build-summit: valida o repositório, constrói a ISO Clover Summit e confere o tamanho
 build-summit: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=summit \
 		ISO_NAME=clover-summit-amd64.iso MAX_ISO_MB=2050
 
-## build-server: valida o repositório, constrói a ISO Clover Server (Server) e confere o tamanho
+## build-server: valida o repositório, constrói a ISO Clover Server e confere o tamanho
 build-server: verify
 	@$(MAKE) --no-print-directory _build-edition CLOVER_EDITION=server \
 		ISO_NAME=clover-server-amd64.iso MAX_ISO_MB=1200

@@ -148,7 +148,7 @@ cp "$INITRD"  "$ISO_DIR/live/initrd.img"
 if [ "$CLOVER_DESKTOP" = "1" ]; then
     printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - KDE Plasma 6\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
 else
-    printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - Server (no desktop)\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
+    printf '%s 26.12 - Devuan Excalibur (Debian 13) - SysVinit - Calamares console/text\n' "$CLOVER_EDITION_NAME" > "$ISO_DIR/.disk/info"
 fi
 printf 'clover\n' > "$ISO_DIR/.disk/base_installable"
 
@@ -180,7 +180,7 @@ loadfont ($root)/boot/grub/themes/clover/zilla-bold-18.pf2
 loadfont ($root)/boot/grub/themes/clover/zilla-bold-24.pf2
 set theme=($root)/boot/grub/themes/clover/theme.txt
 EOF
-    if [ "$CLOVER_SERVER" = "1" ]; then
+    if [ "$CLOVER_SERVER" = "1" ] || [ "$CLOVER_DESKTOP" = "0" ]; then
         cat <<EOF
 
 menuentry "$CLOVER_EDITION_NAME Live - start (console)" --class clover --class linux {

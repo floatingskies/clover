@@ -18,9 +18,9 @@ done
 
 if [ "$MODE" = "help" ]; then
     cat <<'EOF'
-clover-convert - convert between Clover Desktop and Clover Summit (LTS)
+clover-convert - convert between Clover Desktop and Clover Summit
   clover-convert desktop   convert the current system to Clover Desktop
-  clover-convert summit    convert the current system to Clover Summit (LTS)
+  clover-convert summit    convert the current system to Clover Summit
   --dry-run                show the commands without running them
 EOF
     exit 0
@@ -79,7 +79,7 @@ chmod 0644 /etc/clover/edition
 
 case "$TARGET" in
     summit)
-        EDITION_NAME="Clover Summit (LTS)"
+        EDITION_NAME="Clover Summit"
         EDITION_KIND="LTS"
         ;;
     desktop)

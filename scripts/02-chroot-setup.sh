@@ -90,6 +90,15 @@ in_chroot apt-get install -y --no-install-recommends "${PACKAGES[@]}"
 # Extras (LibreOffice Fresh, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio,
 # git/build-essential/cmake/gdb/python3-pip/venv): NÃO entram no ISO padrão.
 # Ficam no metapacote clover-extras do repositório APT (ou na Central Clover).
+# Exceção: o Clover Summit leva o LibreOffice Fresh pré-instalado.
+if [ "$CLOVER_EDITION" = "summit" ]; then
+    log "Clover Summit: instalando LibreOffice Fresh (Writer, Calc, Impress, Draw, GTK3, pt-BR)..."
+    LIBREOFFICE_PKGS="libreoffice-writer libreoffice-calc libreoffice-impress libreoffice-draw libreoffice-gtk3 libreoffice-l10n-pt-br fonts-crosextra-carlito fonts-crosextra-caladea fonts-liberation"
+    read -r -a LIBREOFFICE_ARR <<< "$LIBREOFFICE_PKGS"
+    in_chroot apt-get install -y --no-install-recommends -t excalibur-backports "${LIBREOFFICE_ARR[@]}" \
+        || in_chroot apt-get install -y --no-install-recommends "${LIBREOFFICE_ARR[@]}" \
+        || die "Falha ao instalar o LibreOffice Fresh no Clover Summit."
+fi
 
 # --- Kernel: Desktop recebe o atual dos backports + LTS da base; Summit (LTS)
 # e Server ficam só no kernel LTS do Devuan estavel, mais conservador.
@@ -288,7 +297,15 @@ rm -f "$CHROOT_DIR/etc/machine-id" \
       "$CHROOT_DIR/etc/ssh/ssh_host_"* \
       "$CHROOT_DIR/etc/resolv.conf" \
       "$CHROOT_DIR/tmp/clover-packages.list" 2>/dev/null || true
-: > "$CHROOT_DIR/etc/machine-id"
+# /etc/machine-id precisa de um ID valido (32 hex): um arquivo vazio faz o
+# elogind falhar ao iniciar. O D-Bus gera o mesmo ID em /var/lib/dbus.
+MACHINE_ID="$(od -An -N16 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')"
+[ "${#MACHINE_ID}" -eq 32 ] || MACHINE_ID="$(printf '%s' "$(date +%s%N 2>/dev/null)-clover" | sha256sum | cut -c1-32)"
+printf '%s\n' "$MACHINE_ID" > "$CHROOT_DIR/etc/machine-id"
+chmod 0444 "$CHROOT_DIR/etc/machine-id"
+mkdir -p "$CHROOT_DIR/var/lib/dbus" 2>/dev/null || true
+printf '%s\n' "$MACHINE_ID" > "$CHROOT_DIR/var/lib/dbus/machine-id"
+chmod 0444 "$CHROOT_DIR/var/lib/dbus/machine-id"
 
 # Garante que o usuário live não fica com histórico ou cache.
 rm -rf "$CHROOT_DIR"/root/.cache "$CHROOT_DIR"/root/.local/share/* 2>/dev/null || true

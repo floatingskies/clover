@@ -5,9 +5,20 @@
 # o nucleo do AM atualiza junto com o sistema; os apps AppImage continuam
 # atualizando normalmente com "am -u --apps".
 export AMSYNC="${AMSYNC:-1}"
+# AM installs launchers in ~/.local/bin; keep it in PATH so local apps run and
+# AM does not warn about a missing path.
+LOCAL_BIN="${HOME:-}/.local/bin"
+if [ "$(id -u)" = "0" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    _uh="$(getent passwd "$SUDO_USER" 2>/dev/null | cut -d: -f6)"
+    [ -n "$_uh" ] && LOCAL_BIN="$_uh/.local/bin"
+fi
+case ":$PATH:" in
+    *":$LOCAL_BIN:"*) ;;
+    *) PATH="$LOCAL_BIN:$PATH"; export PATH ;;
+esac
 # AM must run as the normal user: it manages user AppImages and user data.
 # If it is started with sudo, drop back to the real user automatically.
 if [ "$(id -u)" = "0" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
-    exec sudo -u "$SUDO_USER" -H env AMSYNC="$AMSYNC" /opt/am/APP-MANAGER "$@"
+    exec sudo -u "$SUDO_USER" -H env AMSYNC="$AMSYNC" PATH="$PATH" /opt/am/APP-MANAGER "$@"
 fi
 exec /opt/am/APP-MANAGER "$@"
