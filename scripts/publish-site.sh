@@ -6,7 +6,7 @@
 # workflow .github/workflows/pages.yml em https://clover-devel.github.io/site/.
 #
 # Uso:
-#   bash scripts/publish-site.sh [--dry-run] [--repo owner/name] [--remote URL]
+#   bash scripts/publish-site.sh [--apply] [--dry-run] [--repo owner/name] [--remote URL]
 #
 # Variaveis:
 #   CLOVER_SITE_REPO    owner/name do repositorio do site (clover-devel/site)
@@ -27,6 +27,7 @@ usage() { sed -n '2,18p' "$0"; }
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRY=1; shift ;;
+        --apply) DRY=0; shift ;;
         --repo) [ $# -ge 2 ] || die "--repo precisa de owner/name"; SITE_REPO="$2"; shift 2 ;;
         --remote) [ $# -ge 2 ] || die "--remote precisa de URL"; SITE_REMOTE="$2"; shift 2 ;;
         -h|--help) usage; exit 0 ;;
