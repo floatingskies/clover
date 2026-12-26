@@ -169,8 +169,16 @@ fi
 # --- 6b. Metadados consistentes do repositorio ---
 # packages.manifest: lista estavel (Pacote, Versao, Arquitetura) para auditoria.
 log "Gerando packages.manifest, backports.policy e SHA256SUMS..."
-awk '/^Package: /{p=$2} /^Version: /{v=$2} /^Architecture: /{a=$2; if (p!="" && v!="" && a!="") {printf "%s\t%s\t%s\n", p, v, a; p=v=a=""}}' \
-    "$DIST/$COMP/binary-$ARCH/Packages" | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
+awk 'BEGIN { RS=""; FS="\n" }
+{
+    p = v = a = ""
+    for (i = 1; i <= NF; i++) {
+        if ($i ~ /^Package: /) { p = $i; sub(/^Package: /, "", p) }
+        else if ($i ~ /^Version: /) { v = $i; sub(/^Version: /, "", v) }
+        else if ($i ~ /^Architecture: /) { a = $i; sub(/^Architecture: /, "", a) }
+    }
+    if (p != "" && v != "" && a != "") printf "%s\t%s\t%s\n", p, v, a
+}' "$DIST/$COMP/binary-$ARCH/Packages" | LC_ALL=C sort -u > "$OUT_DIR/packages.manifest"
 {
     echo "# Clover (clover) - Politica de repositorios, pinning e backports"
     echo "# Gerado em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
