@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#1f9d55">
   <meta property="og:title" content="Clover GNU/Linux">
   <meta property="og:description" content="Distribuição leve e amigável: Devuan Excalibur, KDE Plasma 6 em X11, SysVinit e ferramentas próprias.">
-  <meta property="og:image" content="https://floatingskies.github.io/clover/assets/hero.jpg">
+  <meta property="og:image" content="https://floatingskies.github.io/clover/assets/screenshot-central.jpg">
   <meta property="og:type" content="website">
   <link rel="icon" type="image/png" href="assets/clover-logo.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -16,22 +16,25 @@
 <body>
   <a class="skip" href="#conteudo">Ir para o conteúdo</a>
 
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="#inicio" aria-label="Clover GNU/Linux — início">
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="navbar-brand" href="#inicio" aria-label="Clover GNU/Linux — início">
         <img src="assets/clover-logo.png" alt="" width="40" height="40">
-        <span class="brand-name">Clover <small>GNU/Linux</small></span>
+        <span>Clover <small>GNU/Linux</small></span>
       </a>
       <button class="nav-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="menu-principal">
         <span></span><span></span><span></span>
       </button>
-      <nav class="nav" id="menu-principal" aria-label="Menu principal">
-        <a href="#edicoes">Edições</a>
-        <a href="#recursos">Recursos</a>
-        <a href="#tema">Tema</a>
-        <a href="#baixar">Baixar</a>
-        <a href="#repositorio">Repositório</a>
-        <a class="nav-cta" href="https://github.com/floatingskies/clover" target="_blank" rel="noopener">GitHub ↗</a>
+      <nav class="navbar-menu" id="menu-principal" aria-label="Menu principal">
+        <ul>
+          <li><a class="active" href="#inicio">Início</a></li>
+          <li><a href="#recursos">Recursos</a></li>
+          <li><a href="#edicoes">Edições</a></li>
+          <li><a href="#tema">Papéis de parede</a></li>
+          <li><a href="#baixar">Baixar</a></li>
+          <li><a href="#repositorio">Repositório</a></li>
+        </ul>
+        <a class="btn btn-sm" href="https://github.com/floatingskies/clover" target="_blank" rel="noopener">GitHub ↗</a>
       </nav>
     </div>
   </header>
@@ -40,138 +43,187 @@
     <section class="hero" id="inicio">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <span class="pill">Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur &middot; SysVinit</span>
-          <h1>Seu computador,<br><span>simples e livre.</span></h1>
+          <p class="hero-meta">Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur &middot; SysVinit</p>
+          <h1>Seu computador,<br>simples e livre.</h1>
           <p class="hero-text">Clover GNU/Linux é uma distribuição leve e amigável para o dia a dia. Base Devuan Excalibur sem systemd, KDE Plasma 6 em X11 e ferramentas próprias que mostram o comando antes de executar.</p>
           <div class="hero-actions">
-            <a class="btn btn-light" href="#baixar">Baixar agora &darr;</a>
-            <a class="btn btn-outline" href="#instalar">Como instalar</a>
+            <a class="btn btn-lg" href="#baixar">
+              <span>Baixar</span>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a.5.5 0 0 0 1 1h12a.5.5 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5"/>
+                <path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/>
+              </svg>
+            </a>
+            <a class="btn btn-lg btn-hero-outline" href="#instalar">Como instalar</a>
           </div>
-          <ul class="hero-points">
-            <li>Sem systemd</li>
-            <li>KDE Plasma 6 em X11</li>
-            <li>PCs antigos e MacBooks</li>
-          </ul>
         </div>
-        <div class="hero-art">
-          <img src="assets/hero.jpg" alt="Notebook e monitor com o desktop do Clover GNU/Linux" width="1392" height="752">
+        <div class="hero-media">
+          <img src="assets/screenshot-central.jpg" alt="Central Clover aberta no desktop do Clover Summit, com a visão geral do sistema" width="1280" height="720">
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="recursos">
+      <div class="container">
+        <div class="section-head">
+          <h2>O que importa no uso diário</h2>
+          <p>Uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora.</p>
+        </div>
+
+        <div class="feature-row">
+          <div class="feature-text">
+            <h2>Um só lugar para seus pacotes</h2>
+            <p>O <strong>Yogurt</strong> reúne APT, Flatpak, Homebrew e AM na mesma janela GTK 3, com busca, categorias, visão em grade ou lista e painel de detalhes.</p>
+            <p>O catálogo APT carrega ao abrir a aba Explorar. A mesma ferramenta existe em linha de comando, com <code>--dry-run</code> para conferir antes de executar.</p>
+            <a class="btn btn-primary" href="#edicoes">Ver edições</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-yogurt.jpg" alt="Janela do Yogurt com o catálogo de pacotes APT e a barra lateral de categorias" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+
+        <div class="feature-row media-left">
+          <div class="feature-text">
+            <h2>Trabalho e documentos offline</h2>
+            <p>O <strong>LibreOffice</strong> vem pré-instalado no Clover Summit, com fontes compatíveis com Word e pacote de português. HomeBank, KeePassXC, OCR e scanner entram com um clique pela Central Clover.</p>
+            <p>O Firefox ESR já traz a pasta de favoritos <em>Work &amp; Study</em>. Tudo funciona sem internet depois de instalado.</p>
+            <a class="btn btn-primary" href="#baixar">Baixar o Clover</a>
+          </div>
+          <div class="feature-media">
+            <img src="assets/screenshot-writer.jpg" alt="LibreOffice Writer em português aberto no Clover GNU/Linux" width="1280" height="720" loading="lazy">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>Feito para durar</h2>
+          <p>Sem systemd, com sessão X11 e ajustes que mantêm PCs antigos e notebooks atuais a funcionar.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-body">
+              <span class="badge badge-accent">Init</span>
+              <h3 class="card-title">SysVinit, sem systemd</h3>
+              <p>SysVinit em todas as edições. O runit é opcional e entra com <code>clover-init set runit</code>, sem quebrar o arranque.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge badge-primary">Desktop</span>
+              <h3 class="card-title">KDE Plasma 6 em X11</h3>
+              <p>Sessão <code>plasmax11</code>, SDDM com o papel de parede Emerald Coast, tema Clover Breath claro e escuro e ícones Breeze com o trevo do Clover.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge badge-dark">Central Clover</span>
+              <h3 class="card-title">Ações com comando visível</h3>
+              <p>A Central agrupa diagnóstico, serviços, recuperação, atualizações e hardening em páginas internas. Cada ação mostra o comando antes de executar e guarda logs em <code>/var/log/clover/</code>.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge">Doctor e Rescue</span>
+              <h3 class="card-title">Diagnóstico e recuperação</h3>
+              <p>O Clover Doctor mostra causas e ações sugeridas para avisos e falhas. O Clover Rescue reúne GParted, TestDisk, ddrescue e Timeshift com o botão <em>Ver comando</em>.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge">Hardware</span>
+              <h3 class="card-title">PCs antigos e MacBooks</h3>
+              <p>Para PCs de 10 a 15 anos: <code>zram</code> lz4, sem watchdog, kernel LTS no GRUB e entrada com <code>nomodeset</code>. Em MacBooks, teclado, touchpad, brilho e vídeo funcionam de início.</p>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge">Atualizações</span>
+              <h3 class="card-title">Migração sem reinstalar</h3>
+              <p>O <code>clover-migrate</code> atualiza pacotes, reaplica a identidade da edição, sincroniza SDDM, tipografia e atalhos, e mantém seus arquivos e programas.</p>
+            </div>
+          </article>
         </div>
       </div>
     </section>
 
     <section class="section" id="edicoes">
       <div class="container">
-        <p class="eyebrow">Clover For Everyone</p>
-        <h2>Uma edição para cada máquina</h2>
-        <p class="lead">Todas usam a mesma base Devuan Excalibur com SysVinit, o mesmo tema Clover Breath e o mesmo repositório APT assinado. Escolha a edição conforme o uso.</p>
-        <div class="cards-3">
-          <article class="card edition">
-            <span class="badge badge-desktop">Desktop</span>
-            <h3>Clover GNU/Linux</h3>
-            <p>Para o dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimídia e desenvolvimento.</p>
-            <ul class="ticks">
-              <li>ISO <code>clover-amd64.iso</code></li>
-              <li>KDE Plasma 6, Dolphin, Konsole, Kate</li>
-              <li>LibreOffice, Firefox ESR e KDE Discover</li>
-            </ul>
-            <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest/download/clover-amd64.iso">Baixar ISO</a>
+        <div class="section-head">
+          <h2>Uma edição para cada máquina</h2>
+          <p>Todas usam a mesma base Devuan Excalibur com SysVinit, o mesmo tema Clover Breath e o mesmo repositório APT assinado. Escolha a edição conforme o uso.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <div class="card-body">
+              <span class="badge badge-primary">Desktop</span>
+              <h3 class="card-title">Clover GNU/Linux</h3>
+              <p>Para o dia a dia no KDE Plasma 6: escritório, estudo, jogos, multimídia e desenvolvimento.</p>
+              <ul class="ticks">
+                <li>ISO <code>clover-amd64.iso</code></li>
+                <li>KDE Plasma 6, Dolphin, Konsole, Kate</li>
+                <li>LibreOffice, Firefox ESR e KDE Discover</li>
+              </ul>
+              <div class="card-actions">
+                <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest/download/clover-amd64.iso">Baixar ISO</a>
+              </div>
+            </div>
           </article>
-          <article class="card edition edition-featured">
-            <span class="badge badge-summit">Summit</span>
-            <h3>Clover Summit</h3>
-            <p>Para máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras.</p>
-            <ul class="ticks">
-              <li>ISO <code>clover-summit-amd64.iso</code></li>
-              <li>Kernel LTS e atualizações estáveis</li>
-              <li>LibreOffice Fresh pré-instalado</li>
-            </ul>
-            <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest/download/clover-summit-amd64.iso">Baixar ISO</a>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge badge-accent">Summit</span>
+              <h3 class="card-title">Clover Summit</h3>
+              <p>Para máquinas de trabalho, escolas e empresas: só kernel LTS e atualizações conservadoras.</p>
+              <ul class="ticks">
+                <li>ISO <code>clover-summit-amd64.iso</code></li>
+                <li>Kernel LTS e atualizações estáveis</li>
+                <li>LibreOffice Fresh pré-instalado</li>
+              </ul>
+              <div class="card-actions">
+                <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest/download/clover-summit-amd64.iso">Baixar ISO</a>
+              </div>
+            </div>
           </article>
-          <article class="card edition">
-            <span class="badge badge-server">Server</span>
-            <h3>Clover Server</h3>
-            <p>Para homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de administração.</p>
-            <ul class="ticks">
-              <li>ISO <code>clover-server-amd64.iso</code></li>
-              <li>SSH, firewall e ferramentas de sysadmin</li>
-              <li><code>clover-server</code> com status, doctor e homelab</li>
-            </ul>
-            <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest/download/clover-server-amd64.iso">Baixar ISO</a>
+          <article class="card">
+            <div class="card-body">
+              <span class="badge badge-dark">Server</span>
+              <h3 class="card-title">Clover Server</h3>
+              <p>Para homelabs e servidores em produção: sem ambiente gráfico, SSH, firewall e helpers de administração.</p>
+              <ul class="ticks">
+                <li>ISO <code>clover-server-amd64.iso</code></li>
+                <li>SSH, firewall e ferramentas de sysadmin</li>
+                <li><code>clover-server</code> com status, doctor e homelab</li>
+              </ul>
+              <div class="card-actions">
+                <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest/download/clover-server-amd64.iso">Baixar ISO</a>
+              </div>
+            </div>
           </article>
         </div>
-        <p class="small">Também há o <strong>Clover Netinstall</strong>, uma base mínima com seleção de drivers, edição e metapacotes no Calamares: <a href="https://github.com/floatingskies/clover/releases/latest/download/clover-netinstall-amd64.iso">clover-netinstall-amd64.iso</a>.</p>
+        <p class="note">Também há o <strong>Clover Netinstall</strong>, uma base mínima com seleção de drivers, edição e metapacotes no Calamares: <a href="https://github.com/floatingskies/clover/releases/latest/download/clover-netinstall-amd64.iso">clover-netinstall-amd64.iso</a>.</p>
       </div>
     </section>
 
-    <section class="section section-soft" id="recursos">
+    <section class="section" id="tema">
       <div class="container">
-        <p class="eyebrow">Recursos</p>
-        <h2>O que importa no uso diário</h2>
-        <p class="lead">Uma base limpa, previsível e auditável, com as ferramentas práticas que costumam faltar na primeira hora.</p>
-        <div class="cards-features">
-          <article class="card feature">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M4 17l6-5-6-5"/><path d="M12 19h8"/></svg>
-            </span>
-            <h3>Sem systemd</h3>
-            <p>SysVinit por padrão em todas as edições. O runit é opcional e entra com <code>clover-init set runit</code>, sem quebrar o arranque.</p>
-          </article>
-          <article class="card feature">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
-            </span>
-            <h3>KDE Plasma 6 em X11</h3>
-            <p>Sessão <code>plasmax11</code> e SDDM com o papel de parede Emerald Coast. Tema Clover Breath claro e escuro, ícones Breeze com o trevo do Clover.</p>
-          </article>
-          <article class="card feature">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-            </span>
-            <h3>Central Clover</h3>
-            <p>Hub com páginas internas para diagnóstico, serviços, recuperação, atualizações e hardening. Cada ação mostra o comando e guarda logs em <code>/var/log/clover/</code>.</p>
-          </article>
-          <article class="card feature">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
-            </span>
-            <h3>Yogurt</h3>
-            <p>Gerenciador de pacotes com abas para APT, Flatpak, Homebrew e AM. Funciona em CLI e em janela GTK 3, com busca, categorias e visão em grade ou lista.</p>
-          </article>
-          <article class="card feature">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
-            </span>
-            <h3>Doctor e Rescue</h3>
-            <p>O Clover Doctor mostra causas e ações sugeridas para avisos e falhas. O Clover Rescue reúne GParted, TestDisk, ddrescue e Timeshift com o botão <em>Ver comando</em>.</p>
-          </article>
-          <article class="card feature">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20l-2-3H4l-2 3z"/></svg>
-            </span>
-            <h3>Longevidade e MacBooks</h3>
-            <p>Ajustes para PCs de 10 a 15 anos: <code>zram</code> lz4, sem watchdog, kernel LTS no GRUB e entrada com <code>nomodeset</code>. Em MacBooks, teclado, touchpad, brilho e vídeo funcionam de início.</p>
-          </article>
+        <div class="section-head">
+          <h2>Papéis de parede</h2>
+          <p>42 papéis de parede do Clover no pacote base, além dos papéis do Manjaro Breath. O padrão é o <strong>Emerald Coast</strong>, no Plasma e na tela de login do SDDM.</p>
         </div>
-      </div>
-    </section>
-
-    <section class="section section-dark" id="tema">
-      <div class="container">
-        <p class="eyebrow">Tema Clover Breath</p>
-        <h2>Claro, escuro e com o seu trevo</h2>
-        <p class="lead">Cores originais do Manjaro Breath adaptadas ao verde do Clover, splash próprio no KDE, fundo escuro no GRUB 2 e 42 papéis de parede no pacote base. O padrão é o Emerald Coast.</p>
         <div class="gallery">
-          <figure>
+          <figure class="wp-card">
             <img src="assets/wallpaper-emerald-coast.jpg" alt="Papel de parede Emerald Coast, o padrão do Clover" loading="lazy">
-            <figcaption>Emerald Coast &middot; padrão</figcaption>
+            <figcaption><strong>Emerald Coast</strong><span class="badge badge-primary">Padrão</span></figcaption>
           </figure>
-          <figure>
+          <figure class="wp-card">
             <img src="assets/wallpaper-bliss.jpg" alt="Papel de parede Bliss do Clover" loading="lazy">
-            <figcaption>Bliss</figcaption>
+            <figcaption><strong>Bliss</strong><span>Clover</span></figcaption>
           </figure>
-          <figure>
+          <figure class="wp-card">
             <img src="assets/wallpaper-yosemite.jpg" alt="Papel de parede Yosemite Valley Daytime do Clover" loading="lazy">
-            <figcaption>Yosemite Valley</figcaption>
+            <figcaption><strong>Yosemite Valley</strong><span>Clover</span></figcaption>
           </figure>
         </div>
       </div>
@@ -179,54 +231,63 @@
 
     <section class="section" id="baixar">
       <div class="container">
-        <p class="eyebrow">Baixar e instalar</p>
-        <h2>Do pendrive ao desktop em quatro passos</h2>
+        <div class="section-head">
+          <h2>Baixar e instalar</h2>
+          <p>Do pendrive ao desktop em quatro passos. Todas as ISOs são híbridas (BIOS e UEFI), live e instalador.</p>
+        </div>
         <div class="install-grid">
-          <div id="instalar">
-            <ol class="steps">
-              <li><strong>Baixe a ISO</strong> da edição que precisa na seção <a href="#edicoes">Edições</a>. Todas são híbridas (BIOS e UEFI), live e instalador.</li>
+          <div>
+            <ol class="steps" id="instalar">
+              <li><strong>Baixe a ISO</strong> da edição que precisa na seção <a href="#edicoes">Edições</a>.</li>
               <li><strong>Grave num pendrive</strong> com <code>sudo dd if=clover-amd64.iso of=/dev/sdX bs=4M status=progress oflag=sync</code> ou use o Ventoy.</li>
               <li><strong>Inicie pelo pendrive</strong> e siga o instalador Calamares. O instalador e o <code>clover-install</code> se removem do sistema instalado.</li>
               <li><strong>Atualize</strong> com <code>sudo clover-migrate</code> ou <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</li>
             </ol>
           </div>
-          <aside class="card download-card">
-            <h3>Arquivos da versão {{CLOVER_VERSION}}</h3>
-            <p>Confira a integridade depois de baixar:</p>
-            <ul class="link-list">
-              <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-desktop">SHA256SUMS-desktop</a></li>
-              <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-summit">SHA256SUMS-summit</a></li>
-              <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-server">SHA256SUMS-server</a></li>
-              <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-netinstall">SHA256SUMS-netinstall</a></li>
-            </ul>
-            <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest">Todas as releases</a>
+          <aside class="card">
+            <div class="card-body">
+              <h3 class="card-title">Arquivos da versão {{CLOVER_VERSION}}</h3>
+              <p>Confira a integridade depois de baixar:</p>
+              <ul class="link-list">
+                <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-desktop">SHA256SUMS-desktop</a></li>
+                <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-summit">SHA256SUMS-summit</a></li>
+                <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-server">SHA256SUMS-server</a></li>
+                <li><a href="https://github.com/floatingskies/clover/releases/latest/download/SHA256SUMS-netinstall">SHA256SUMS-netinstall</a></li>
+              </ul>
+              <div class="card-actions">
+                <a class="btn btn-primary" href="https://github.com/floatingskies/clover/releases/latest">Todas as releases</a>
+              </div>
+            </div>
           </aside>
         </div>
       </div>
     </section>
 
-    <section class="section section-soft" id="repositorio">
+    <section class="section section-last" id="repositorio">
       <div class="container">
-        <p class="eyebrow">Repositório APT</p>
-        <h2>Pacotes assinados, direto do APT</h2>
-        <p class="lead">O Clover publica os pacotes próprios e rebuilds de pacotes upstream com patches (<code>+cloverN</code>) em um repositório assinado para a suíte <code>excalibur</code>. Hoje são <strong>{{REPO_PACKAGE_COUNT}} pacotes</strong>.</p>
+        <div class="section-head">
+          <h2>Repositório APT</h2>
+          <p>O Clover publica os pacotes próprios e rebuilds de pacotes upstream com patches (<code>+cloverN</code>) em um repositório assinado para a suíte <code>excalibur</code>. Hoje são <strong>{{REPO_PACKAGE_COUNT}} pacotes</strong>.</p>
+        </div>
         <div class="repo-grid">
-          <div class="card repo-info">
-            <h3>O que tem no repositório</h3>
-            <ul class="ticks">
-              <li><code>clover-desktop</code>, <code>clover-devel</code>, <code>clover-design</code>, <code>clover-gaming</code>, <code>clover-multimedia</code></li>
-              <li><code>yogurt</code> com CLI e GUI GTK 3</li>
-              <li><code>clover-ui</code>, <code>clover-magic</code>, <code>clover-calamares</code></li>
-              <li><code>clover-rescue</code>, <code>clover-archive-keyring</code>, <code>clover-repo</code>, <code>clover-apt-guard</code></li>
-              <li><code>clover-vscode</code> e <code>clover-vscodium</code>: chave e fonte assinada dos editores</li>
-            </ul>
-            <div class="repo-links">
-              <a class="btn btn-soft" href="apt.html">Lista completa de pacotes &rarr;</a>
-              <a href="clover.list">clover.list</a>
-              <a href="clover-archive-keyring.gpg">clover-archive-keyring.gpg</a>
-              <a href="packages.manifest">packages.manifest</a>
-              <a href="backports.policy">backports.policy</a>
-              <a href="debian/dists/excalibur/InRelease">InRelease</a>
+          <div class="card">
+            <div class="card-body">
+              <h3 class="card-title">O que tem no repositório</h3>
+              <ul class="ticks">
+                <li><code>clover-desktop</code>, <code>clover-devel</code>, <code>clover-design</code>, <code>clover-gaming</code>, <code>clover-multimedia</code></li>
+                <li><code>yogurt</code> com CLI e GUI GTK 3</li>
+                <li><code>clover-ui</code>, <code>clover-magic</code>, <code>clover-calamares</code></li>
+                <li><code>clover-rescue</code>, <code>clover-archive-keyring</code>, <code>clover-repo</code>, <code>clover-apt-guard</code></li>
+                <li><code>clover-vscode</code> e <code>clover-vscodium</code>: chave e fonte assinada dos editores</li>
+              </ul>
+              <div class="repo-links">
+                <a class="btn btn-soft btn-sm" href="apt.html">Lista completa de pacotes &rarr;</a>
+                <a href="clover.list">clover.list</a>
+                <a href="clover-archive-keyring.gpg">clover-archive-keyring.gpg</a>
+                <a href="packages.manifest">packages.manifest</a>
+                <a href="backports.policy">backports.policy</a>
+                <a href="debian/dists/excalibur/InRelease">InRelease</a>
+              </div>
             </div>
           </div>
           <div class="code-panel">
@@ -244,26 +305,48 @@ sudo apt update</code></pre>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="container footer-grid">
-      <div class="footer-brand">
-        <img src="assets/clover-logo.png" alt="" width="44" height="44">
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
         <div>
-          <strong>Clover GNU/Linux</strong>
-          <span>Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur &middot; SysVinit</span>
+          <a class="footer-brand" href="#inicio">
+            <img src="assets/clover-logo.png" alt="" width="32" height="32">
+            <span>Clover GNU/Linux</span>
+          </a>
+          <p class="footer-about">Versão {{CLOVER_VERSION}} &middot; Devuan Excalibur (Debian 13 sem systemd) e SysVinit. Feito para a comunidade de hardware e software livre.</p>
+        </div>
+        <div class="footer-col">
+          <h3>Projeto</h3>
+          <ul>
+            <li><a href="https://github.com/floatingskies/clover">GitHub</a></li>
+            <li><a href="https://github.com/floatingskies/clover/releases">Releases</a></li>
+            <li><a href="https://github.com/floatingskies/clover/tree/main/docs">Documentação</a></li>
+            <li><a href="https://github.com/floatingskies/clover/blob/main/docs/versoes.md">Versões</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Sistema</h3>
+          <ul>
+            <li><a href="#recursos">Recursos</a></li>
+            <li><a href="#edicoes">Edições</a></li>
+            <li><a href="#tema">Papéis de parede</a></li>
+            <li><a href="#baixar">Baixar</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Repositório</h3>
+          <ul>
+            <li><a href="apt.html">Pacotes</a></li>
+            <li><a href="clover.list">clover.list</a></li>
+            <li><a href="clover-archive-keyring.gpg">Chave do repositório</a></li>
+            <li><a href="#repositorio">Como adicionar</a></li>
+          </ul>
         </div>
       </div>
-      <nav class="footer-links" aria-label="Links do rodapé">
-        <a href="https://github.com/floatingskies/clover">GitHub</a>
-        <a href="https://github.com/floatingskies/clover/releases">Releases</a>
-        <a href="https://github.com/floatingskies/clover/tree/main/docs">Documentação</a>
-        <a href="https://github.com/floatingskies/clover/blob/main/docs/versoes.md">Versões</a>
-        <a href="#repositorio">Repositório APT</a>
-        <a href="apt.html">Pacotes</a>
-      </nav>
-    </div>
-    <div class="container footer-bottom">
-      <p>Feito para a comunidade de hardware e software livre. Base Devuan Excalibur (Debian 13 sem systemd) e SysVinit.</p>
+      <div class="footer-bottom">
+        <p>© 2026 Clover GNU/Linux. Software livre, aberto no GitHub.</p>
+        <p>Capturas do Clover Summit 26.12.10</p>
+      </div>
     </div>
   </footer>
 

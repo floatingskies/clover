@@ -284,7 +284,7 @@ done
 for need in packages.manifest backports.policy SHA256SUMS 99-clover-repo; do
     [ -s "$OUT_DIR/$need" ] || die "artefato ausente no repositório: $need"
 done
-for need in index.html apt.html assets/style.css assets/site.js assets/clover-logo.png assets/hero.jpg; do
+for need in index.html apt.html assets/style.css assets/site.js assets/clover-logo.png assets/screenshot-central.jpg assets/screenshot-yogurt.jpg assets/screenshot-writer.jpg; do
     [ -s "$OUT_DIR/$need" ] || die "site ausente no repositório publicado: $need"
 done
 grep -q 'Clover GNU/Linux' "$OUT_DIR/index.html" || die "index.html do site não menciona Clover GNU/Linux"

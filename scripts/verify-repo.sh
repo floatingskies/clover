@@ -2373,7 +2373,8 @@ else
 fi
 # --- Distro website on GitHub Pages (published with the APT repository) ---
 if [ -s site/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
-    && [ -s site/assets/clover-logo.png ] && [ -s site/assets/hero.jpg ] \
+    && [ -s site/assets/clover-logo.png ] && [ -s site/assets/screenshot-central.jpg ] \
+    && [ -s site/assets/screenshot-yogurt.jpg ] && [ -s site/assets/screenshot-writer.jpg ] \
     && grep -q 'SITE_DIR=' scripts/build-repo.sh \
     && grep -q 'apt.html' scripts/build-repo.sh \
     && grep -q '{{CLOVER_VERSION}}' scripts/build-repo.sh \
@@ -2393,6 +2394,9 @@ for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SH
     assert f'releases/latest/download/{name}' in html, name
 assert 'https://floatingskies.github.io/clover/debian' in html
 assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html
+for shot in ('assets/screenshot-central.jpg', 'assets/screenshot-yogurt.jpg', 'assets/screenshot-writer.jpg'):
+    assert shot in html, shot
+assert 'hero.jpg' not in html
 for reserved in ('debian', 'InRelease', 'SHA256SUMS', 'packages.manifest', 'backports.policy',
                  '99-clover-repo', 'clover.list', 'clover-archive-keyring.gpg', 'apt.html'):
     assert not (root / reserved).exists(), f'site publishes reserved APT name: {reserved}'
