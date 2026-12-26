@@ -24,13 +24,13 @@ var kickoff = panel.addWidget("org.kde.plasma.kickoff")
 kickoff.currentConfigGroup = ["Shortcuts"]
 kickoff.writeConfig("global", "Alt+F1")
 kickoff.currentConfigGroup = ["General"]
-kickoff.writeConfig("favorites", ["preferred://browser", "org.kde.dolphin.desktop", "org.kde.elisa.desktop", "org.kde.konsole.desktop", "org.kde.discover.desktop", "systemsettings.desktop"])
+kickoff.writeConfig("favorites", ["preferred://browser", "org.kde.dolphin.desktop", "org.kde.elisa.desktop", "org.kde.konsole.desktop", "yogurt-gui.desktop", "systemsettings.desktop"])
 
 
 //panel.addWidget("org.kde.plasma.showActivityManager")
 let taskBar = panel.addWidget("org.kde.plasma.icontasks")
 taskBar.currentConfigGroup = ["General"]
-taskBar.writeConfig("launchers",["preferred://filemanager","applications:org.kde.konsole.desktop","preferred://browser","applications:org.kde.discover.desktop"])
+taskBar.writeConfig("launchers",["preferred://filemanager","applications:org.kde.konsole.desktop","preferred://browser","applications:yogurt-gui.desktop"])
 
 panel.addWidget("org.kde.plasma.marginsseparator")
 panel.addWidget("org.kde.plasma.showdesktop")

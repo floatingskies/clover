@@ -347,21 +347,24 @@ else
     warn "Breeze icon theme missing (/usr/share/icons/breeze/index.theme) (install breeze-icon-theme)."
 fi
 
-# --- 6b. Store (KDE Discover) ---
+# --- 6b. Store (Clover Store = Yogurt; Discover is optional legacy) ---
 if command -v dpkg-query >/dev/null 2>&1; then
-    if dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null | grep -q "install ok installed"; then
-        ok "Store: KDE Discover installed ($(dpkg-query -W -f='${Version}' plasma-discover 2>/dev/null))."
+    if dpkg-query -W -f='${Status}' yogurt 2>/dev/null | grep -q "install ok installed"; then
+        ok "Store: Yogurt installed ($(dpkg-query -W -f='${Version}' yogurt 2>/dev/null)) - Clover Store default (APT, .deb, Flatpak and updates)."
     else
-        warn "Store: plasma-discover is not installed (install plasma-discover or open Central Clover > Software > App store)."
+        warn "Store: yogurt is not installed (install yogurt or open Central Clover > Software > Clover Store)."
+    fi
+    if dpkg-query -W -f='${Status}' plasma-discover 2>/dev/null | grep -q "install ok installed"; then
+        ok "Store: KDE Discover present as optional legacy fallback ($(dpkg-query -W -f='${Version}' plasma-discover 2>/dev/null))."
     fi
 fi
 
-# --- 6c. Discover catalog (AppStream data on Devuan) ---
+# --- 6c. App catalog (AppStream data on Devuan; icons and Discover legacy) ---
 CATALOG_MAIN="/var/lib/swcatalog/yaml/devuan-excalibur-main_amd64.yml.gz"
 if [ -s "$CATALOG_MAIN" ] && gzip -cd "$CATALOG_MAIN" 2>/dev/null | grep -q 'org.devuan.devuan'; then
-    ok "Discover catalog: AppStream data present with org.devuan.devuan."
+    ok "App catalog: AppStream data present with org.devuan.devuan (app icons and Discover legacy)."
 else
-    warn "Discover catalog missing: apps may not load in Discover (run: sudo clover-store-catalog)."
+    warn "App catalog missing: run sudo clover-store-catalog (app icons and Discover legacy)."
 fi
 
 # --- 7. Essential services ---

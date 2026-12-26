@@ -91,8 +91,12 @@ if [ "$MODE" = "restore" ]; then
             exit 1
         fi
     fi
-    if ! tar -tzf "$BACKUP" >/dev/null 2>&1; then
+    if ! LISTING="$(tar -tzf "$BACKUP" 2>/dev/null)"; then
         err "arquivo de backup invalido ou corrompido: $BACKUP"
+        exit 1
+    fi
+    if printf '%s\n' "$LISTING" | grep -qE '(^/|(^|/)\.\.(/|$))'; then
+        err "backup contem caminhos inseguros (absolutos ou ..): $BACKUP"
         exit 1
     fi
     if [ "$DRY" -eq 1 ]; then

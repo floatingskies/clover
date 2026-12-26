@@ -29,6 +29,7 @@ import shlex
 import shutil
 import signal
 import sys
+import unicodedata
 sys.dont_write_bytecode = True
 sys_path_added = os.path.dirname(os.path.abspath(__file__))
 if sys_path_added not in sys.path:
@@ -62,7 +63,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.13"
+APP_VERSION = "26.12.14"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -135,6 +136,32 @@ def spawn_detached(args):
         return True, ""
     except OSError as exc:
         return False, str(exc)
+
+
+def norm_text(value):
+    """Case- and accent-insensitive text for search and matching."""
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(ch for ch in text if not unicodedata.combining(ch)).lower()
+
+
+def yogurt_module():
+    """Import the shared Yogurt core (installed or from the repository tree)."""
+    here = Path(__file__).resolve()
+    candidates = [Path("/usr/lib/clover/yogurt")]
+    for parent in here.parents:
+        candidates.append(parent / "usr" / "lib" / "clover" / "yogurt")
+        candidates.append(parent / "yogurt" / "usr" / "lib" / "clover" / "yogurt")
+    for cand in candidates:
+        if (cand / "yogurt_core.py").is_file():
+            path = str(cand)
+            if path not in sys.path:
+                sys.path.insert(0, path)
+            try:
+                import yogurt_core
+                return yogurt_core
+            except Exception:
+                return None
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -326,13 +353,13 @@ ACTIONS = [
     # ------------------------------ Software ------------------------------
     {
         "id": "store",
-        "title": "App store (Discover)",
-        "desc": "Opens KDE Discover: search, install, remove and update apps from the Clover, Devuan and Debian repositories (APT). Flatpak apps also appear when Flatpak is enabled.",
+        "title": "Clover Store (Yogurt)",
+        "desc": "Opens Yogurt, the Clover Store: search, install, remove and update APT packages, local .deb files and Flatpak apps in one window. Updates are checked and installed by Yogurt, which shows the exact command. KDE Discover stays as an optional legacy fallback.",
         "cat": "software",
         "icon": "system-software-install",
         "badge": "Store",
-        "pkgs": ["plasma-discover"],
-        "cmd": "plasma-discover",
+        "pkgs": ["yogurt"],
+        "cmd": "/usr/local/bin/yogurt-gui",
         "user": True,
     },
     {
@@ -358,13 +385,13 @@ ACTIONS = [
     },
     {
         "id": "loja-catalogo",
-        "title": "Atualizar catálogo da Loja",
-        "desc": "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.",
+        "title": "Atualizar índices e catálogo de apps",
+        "desc": "Runs apt-get update for Yogurt (APT packages, .deb files and Flatpak remotes) and refreshes the AppStream catalog used for app icons and the optional Legacy Discover store.",
         "cat": "software",
         "icon": "view-refresh",
         "badge": "Store",
         "pkgs": ["appstream"],
-        "cmd": "apt-get update && (/usr/local/bin/clover-store-catalog || (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force) || true) && echo \"Catálogo da Loja atualizado. Abra a Loja (Discover) para ver os programas.\"",
+        "cmd": "apt-get update && (/usr/local/bin/clover-store-catalog || (command -v appstreamcli >/dev/null 2>&1 && appstreamcli refresh-cache --force) || true) && echo \"Package lists and app catalog updated. Open Clover Store (Yogurt) to see new apps and updates.\"",
     },
     {
         "id": "work",
@@ -379,12 +406,12 @@ ACTIONS = [
     {
         "id": "apps-extras",
         "title": "OnlyOffice and Zoom (Flatpak)",
-        "desc": "Apps that Debian does not ship: ONLYOFFICE Desktop Editors (Word, Excel and PowerPoint files) and Zoom meetings, from Flathub, plus the Discover Flatpak backend.",
+        "desc": "Apps that Debian does not ship: ONLYOFFICE Desktop Editors (Word, Excel and PowerPoint files) and Zoom meetings, from Flathub. Yogurt and Clover Store manage the Flatpak apps and their updates.",
         "cat": "software",
         "icon": "system-software-install",
         "badge": "Flatpak",
-        "pkgs": ["flatpak", "plasma-discover-backend-flatpak"],
-        "cmd": "apt-get update && apt-get install -y flatpak plasma-discover-backend-flatpak kde-config-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub org.onlyoffice.desktopeditors us.zoom.Zoom",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak kde-config-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub org.onlyoffice.desktopeditors us.zoom.Zoom",
     },
     {
         "id": "codecs",
@@ -399,12 +426,12 @@ ACTIONS = [
     {
         "id": "jogos",
         "title": "Steam and Lutris (Flatpak)",
-        "desc": "Installs Flatpak/Flathub, the Discover Flatpak backend and the Flatpak KCM, plus the Steam and Lutris apps. Use with clover-gaming for best performance.",
+        "desc": "Installs Flatpak/Flathub and the Flatpak KCM, plus the Steam and Lutris apps. Yogurt and Clover Store manage the Flatpak apps and their updates. Use with clover-gaming for best performance.",
         "cat": "software",
         "icon": "applications-games",
         "badge": "Games",
-        "pkgs": ["flatpak", "plasma-discover-backend-flatpak"],
-        "cmd": "apt-get update && apt-get install -y flatpak plasma-discover-backend-flatpak kde-config-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak kde-config-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak install -y --noninteractive --or-update flathub com.valvesoftware.Steam net.lutris.Lutris",
     },
     {
         "id": "extras",
@@ -773,12 +800,12 @@ ACTIONS = [
     {
         "id": "flatpak",
         "title": "Flatpak + Flathub",
-        "desc": "Installs Flatpak, enables the Flathub repository, adds the Discover Flatpak backend and the Flatpak permissions KCM (System Settings > Flatpak). Clover does not include Flatpak by default.",
+        "desc": "Installs Flatpak, enables the Flathub repository and the Flatpak permissions KCM (System Settings > Flatpak). Yogurt and Clover Store install, remove and update Flatpak apps. Clover does not include Flatpak by default.",
         "cat": "network",
         "icon": "system-software-install",
         "badge": "Optional",
-        "pkgs": ["flatpak", "plasma-discover-backend-flatpak"],
-        "cmd": "apt-get update && apt-get install -y flatpak plasma-discover-backend-flatpak kde-config-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
+        "pkgs": ["flatpak"],
+        "cmd": "apt-get update && apt-get install -y flatpak kde-config-flatpak && flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo && flatpak --version",
     },
     {
         "id": "flatpak-update",
@@ -964,11 +991,51 @@ ACTIONS = [
         "pkgs": [],
         "internal": "about",
     },
+    {
+        "id": "repositories",
+        "title": "Repositories (APT sources)",
+        "desc": "Lists every APT source (Clover, Devuan, Debian and custom files), adds a new repository file under /etc/apt/sources.list.d, removes custom repositories and updates the package lists.",
+        "cat": "system",
+        "icon": "system-software-install",
+        "badge": "Sources",
+        "pkgs": [],
+        "page": "repositories",
+    },
+    {
+        "id": "backup-center",
+        "title": "Backups and restore",
+        "desc": "Shows the home folder backups in ~/Clover-Backups, creates a new tar.gz backup, opens the backup folder and restores the newest backup in a terminal.",
+        "cat": "system",
+        "icon": "document-save",
+        "badge": "Backups",
+        "pkgs": [],
+        "page": "backup",
+    },
+    {
+        "id": "network-center",
+        "title": "Network overview",
+        "desc": "Shows hostname, interfaces, MAC and IPv4 addresses, default gateway and Wi-Fi devices, with buttons for Network settings, Bluetooth, Printers, Firewall and restarting NetworkManager.",
+        "cat": "network",
+        "icon": "preferences-system-network",
+        "badge": "Overview",
+        "pkgs": [],
+        "page": "network",
+    },
+    {
+        "id": "accounts",
+        "title": "Users and groups overview",
+        "desc": "Lists local accounts with UID, home, shell and groups, and opens the KDE Users settings to add accounts, change passwords and pictures.",
+        "cat": "settings",
+        "icon": "system-users",
+        "badge": "Accounts",
+        "pkgs": [],
+        "page": "users",
+    },
     # ------------------------------ Hub pages (integrated) ------------------------------
     {
         "id": "updates",
-        "title": "Updates center",
-        "desc": "Read-only update status and quick access to clover-update, KDE update settings, the store catalog and Discover. Reuses APT, KDE and the auditable Control Center flow; it is not a separate update manager.",
+        "title": "Updates center (Yogurt)",
+        "desc": "Shows every package with an update available (name, new and current version), runs Yogurt upgrade, updates the APT lists and opens Clover Store (Yogurt). Discover is an optional legacy fallback.",
         "cat": "system",
         "icon": "system-software-update",
         "badge": "Updates",
@@ -1010,7 +1077,7 @@ def profile_actions(profile=None):
     if clover_ui is None:
         return list(ACTIONS)
     return [a for a in ACTIONS if clover_ui.action_enabled(a, profile or PROFILE)]
-SHORTCUT_IDS = ["store", "work", "update", "updates", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue", "hardening"]
+SHORTCUT_IDS = ["store", "work", "update", "updates", "repositories", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue", "hardening"]
 
 
 # ---------------------------------------------------------------------------
@@ -1249,6 +1316,49 @@ def run_gui():
             return False, f"Could not start clover-magic-cmd: {err}"
         return False, "clover-magic-cmd was not found."
 
+    def spawn_magic(title, cmd, as_user=False):
+        if not tool_exists(MAGIC):
+            return False, "clover-magic-cmd was not found."
+        args = [MAGIC] + (["--user"] if as_user else []) + [title, cmd]
+        ok, err = spawn_detached(args)
+        if ok:
+            return True, tr("Command sent to the terminal.")
+        return False, f"Could not start clover-magic-cmd: {err}"
+
+    _updates_cache = {"time": 0.0, "rows": []}
+
+    def upgradable_rows(max_age=60):
+        """(name, new version, current version) list, shared with Yogurt."""
+        import time as _time
+        now = _time.time()
+        if now - _updates_cache["time"] < max_age:
+            return list(_updates_cache["rows"])
+        rows = []
+        core = yogurt_module()
+        if core is not None:
+            try:
+                for pkg in core.list_upgradable(["apt"]):
+                    extra = pkg.extra or {}
+                    rows.append((pkg.name, pkg.version, str(extra.get("installed_version", ""))))
+            except Exception:
+                rows = []
+        if not rows and (shutil.which("apt") or os.path.isfile("/usr/bin/apt")):
+            try:
+                env = os.environ.copy()
+                env["LC_ALL"] = "C"
+                res = subprocess.run(["apt", "list", "--upgradable"], capture_output=True,
+                                     text=True, timeout=12, check=False, env=env)
+                for line in (res.stdout or "").splitlines():
+                    m = re.match(r"^(\S+)/(\S+)\s+(\S+)\s+(\S+)\s+\[upgradable from:\s*([^\]]+)\]", line.strip())
+                    if m:
+                        rows.append((m.group(1), m.group(3), m.group(5)))
+            except Exception:
+                rows = []
+        rows.sort(key=lambda r: r[0].lower())
+        _updates_cache["rows"] = rows
+        _updates_cache["time"] = now
+        return list(rows)
+
     # ---- application / window ----
     app = Gtk.Application(
         application_id="org.clover.ControlCenter",
@@ -1277,6 +1387,10 @@ def run_gui():
             val.set_max_width_chars(24)
             box.pack_start(val, False, False, 0)
             self.add(box)
+            try:
+                self.get_accessible().set_name(f"{label}: {value}")
+            except Exception:
+                pass
 
     class ActionCard(Gtk.Button):
         """A clean card for the responsive action grid."""
@@ -1289,6 +1403,11 @@ def run_gui():
             self.set_halign(Gtk.Align.FILL)
             self.set_valign(Gtk.Align.FILL)
             self.set_tooltip_text(action["desc"])
+            try:
+                self.get_accessible().set_name(action["title"])
+                self.get_accessible().set_description(action["desc"])
+            except Exception:
+                pass
             self.set_size_request(clover_ui.TOKENS.CARD_MIN_WIDTH, clover_ui.TOKENS.CARD_HEIGHT)
 
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=clover_ui.TOKENS.CARD_SPACING)
@@ -1532,6 +1651,7 @@ def run_gui():
             self.current_page = None
             self.page_action = None
             self.search_text = ""
+            self.search_raw = ""
 
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
@@ -1542,12 +1662,14 @@ def run_gui():
             self.refresh_btn = Gtk.Button()
             self.refresh_btn.set_image(make_icon("view-refresh-symbolic", Gtk.IconSize.BUTTON))
             self.refresh_btn.set_tooltip_text(tr("Refresh installed state (F5)"))
+            self.refresh_btn.get_accessible().set_name(tr("Refresh installed state (F5)"))
             self.refresh_btn.connect("clicked", lambda *_: self.refresh())
             header.pack_start(self.refresh_btn)
 
             menu_btn = Gtk.MenuButton()
             menu_btn.set_image(make_icon("open-menu-symbolic", Gtk.IconSize.BUTTON))
             menu_btn.set_tooltip_text(tr("Menu"))
+            menu_btn.get_accessible().set_name(tr("Menu"))
             pop = Gtk.Popover()
             pbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             pbox.set_border_width(8)
@@ -1568,6 +1690,11 @@ def run_gui():
             self.search.set_placeholder_text(tr("Search actions... (Ctrl+F)"))
             self.search.set_tooltip_text(tr("Press Enter to open the first result"))
             self.search.set_width_chars(34)
+            try:
+                self.search.get_accessible().set_name(tr("Search actions"))
+                self.search.get_accessible().set_description(tr("Type to filter actions. Press Enter to open the first result."))
+            except Exception:
+                pass
             self.search.connect("search-changed", self.on_search)
             self.search.connect("activate", self.on_search_activate)
             header.pack_end(self.search)
@@ -1610,9 +1737,18 @@ def run_gui():
             self.nav = Gtk.ListBox()
             self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.nav.set_activate_on_single_click(True)
+            try:
+                self.nav.get_accessible().set_name(tr("Categories"))
+            except Exception:
+                pass
             for cid, title, desc in CATEGORIES:
                 row = Gtk.ListBoxRow()
                 row.set_tooltip_text(desc)
+                try:
+                    row.get_accessible().set_name(title)
+                    row.get_accessible().set_description(desc)
+                except Exception:
+                    pass
                 hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
                 hb.set_border_width(6)
                 ic = make_icon(CAT_ICONS.get(cid, "application-x-executable"), Gtk.IconSize.MENU, clover_ui.TOKENS.SIDEBAR_ICON)
@@ -1687,8 +1823,13 @@ def run_gui():
             self.stats.set_row_spacing(8)
             self.stats.set_column_spacing(8)
             info = os_info()
+            if shutil.which("apt") or os.path.isfile("/usr/bin/apt"):
+                updates_text = str(len(upgradable_rows(max_age=30)))
+            else:
+                updates_text = tr("Unavailable")
             tiles = [
                 ("computer", tr("System"), info.get("PRETTY_NAME", "Clover GNU/Linux")),
+                ("system-software-update", tr("Updates available"), updates_text),
                 ("applications-system", tr("Kernel"), metric_text(kernel_version())),
                 ("preferences-system", tr("Init"), metric_text(init_state())),
                 ("utilities-system-monitor", tr("Memory"), metric_text(mem_usage())),
@@ -1700,6 +1841,27 @@ def run_gui():
                 self.stats.add(child)
             self.stats_wrap.pack_start(self.stats, False, False, 0)
             self.grid_box.pack_start(self.stats_wrap, False, False, 0)
+
+            self.quick_wrap = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.quick_wrap.set_halign(Gtk.Align.START)
+            for aid, label in (
+                ("store", "Open Clover Store (Yogurt)"),
+                ("update", "Update the system"),
+                ("updates", "Updates center"),
+                ("yogurt", "Yogurt package manager"),
+                ("repositories", "Repositories"),
+            ):
+                act = ACTIONS_BY_ID.get(aid)
+                if not act:
+                    continue
+                qb = Gtk.Button(label=tr(label))
+                qb.set_image(make_icon(act.get("icon", "system-software-update"), Gtk.IconSize.BUTTON))
+                qb.set_always_show_image(True)
+                qb.set_tooltip_text(act["desc"])
+                qb.get_accessible().set_name(tr(label))
+                qb.connect("clicked", lambda _b, a=act: open_action(a, self))
+                self.quick_wrap.pack_start(qb, False, False, 0)
+            self.grid_box.pack_start(self.quick_wrap, False, False, 0)
 
             self.section_label = Gtk.Label()
             self.section_label.set_xalign(0)
@@ -1771,6 +1933,24 @@ def run_gui():
             if event.keyval == Gdk.KEY_F5 or (ctrl and keyval == Gdk.KEY_r):
                 self.refresh()
                 return True
+            if keyval == Gdk.KEY_F1:
+                act = ACTIONS_BY_ID.get("help")
+                if act:
+                    open_action(act, self)
+                    return True
+            if ctrl and keyval == Gdk.KEY_q:
+                self.close()
+                return True
+            if keyval == Gdk.KEY_slash and not self.search.has_focus():
+                focus = self.get_focus()
+                if not isinstance(focus, (Gtk.Entry, Gtk.TextView)):
+                    self.search.grab_focus()
+                    return True
+            if event.keyval == Gdk.KEY_Down and self.search.has_focus():
+                child = self.cards.get_child_at_index(0)
+                if child is not None and child.get_child() is not None:
+                    child.get_child().grab_focus()
+                    return True
             if event.keyval == Gdk.KEY_Escape and self.search.get_text():
                 self.search.set_text("")
                 return True
@@ -1807,8 +1987,18 @@ def run_gui():
                 return
             self.rebuild()
 
+        def run_magic(self, title, cmd, as_user=False):
+            ok, msg = spawn_magic(title, cmd, as_user=as_user)
+            if ok:
+                self.show_toast(msg)
+                schedule_refresh(self)
+            else:
+                self.show_error(msg)
+            return ok
+
         def on_search(self, entry):
-            self.search_text = entry.get_text().strip().lower()
+            self.search_raw = entry.get_text().strip()
+            self.search_text = norm_text(self.search_raw)
             if self.current_page and self.search_text:
                 self.close_page(rebuild=False)
             self.rebuild()
@@ -1826,6 +2016,10 @@ def run_gui():
                 "rescue": self.page_rescue,
                 "updates": self.page_updates,
                 "hardening": self.page_hardening,
+                "repositories": self.page_repositories,
+                "network": self.page_network,
+                "users": self.page_users,
+                "backup": self.page_backup,
             }
             builder = builders.get(self.current_page)
             if builder is not None:
@@ -2055,7 +2249,7 @@ def run_gui():
 
             def run_service(key):
                 name = selected["name"]
-                if not name:
+                if not name or not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", name):
                     return
                 if key == "status":
                     try:
@@ -2223,14 +2417,11 @@ def run_gui():
             note.set_line_wrap(True)
             note.get_style_context().add_class("dim-label")
             box.pack_start(note, False, False, 0)
-            up_gradable = tr("Unavailable")
-            try:
-                res = subprocess.run(["apt", "list", "--upgradable"], capture_output=True,
-                                     text=True, timeout=8, check=False)
-                count = sum(1 for line in (res.stdout or "").splitlines() if "upgradable from" in line)
-                up_gradable = str(count)
-            except Exception:
+            updates = upgradable_rows(max_age=10)
+            if not (shutil.which("apt") or os.path.isfile("/usr/bin/apt")):
                 up_gradable = tr("Unavailable")
+            else:
+                up_gradable = str(len(updates))
             running = kernel_version()
             newest = ""
             try:
@@ -2259,8 +2450,21 @@ def run_gui():
                 box.pack_start(hint, False, False, 0)
             bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             box.pack_start(bar, False, False, 0)
-            actions_map = (("update", "Update the system"), ("update-settings", "Update settings"),
-                           ("store", "Open Discover"), ("loja-catalogo", "Update store catalog"))
+            apt_upd = Gtk.Button(label=tr("Update package lists"))
+            apt_upd.set_image(make_icon("view-refresh", Gtk.IconSize.BUTTON))
+            apt_upd.set_always_show_image(True)
+            apt_upd.set_tooltip_text(tr("Runs apt-get update to refresh the package lists."))
+            apt_upd.connect("clicked", lambda *_: self.run_magic("Clover: APT update", "apt-get update"))
+            bar.pack_start(apt_upd, False, False, 0)
+            upg_btn = Gtk.Button(label=tr("Upgrade all with Yogurt"))
+            upg_btn.set_image(make_icon("system-software-update", Gtk.IconSize.BUTTON))
+            upg_btn.set_always_show_image(True)
+            upg_btn.get_style_context().add_class("suggested-action")
+            upg_btn.set_tooltip_text(tr("Runs yogurt upgrade in a terminal: apt-get update, apt-get upgrade, Flatpak update and cleaning."))
+            upg_btn.connect("clicked", lambda *_: self.run_magic("Clover: Yogurt upgrade", "/usr/local/bin/yogurt upgrade"))
+            bar.pack_start(upg_btn, False, False, 0)
+            actions_map = (("store", "Open Clover Store (Yogurt)"), ("update", "Update the system (APT)"),
+                           ("update-settings", "Update settings"), ("loja-catalogo", "Update lists and app catalog"))
             for aid, label in actions_map:
                 act = ACTIONS_BY_ID.get(aid)
                 if not act:
@@ -2270,7 +2474,44 @@ def run_gui():
                 btn.set_always_show_image(True)
                 btn.connect("clicked", lambda _b, a=act: open_action(a, self))
                 bar.pack_start(btn, False, False, 0)
-            audit = Gtk.Label(label=tr("All actions show the exact command before they run."))
+            head = Gtk.Label()
+            head.set_markup(f"<b>{GLib.markup_escape_text(tr('Packages with updates'))}</b>")
+            head.set_xalign(0)
+            box.pack_start(head, False, False, 0)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(180)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            if not updates:
+                empty = Gtk.Label(label=tr("Everything is up to date.") if up_gradable != tr("Unavailable") else tr("Unavailable"))
+                empty.get_style_context().add_class("dim-label")
+                listbox.add(empty)
+            for name, newver, oldver in updates[:200]:
+                row = Gtk.ListBoxRow()
+                row.set_activatable(False)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                hb.set_border_width(4)
+                ic = make_icon("package-x-generic", Gtk.IconSize.MENU)
+                hb.pack_start(ic, False, False, 0)
+                nm = Gtk.Label()
+                nm.set_markup(f"<b>{GLib.markup_escape_text(name)}</b>")
+                nm.set_xalign(0)
+                hb.pack_start(nm, True, True, 0)
+                ver = Gtk.Label(label=f"{oldver or '?'}  \u2192  {newver}")
+                ver.set_xalign(1)
+                ver.get_style_context().add_class("dim-label")
+                hb.pack_end(ver, False, False, 0)
+                row.add(hb)
+                listbox.add(row)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+            if len(updates) > 200:
+                more = Gtk.Label(label=f"{tr('Showing the first 200 of')} {len(updates)} {tr('packages')}.")
+                more.set_xalign(0)
+                more.get_style_context().add_class("dim-label")
+                box.pack_start(more, False, False, 0)
+            audit = Gtk.Label(label=tr("All actions show the exact command before they run. KDE Discover is an optional legacy fallback."))
             audit.set_xalign(0)
             audit.set_line_wrap(True)
             audit.get_style_context().add_class("dim-label")
@@ -2346,6 +2587,467 @@ def run_gui():
                 bar.pack_start(btn, False, False, 0)
             return box
 
+        def _apt_source_files(self):
+            files = []
+            main = Path("/etc/apt/sources.list")
+            if main.is_file():
+                files.append(main)
+            folder = Path("/etc/apt/sources.list.d")
+            if folder.is_dir():
+                for path in sorted(folder.iterdir()):
+                    if path.is_file() and path.suffix in (".list", ".sources"):
+                        files.append(path)
+            return files
+
+        def _apt_source_entries(self):
+            entries = []
+            for path in self._apt_source_files():
+                for line in read_file(str(path)).splitlines():
+                    raw = line.strip()
+                    if not raw or raw.startswith("#"):
+                        continue
+                    if raw.startswith(("deb ", "deb-src ", "Types:", "URIs:", "Suites:", "Components:")):
+                        entries.append((path.name, raw))
+            return entries
+
+        def page_repositories(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            entries = self._apt_source_entries()
+            files = self._apt_source_files()
+            custom = [p for p in files if p.name.startswith("clover-custom-")]
+            tiles = self._tiles_row([
+                ("system-software-install", tr("Source files"), str(len(files))),
+                ("preferences-system", tr("Active entries"), str(len(entries))),
+                ("edit-delete", tr("Custom repositories"), str(len(custom))),
+            ])
+            box.pack_start(tiles, False, False, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            box.pack_start(bar, False, False, 0)
+            upd_btn = Gtk.Button(label=tr("Update package lists"))
+            upd_btn.set_image(make_icon("view-refresh", Gtk.IconSize.BUTTON))
+            upd_btn.set_always_show_image(True)
+            upd_btn.set_tooltip_text(tr("Runs apt-get update to refresh the package lists."))
+            upd_btn.connect("clicked", lambda *_: self.run_magic("Clover: APT update", "apt-get update"))
+            bar.pack_start(upd_btn, False, False, 0)
+            add_btn = Gtk.Button(label=tr("Add repository..."))
+            add_btn.set_image(make_icon("list-add", Gtk.IconSize.BUTTON))
+            add_btn.set_always_show_image(True)
+            bar.pack_start(add_btn, False, False, 0)
+            view_btn = Gtk.Button(label=tr("View source files"))
+            view_btn.set_image(make_icon("text-x-generic", Gtk.IconSize.BUTTON))
+            view_btn.set_always_show_image(True)
+
+            def show_sources(*_):
+                parts = []
+                for path in files:
+                    parts.append(f"# {path}\n{read_file(str(path)).strip()}\n")
+                self._show_page_text(tr("APT source files"), "\n".join(parts) or tr("No APT source file found."))
+
+            view_btn.connect("clicked", show_sources)
+            bar.pack_start(view_btn, False, False, 0)
+
+            def add_repository(_b=None):
+                dlg = Gtk.Dialog(title=tr("Add repository"), transient_for=self, modal=True)
+                dlg.add_button(tr("Cancel"), Gtk.ResponseType.CANCEL)
+                ok_btn = dlg.add_button(tr("Add"), Gtk.ResponseType.OK)
+                ok_btn.get_style_context().add_class("suggested-action")
+                area = dlg.get_content_area()
+                area.set_border_width(14)
+                area.set_spacing(8)
+                info = Gtk.Label(label=tr("Creates /etc/apt/sources.list.d/clover-custom-NAME.list. Prefer signed repositories with https://."))
+                info.set_xalign(0)
+                info.set_line_wrap(True)
+                info.set_max_width_chars(60)
+                info.get_style_context().add_class("dim-label")
+                area.pack_start(info, False, False, 0)
+                grid = Gtk.Grid()
+                grid.set_column_spacing(8)
+                grid.set_row_spacing(6)
+                name_e = Gtk.Entry()
+                name_e.set_placeholder_text("example-ppa")
+                uri_e = Gtk.Entry()
+                uri_e.set_placeholder_text("https://example.org/debian")
+                suite_e = Gtk.Entry()
+                suite_e.set_placeholder_text("stable")
+                comps_e = Gtk.Entry()
+                comps_e.set_placeholder_text("main contrib")
+                fields = ((tr("Name"), name_e), (tr("URI"), uri_e),
+                          (tr("Suite / branch"), suite_e), (tr("Components"), comps_e))
+                for idx, (lbl_text, ent) in enumerate(fields):
+                    lbl = Gtk.Label(label=lbl_text)
+                    lbl.set_xalign(0)
+                    ent.set_hexpand(True)
+                    ent.get_accessible().set_name(lbl_text)
+                    grid.attach(lbl, 0, idx, 1, 1)
+                    grid.attach(ent, 1, idx, 1, 1)
+                area.pack_start(grid, False, False, 0)
+                dlg.show_all()
+                while dlg.run() == Gtk.ResponseType.OK:
+                    name = name_e.get_text().strip().lower()
+                    uri = uri_e.get_text().strip()
+                    suite = suite_e.get_text().strip()
+                    comps = " ".join(comps_e.get_text().split())
+                    problem = ""
+                    if not re.match(r"^[a-z0-9][a-z0-9-]{1,32}$", name):
+                        problem = tr("Name: use lowercase letters, digits and hyphens (2-33 characters).")
+                    elif not re.match(r"^https?://[A-Za-z0-9._~:/?#\[\]@!$&()*+,;=%-]+$", uri):
+                        problem = tr("URI must start with http:// or https:// and have no spaces.")
+                    elif not re.match(r"^[A-Za-z0-9._/-]+$", suite):
+                        problem = tr("Suite: use letters, digits, dot, dash or slash.")
+                    elif comps and not re.match(r"^[A-Za-z0-9._-]+( [A-Za-z0-9._-]+)*$", comps):
+                        problem = tr("Components: space-separated words (for example main contrib).")
+                    if problem:
+                        err = Gtk.MessageDialog(transient_for=dlg, modal=True,
+                                                message_type=Gtk.MessageType.WARNING,
+                                                buttons=Gtk.ButtonsType.CLOSE,
+                                                text=tr("Check the repository data"))
+                        err.format_secondary_text(problem)
+                        err.run()
+                        err.destroy()
+                        continue
+                    dest = f"/etc/apt/sources.list.d/clover-custom-{name}.list"
+                    line = f"deb {uri} {suite}" + (f" {comps}" if comps else "")
+                    cmd = ("printf '# Clover custom repository\\n%s\\n' " + shlex.quote(line) +
+                           " > " + shlex.quote(dest) + " && apt-get update")
+                    dlg.destroy()
+                    self.run_magic("Clover: add repository", cmd)
+                    self.open_page(action)
+                    return
+                dlg.destroy()
+
+            add_btn.connect("clicked", add_repository)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(240)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            if not entries:
+                empty = Gtk.Label(label=tr("No APT source found."))
+                empty.get_style_context().add_class("dim-label")
+                listbox.add(empty)
+            for fname, line in entries:
+                row = Gtk.ListBoxRow()
+                row.set_activatable(False)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                hb.set_border_width(6)
+                ic = make_icon("system-software-install", Gtk.IconSize.MENU)
+                hb.pack_start(ic, False, False, 0)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                col.set_hexpand(True)
+                l1 = Gtk.Label()
+                l1.set_markup(f"<b>{GLib.markup_escape_text(fname)}</b>")
+                l1.set_xalign(0)
+                l2 = Gtk.Label(label=line)
+                l2.set_xalign(0)
+                l2.set_line_wrap(True)
+                l2.set_selectable(True)
+                l2.get_style_context().add_class("dim-label")
+                col.pack_start(l1, False, False, 0)
+                col.pack_start(l2, False, False, 0)
+                hb.pack_start(col, True, True, 0)
+                if re.match(r"^clover-custom-[a-z0-9-]+\.list$", fname):
+                    rm = Gtk.Button(label=tr("Remove"))
+                    target = f"/etc/apt/sources.list.d/{fname}"
+                    rm.set_tooltip_text(target)
+
+                    def remove_repo(_btn, path=target, act=action):
+                        self.run_magic("Clover: remove repository",
+                                       "rm -f -- " + shlex.quote(path) + " && apt-get update")
+                        self.open_page(act)
+
+                    rm.connect("clicked", remove_repo)
+                    hb.pack_end(rm, False, False, 0)
+                row.add(hb)
+                listbox.add(row)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+            note = Gtk.Label(label=tr("Custom repositories live in /etc/apt/sources.list.d/clover-custom-*.list. Disable a repository by commenting its line or removing a custom file."))
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            box.pack_start(note, False, False, 0)
+            return box
+
+        def page_network(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+
+            def cmd_lines(args):
+                try:
+                    res = subprocess.run(args, capture_output=True, text=True, timeout=4, check=False)
+                    return (res.stdout or "").strip().splitlines()
+                except Exception:
+                    return []
+
+            addr_lines = cmd_lines(["ip", "-br", "addr"])
+            ifaces = []
+            try:
+                names = sorted(p.name for p in Path("/sys/class/net").iterdir())
+            except OSError:
+                names = []
+            for name in names:
+                if name == "lo":
+                    continue
+                state = read_file(f"/sys/class/net/{name}/operstate", "unknown").strip() or "unknown"
+                mac = read_file(f"/sys/class/net/{name}/address", "").strip()
+                ip = ""
+                for line in addr_lines:
+                    parts = line.split()
+                    if parts and parts[0] == name and len(parts) >= 3:
+                        ip = parts[2]
+                        break
+                wifi = os.path.isdir(f"/sys/class/net/{name}/wireless")
+                ifaces.append((name, state, mac, ip, wifi))
+            route = cmd_lines(["ip", "route", "show", "default"])
+            gateway = ""
+            if route:
+                parts = route[0].split()
+                if "via" in parts and parts.index("via") + 1 < len(parts):
+                    gateway = parts[parts.index("via") + 1]
+            tiles = self._tiles_row([
+                ("computer", tr("Hostname"), socket.gethostname()),
+                ("network-wired", tr("Interfaces"), str(len(ifaces))),
+                ("network-server", tr("Default gateway"), gateway or tr("Unavailable")),
+                ("network-wireless", tr("Wi-Fi"), tr("Present") if any(i[4] for i in ifaces) else tr("Not found")),
+            ])
+            box.pack_start(tiles, False, False, 0)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(200)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            if not ifaces:
+                empty = Gtk.Label(label=tr("No network interface found."))
+                empty.get_style_context().add_class("dim-label")
+                listbox.add(empty)
+            for name, state, mac, ip, wifi in ifaces:
+                row = Gtk.ListBoxRow()
+                row.set_activatable(False)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                hb.set_border_width(6)
+                ic = make_icon("network-wireless" if wifi else "network-wired", Gtk.IconSize.MENU)
+                hb.pack_start(ic, False, False, 0)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                col.set_hexpand(True)
+                ttl = Gtk.Label()
+                ttl.set_markup(f"<b>{GLib.markup_escape_text(name)}</b> \u00b7 {GLib.markup_escape_text(state)}")
+                ttl.set_xalign(0)
+                detail = f"{tr('MAC')}: {mac or '-'}   \u00b7   IPv4: {ip or '-'}"
+                dl = Gtk.Label(label=detail)
+                dl.set_xalign(0)
+                dl.set_selectable(True)
+                dl.get_style_context().add_class("dim-label")
+                col.pack_start(ttl, False, False, 0)
+                col.pack_start(dl, False, False, 0)
+                hb.pack_start(col, True, True, 0)
+                row.add(hb)
+                listbox.add(row)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            bar.set_halign(Gtk.Align.START)
+            box.pack_start(bar, False, False, 0)
+            for aid, label, icon_name in (
+                ("network-settings", "Network settings", "preferences-system-network"),
+                ("bluetooth", "Bluetooth", "bluetooth"),
+                ("printers", "Printers and scanners", "printer"),
+                ("firewall-status", "Firewall status (UFW)", "security-high"),
+            ):
+                act = ACTIONS_BY_ID.get(aid)
+                if not act:
+                    continue
+                btn = Gtk.Button(label=tr(label))
+                btn.set_image(make_icon(icon_name, Gtk.IconSize.BUTTON))
+                btn.set_always_show_image(True)
+                btn.set_tooltip_text(act["desc"])
+                btn.connect("clicked", lambda _b, a=act: open_action(a, self))
+                bar.pack_start(btn, False, False, 0)
+            restart = Gtk.Button(label=tr("Restart NetworkManager"))
+            restart.set_image(make_icon("view-refresh", Gtk.IconSize.BUTTON))
+            restart.set_always_show_image(True)
+            restart.set_tooltip_text(tr("Runs /etc/init.d/network-manager restart with admin approval."))
+            restart.connect("clicked", lambda *_: self.run_magic("Clover: restart NetworkManager",
+                                                               "/etc/init.d/network-manager restart"))
+            bar.pack_start(restart, False, False, 0)
+            return box
+
+        def page_users(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            users = []
+            for line in read_file("/etc/passwd").splitlines():
+                parts = line.split(":")
+                if len(parts) < 7:
+                    continue
+                try:
+                    uid = int(parts[2])
+                except ValueError:
+                    continue
+                if uid != 0 and not (1000 <= uid < 60000):
+                    continue
+                groups = run_quiet(["id", "-nG", parts[0]], timeout=3) or ""
+                users.append((parts[0], uid, parts[5], parts[6], groups))
+            admins = sum(1 for u in users if "sudo" in u[4].split())
+            current = os.environ.get("USER") or os.environ.get("LOGNAME") or tr("Unavailable")
+            tiles = self._tiles_row([
+                ("system-users", tr("Accounts"), str(len(users))),
+                ("security-high", tr("Administrators (sudo)"), str(admins)),
+                ("user-home", tr("Current user"), current),
+            ])
+            box.pack_start(tiles, False, False, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            box.pack_start(bar, False, False, 0)
+            kcm = ACTIONS_BY_ID.get("users")
+            open_btn = Gtk.Button(label=tr("Open Users settings"))
+            open_btn.set_image(make_icon("system-users", Gtk.IconSize.BUTTON))
+            open_btn.set_always_show_image(True)
+            open_btn.get_style_context().add_class("suggested-action")
+            if kcm:
+                open_btn.connect("clicked", lambda _b, a=kcm: open_action(a, self))
+            else:
+                open_btn.set_sensitive(False)
+            bar.pack_start(open_btn, False, False, 0)
+            add_user = Gtk.Button(label=tr("Add user (terminal)"))
+            add_user.set_image(make_icon("list-add", Gtk.IconSize.BUTTON))
+            add_user.set_always_show_image(True)
+            add_user.set_tooltip_text(tr("Runs adduser in a terminal with admin approval."))
+            add_user.connect("clicked", lambda *_: self.run_magic("Clover: add user", "adduser"))
+            bar.pack_start(add_user, False, False, 0)
+            passwd_btn = Gtk.Button(label=tr("Change my password (terminal)"))
+            passwd_btn.set_image(make_icon("dialog-password", Gtk.IconSize.BUTTON))
+            passwd_btn.set_always_show_image(True)
+            passwd_btn.set_tooltip_text(tr("Runs passwd as your user in a terminal."))
+            passwd_btn.connect("clicked", lambda *_: self.run_magic("Clover: change password", "passwd", as_user=True))
+            bar.pack_start(passwd_btn, False, False, 0)
+            groups_btn = Gtk.Button(label=tr("View /etc/group"))
+            groups_btn.set_image(make_icon("text-x-generic", Gtk.IconSize.BUTTON))
+            groups_btn.set_always_show_image(True)
+            groups_btn.connect("clicked", lambda *_: self._show_page_text("/etc/group", read_file("/etc/group")))
+            bar.pack_start(groups_btn, False, False, 0)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(220)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            if not users:
+                empty = Gtk.Label(label=tr("No local account found."))
+                empty.get_style_context().add_class("dim-label")
+                listbox.add(empty)
+            for uname, uid, home, shell, groups in users:
+                row = Gtk.ListBoxRow()
+                row.set_activatable(False)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                hb.set_border_width(6)
+                ic = make_icon("system-users", Gtk.IconSize.MENU)
+                hb.pack_start(ic, False, False, 0)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                col.set_hexpand(True)
+                ttl = Gtk.Label()
+                ttl.set_markup(f"<b>{GLib.markup_escape_text(uname)}</b> (UID {uid})")
+                ttl.set_xalign(0)
+                detail = f"{home or '-'}  \u00b7  {shell or '-'}  \u00b7  {groups}"
+                dl = Gtk.Label(label=detail)
+                dl.set_xalign(0)
+                dl.set_line_wrap(True)
+                dl.set_selectable(True)
+                dl.get_style_context().add_class("dim-label")
+                col.pack_start(ttl, False, False, 0)
+                col.pack_start(dl, False, False, 0)
+                hb.pack_start(col, True, True, 0)
+                row.add(hb)
+                listbox.add(row)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+            return box
+
+        def page_backup(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            dest = Path(os.path.expanduser("~/Clover-Backups"))
+            backups = []
+            try:
+                backups = sorted((p for p in dest.glob("clover-backup-*.tar.gz") if p.is_file()),
+                                 key=lambda p: p.stat().st_mtime, reverse=True)
+            except OSError:
+                backups = []
+            total = 0
+            for path in backups:
+                try:
+                    total += path.stat().st_size
+                except OSError:
+                    pass
+            total_text = clover_ui.human_bytes(total) if clover_ui and clover_ui.human_bytes(total) else f"{total // 1024} KiB"
+            latest = backups[0].name if backups else tr("None")
+            tiles = self._tiles_row([
+                ("document-save", tr("Backups"), str(len(backups))),
+                ("drive-harddisk", tr("Total size"), total_text),
+                ("preferences-system-time", tr("Newest backup"), latest),
+                ("user-home", tr("Folder"), str(dest)),
+            ])
+            box.pack_start(tiles, False, False, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            box.pack_start(bar, False, False, 0)
+            create_btn = Gtk.Button(label=tr("Create backup now"))
+            create_btn.set_image(make_icon("document-save", Gtk.IconSize.BUTTON))
+            create_btn.set_always_show_image(True)
+            create_btn.get_style_context().add_class("suggested-action")
+            create_btn.set_tooltip_text(tr("Runs clover-backup as your user. It saves the home folder in ~/Clover-Backups."))
+            create_btn.connect("clicked", lambda *_: self.run_magic("Clover: backup home folder",
+                                                                    "/usr/local/bin/clover-backup", as_user=True))
+            bar.pack_start(create_btn, False, False, 0)
+            open_btn = Gtk.Button(label=tr("Open backup folder"))
+            open_btn.set_image(make_icon("folder-open", Gtk.IconSize.BUTTON))
+            open_btn.set_always_show_image(True)
+
+            def open_folder(*_):
+                try:
+                    dest.mkdir(parents=True, exist_ok=True)
+                except OSError:
+                    pass
+                ok, msg = spawn_detached(["xdg-open", str(dest)])
+                if not ok:
+                    self.show_error(f"{tr('Could not open')} {dest}: {msg}")
+
+            open_btn.connect("clicked", open_folder)
+            bar.pack_start(open_btn, False, False, 0)
+            restore_btn = Gtk.Button(label=tr("Restore newest (terminal)"))
+            restore_btn.set_image(make_icon("edit-undo", Gtk.IconSize.BUTTON))
+            restore_btn.set_always_show_image(True)
+            restore_btn.set_tooltip_text(tr("Runs clover-backup --restore in a terminal. It asks before overwriting files."))
+            restore_btn.connect("clicked", lambda *_: self.run_magic("Clover: restore backup",
+                                                                     "/usr/local/bin/clover-backup --restore", as_user=True))
+            bar.pack_start(restore_btn, False, False, 0)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(220)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            if not backups:
+                empty = Gtk.Label(label=tr("No backup yet. Create one with the button above."))
+                empty.get_style_context().add_class("dim-label")
+                listbox.add(empty)
+            for path in backups[:100]:
+                row = Gtk.ListBoxRow()
+                row.set_activatable(False)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                hb.set_border_width(6)
+                ic = make_icon("document-save", Gtk.IconSize.MENU)
+                hb.pack_start(ic, False, False, 0)
+                nm = Gtk.Label(label=path.name)
+                nm.set_xalign(0)
+                nm.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+                hb.pack_start(nm, True, True, 0)
+                try:
+                    size = path.stat().st_size
+                    size_text = clover_ui.human_bytes(size) if clover_ui else f"{size // 1024} KiB"
+                except OSError:
+                    size_text = "-"
+                sz = Gtk.Label(label=size_text)
+                sz.get_style_context().add_class("dim-label")
+                hb.pack_end(sz, False, False, 0)
+                row.add(hb)
+                listbox.add(row)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+            return box
+
         def on_search_activate(self, _entry):
             acts = self.visible_actions()
             if acts:
@@ -2357,12 +3059,19 @@ def run_gui():
                 acts = [a for a in acts if not a.get("live_only")]
             if self.search_text:
                 cat_titles = dict((c[0], c[1]) for c in CATEGORIES)
+                extra_words = ("loja store yogurt app apps programas aplicativos pacote package pacotes "
+                               "repositorio repository repositories sources fontes rede network wifi "
+                               "usuario users conta account backup senha password atualizar update "
+                               "upgrade driver placa video som sound teclado keyboard impressora printer "
+                               "firewall seguranca security tema theme init boot servico service "
+                               "diagnostico doctor recuperacao rescue instalar install fonte flatpak deb")
+                tokens = self.search_text.split()
 
                 def match(a):
-                    hay = " ".join([a["id"], a["title"], a["desc"], a["cat"],
-                                    cat_titles.get(a["cat"], ""),
-                                    a.get("badge", ""), cmd_for(a)]).lower()
-                    return all(tok in hay for tok in self.search_text.split())
+                    hay = norm_text(" ".join([a["id"], a["title"], a["desc"], a["cat"],
+                                             cat_titles.get(a["cat"], ""),
+                                             a.get("badge", ""), cmd_for(a), extra_words]))
+                    return all(tok in hay for tok in tokens)
                 return [a for a in acts if match(a)]
             if self.current_cat == "home":
                 allowed = {a["id"] for a in acts}
@@ -2379,9 +3088,11 @@ def run_gui():
             acts = self.visible_actions()
             is_home = (not self.search_text) and self.current_cat == "home"
             self.stats_wrap.set_visible(is_home)
+            if hasattr(self, "quick_wrap"):
+                self.quick_wrap.set_visible(is_home)
             if self.search_text:
                 self.page_title.set_markup(f"<span size='xx-large' weight='bold'>{GLib.markup_escape_text(tr('Search'))}</span>")
-                self.page_desc.set_text(f"{tr('Search results')}: \"{self.search_text}\"")
+                self.page_desc.set_text(f"{tr('Search results')}: \"{self.search_raw}\"")
                 self.section_label.set_markup(f"<b>{GLib.markup_escape_text(tr('Results'))}</b>")
             elif is_home:
                 self.page_title.set_markup(f"<span size='xx-large' weight='bold'>{GLib.markup_escape_text(tr('Overview'))}</span>")

@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import has_language_choice, set_language, tr
 
 APP_NAME = "Welcome to Clover GNU/Linux"
-APP_VERSION = "26.12.13"
+APP_VERSION = "26.12.14"
 RELEASE = "26.12"
 
 CENTRAL = "/usr/local/bin/central-clover"
@@ -63,18 +63,11 @@ def base_actions():
             "primary": True,
         },
         {
-            "id": "store",
-            "title": "App store (KDE Discover)",
-            "desc": "Install, remove and update apps from the Clover, Devuan and Debian repositories. Flatpak apps appear when Flatpak is enabled.",
-            "exec": ["/usr/bin/plasma-discover"],
-            "icon": "system-software-install",
-        },
-        {
             "id": "yogurt",
-            "title": "Yogurt package manager",
-            "desc": "Search, install, remove and update packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases.",
+            "title": "Clover Store (Yogurt)",
+            "desc": "Search, install, remove and update APT packages, local .deb files and Flatpak apps. Build .deb packages from GitHub/GitLab releases and see available updates.",
             "exec": ["/usr/local/bin/yogurt-gui"],
-            "icon": "package-x-generic",
+            "icon": "system-software-install",
         },
         {
             "id": "update",

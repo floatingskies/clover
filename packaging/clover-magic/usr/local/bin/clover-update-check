@@ -47,6 +47,8 @@ fi
 if [ "$FORCE" -eq 0 ] && [ "$MODE" = "gui" ] && [ -f "$STAMP" ]; then
     NOW="$(date +%s 2>/dev/null || echo 0)"
     LAST="$(cat "$STAMP" 2>/dev/null || echo 0)"
+    case "$NOW" in ''|*[!0-9]*) NOW=0 ;; esac
+    case "$LAST" in ''|*[!0-9]*) LAST=0 ;; esac
     if [ "$NOW" -gt 0 ] && [ "$LAST" -gt 0 ] && [ $((NOW - LAST)) -lt 86400 ]; then
         exit 0
     fi

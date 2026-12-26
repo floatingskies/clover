@@ -378,6 +378,90 @@ UI_PT.update({
     "Open the Clover Konsole profile with the DejaVu Sans Mono 10 font.": "Abre o perfil Clover do Konsole com a fonte DejaVu Sans Mono 10.",
     "Not installed": "Não instalado",
     "Partly installed": "Parcialmente instalado",
+    "Open Clover Store (Yogurt)": "Abrir o Clover Store (Yogurt)",
+    "Update the system": "Atualizar o sistema",
+    "Updates center": "Central de atualizações",
+    "Yogurt package manager": "Gerenciador de pacotes Yogurt",
+    "Repositories": "Repositórios",
+    "Updates available": "Atualizações disponíveis",
+    "Packages with updates": "Pacotes com atualizações",
+    "Upgrade all with Yogurt": "Atualizar tudo com o Yogurt",
+    "Update package lists": "Atualizar listas de pacotes",
+    "Update lists and app catalog": "Atualizar listas e catálogo de apps",
+    "Update settings": "Configurações de atualização",
+    "Update the system (APT)": "Atualizar o sistema (APT)",
+    "Source files": "Arquivos de fonte",
+    "Active entries": "Entradas ativas",
+    "Custom repositories": "Repositórios personalizados",
+    "Add repository...": "Adicionar repositório...",
+    "View source files": "Ver arquivos de fonte",
+    "Add repository": "Adicionar repositório",
+    "Add": "Adicionar",
+    "Name": "Nome",
+    "URI": "URI",
+    "Suite / branch": "Suíte / branch",
+    "Components": "Componentes",
+    "Remove": "Remover",
+    "No APT source found.": "Nenhuma fonte APT encontrada.",
+    "APT source files": "Arquivos de fonte do APT",
+    "No APT source file found.": "Nenhum arquivo de fonte APT encontrado.",
+    "Creates /etc/apt/sources.list.d/clover-custom-NAME.list. Prefer signed repositories with https://.": "Cria /etc/apt/sources.list.d/clover-custom-NOME.list. Prefira repositórios assinados com https://.",
+    "Name: use lowercase letters, digits and hyphens (2-33 characters).": "Nome: use letras minúsculas, números e hífens (2 a 33 caracteres).",
+    "URI must start with http:// or https:// and have no spaces.": "A URI precisa começar com http:// ou https:// e não pode ter espaços.",
+    "Suite: use letters, digits, dot, dash or slash.": "Suíte: use letras, números, ponto, hífen ou barra.",
+    "Components: space-separated words (for example main contrib).": "Componentes: palavras separadas por espaço (por exemplo main contrib).",
+    "Check the repository data": "Confira os dados do repositório",
+    "Custom repositories live in /etc/apt/sources.list.d/clover-custom-*.list. Disable a repository by commenting its line or removing a custom file.": "Repositórios personalizados ficam em /etc/apt/sources.list.d/clover-custom-*.list. Desative um repositório comentando a linha ou removendo um arquivo personalizado.",
+    "Hostname": "Nome do computador",
+    "Interfaces": "Interfaces",
+    "Default gateway": "Gateway padrão",
+    "Wi-Fi": "Wi-Fi",
+    "Present": "Presente",
+    "Not found": "Não encontrado",
+    "Network overview": "Visão de rede",
+    "No network interface found.": "Nenhuma interface de rede encontrada.",
+    "Network settings": "Configurações de rede",
+    "Printers and scanners": "Impressoras e scanners",
+    "Firewall status (UFW)": "Estado do firewall (UFW)",
+    "Restart NetworkManager": "Reiniciar o NetworkManager",
+    "Runs /etc/init.d/network-manager restart with admin approval.": "Roda /etc/init.d/network-manager restart com aprovação de administrador.",
+    "Accounts": "Contas",
+    "Administrators (sudo)": "Administradores (sudo)",
+    "Current user": "Usuário atual",
+    "Users and groups overview": "Usuários e grupos",
+    "No local account found.": "Nenhuma conta local encontrada.",
+    "Open Users settings": "Abrir configurações de Usuários",
+    "Add user (terminal)": "Adicionar usuário (terminal)",
+    "Change my password (terminal)": "Trocar minha senha (terminal)",
+    "View /etc/group": "Ver /etc/group",
+    "Runs adduser in a terminal with admin approval.": "Roda adduser em um terminal com aprovação de administrador.",
+    "Runs passwd as your user in a terminal.": "Roda passwd como seu usuário em um terminal.",
+    "Backups and restore": "Backups e restauração",
+    "Backups": "Backups",
+    "Total size": "Tamanho total",
+    "Newest backup": "Backup mais recente",
+    "None": "Nenhum",
+    "Folder": "Pasta",
+    "Create backup now": "Criar backup agora",
+    "Open backup folder": "Abrir pasta de backups",
+    "Restore newest (terminal)": "Restaurar o mais recente (terminal)",
+    "No backup yet. Create one with the button above.": "Nenhum backup ainda. Crie um com o botão acima.",
+    "Runs clover-backup as your user. It saves the home folder in ~/Clover-Backups.": "Roda clover-backup como seu usuário. Ele salva a pasta pessoal em ~/Clover-Backups.",
+    "Runs clover-backup --restore in a terminal. It asks before overwriting files.": "Roda clover-backup --restore em um terminal. Ele pergunta antes de sobrescrever arquivos.",
+    "Everything is up to date.": "Tudo está atualizado.",
+    "Showing the first 200 of": "Mostrando os primeiros 200 de",
+    "packages": "pacotes",
+    "All actions show the exact command before they run. KDE Discover is an optional legacy fallback.": "Todas as ações mostram o comando exato antes de rodar. O KDE Discover é uma alternativa legada opcional.",
+    "MAC": "MAC",
+    "Categories": "Categorias",
+    "Search actions": "Buscar ações",
+    "Type to filter actions. Press Enter to open the first result.": "Digite para filtrar ações. Pressione Enter para abrir o primeiro resultado.",
+    "Runs apt-get update to refresh the package lists.": "Roda apt-get update para atualizar as listas de pacotes.",
+    "Runs yogurt upgrade in a terminal: apt-get update, apt-get upgrade, Flatpak update and cleaning.": "Roda yogurt upgrade em um terminal: apt-get update, apt-get upgrade, atualização do Flatpak e limpeza.",
+    "Command sent to the terminal.": "Comando enviado ao terminal.",
+    "Show updates": "Mostrar atualizações",
+    "Clover Store (Yogurt)": "Loja do Clover (Yogurt)",
+    "Search, install, remove and update APT packages, local .deb files and Flatpak apps. Build .deb packages from GitHub/GitLab releases and see available updates.": "Busque, instale, remova e atualize pacotes APT, arquivos .deb locais e apps Flatpak. Gere pacotes .deb de releases GitHub/GitLab e veja as atualizações disponíveis.",
 })
 
 CAT_DESC_PT.setdefault("home", CAT_DESC_PT.get("home", ""))
@@ -399,14 +483,14 @@ ACTION_PT = {
     "trim": ("TRIM em SSDs", "Roda fstrim em todos os sistemas de arquivos montados que aceitam discard (SSDs).", "SSD"),
     "battery": ("Bateria do notebook (TLP)", "Instala e inicia o TLP para melhorar a bateria em notebooks (Intel, AMD e outros).", "Notebook"),
     "webcam": ("Teste de webcam e microfone", "Instala o Cheese (webcam) e ferramentas do PipeWire para testar câmera e microfone.", "Câmera"),
-    "yogurt": ("Gerenciador de pacotes Yogurt", "Abre o Yogurt, o gerenciador unificado do Clover: buscar, ver detalhes, instalar, remover, atualizar e melhorar pacotes do APT, Flatpak, Homebrew e AM, e gerar pacotes .deb de releases GitHub/GitLab. O terminal auxiliar mostra o comando exato.", "Pacotes"),
-    "store": ("Loja de aplicativos (Discover)", "Abre o KDE Discover: buscar, instalar, remover e atualizar programas dos repositórios do Clover, Devuan e Debian (APT). Apps do Flatpak também aparecem quando o Flatpak está ativo.", "Loja"),
+    "yogurt": ("Gerenciador de pacotes Yogurt", "Abre o Yogurt, o gerenciador unificado do Clover: buscar, ver detalhes, instalar, remover, atualizar e melhorar pacotes do APT, Flatpak, Homebrew e AM, além de instalar arquivos .deb locais e gerar pacotes .deb de releases GitHub/GitLab. O terminal auxiliar mostra o comando exato.", "Pacotes"),
+    "store": ("Clover Store (Yogurt)", "Abre o Yogurt, a Loja do Clover: buscar, instalar, remover e atualizar pacotes APT, arquivos .deb locais e apps Flatpak em uma janela. O Yogurt verifica e instala atualizações e mostra o comando exato. O KDE Discover continua como alternativa legada opcional.", "Loja"),
     "am": ("Apps AppImage (AM + AM-GUI)", "Gerencia apps AppImage com o AM (ivan-hc/AM): instala ou atualiza a loja gráfica AM-GUI, abre o AM-GUI, atualiza todos os apps AppImage ou abre o AM no terminal.", "AppImage"),
-    "loja-catalogo": ("Atualizar catálogo da Loja", "Atualiza os índices do APT e o catálogo AppStream para a Loja (Discover) mostrar programas, ícones e atualizações novos.", "Loja"),
+    "loja-catalogo": ("Atualizar índices e catálogo de apps", "Roda apt-get update para o Yogurt (pacotes APT, arquivos .deb e remotos Flatpak) e atualiza o catálogo AppStream usado nos ícones dos apps e na Loja Discover legada opcional.", "Loja"),
     "work": ("Trabalho e documentos", "Instala LibreOffice (Writer, Calc, Impress, Draw, GTK 3), fontes compatíveis com Word (Carlito, Caladea, Liberation), HomeBank para orçamento, KeePassXC para senhas, PDF Arranger e qpdf para PDFs, OCRmyPDF com Tesseract, Simple Scan e utilitários Poppler. Funciona offline em qualquer país; o pacote de português está incluído e o inglês já vem no LibreOffice.", "Trabalho"),
-    "apps-extras": ("OnlyOffice e Zoom (Flatpak)", "Apps que o Debian não traz: ONLYOFFICE Desktop Editors (arquivos Word, Excel e PowerPoint) e reuniões Zoom, do Flathub, mais o backend Flatpak do Discover.", "Flatpak"),
+    "apps-extras": ("OnlyOffice e Zoom (Flatpak)", "Apps que o Debian não traz: ONLYOFFICE Desktop Editors (arquivos Word, Excel e PowerPoint) e reuniões Zoom, do Flathub. O Yogurt e o Clover Store gerenciam os apps Flatpak e suas atualizações.", "Flatpak"),
     "codecs": ("Codecs de multimídia", "Vídeo, áudio e streaming: ffmpeg, VLC e plugins do GStreamer (bad/ugly/libav/alsa).", "Multimídia"),
-    "jogos": ("Steam e Lutris (Flatpak)", "Instala Flatpak/Flathub, o backend Flatpak do Discover e o KCM do Flatpak, mais os apps Steam e Lutris. Use com o clover-gaming para melhor desempenho.", "Jogos"),
+    "jogos": ("Steam e Lutris (Flatpak)", "Instala Flatpak/Flathub e o KCM do Flatpak, mais os apps Steam e Lutris. O Yogurt e o Clover Store gerenciam os apps Flatpak e suas atualizações. Use com o clover-gaming para melhor desempenho.", "Jogos"),
     "extras": ("Clover Extras (clover-extras)", "Metapacote para o que fica fora da ISO padrão (~1 GB): LibreOffice Fresh 26.x, GIMP, Inkscape, Krita, Blender, Kdenlive, OBS Studio e ferramentas de desenvolvimento.", "Metapacote"),
     "gaming": ("Kit de jogos (clover-gaming)", "GameMode, MangoHud, GOverlay, vkBasalt, Vulkan/Mesa, Wine e vm.max_map_count alto para Steam/Proton/Lutris.", "Jogos"),
     "dev": ("Desenvolvimento (clover-devel)", "Compiladores (GCC, G++, Clang/LLD), make, cmake, ninja, pkg-config, gdb, Rust (rustc e cargo), Python 3 com pip/venv e headers, Node.js com npm, git, jq, tree, shellcheck e vim-tiny.", "Metapacote"),
@@ -442,7 +526,7 @@ ACTION_PT = {
     "printers": ("Impressoras e scanners", "Instala CUPS, drivers de impressora, scanners SANE e o app de Impressoras, e habilita o CUPS.", "Impressoras"),
     "firewall": ("Firewall simples (UFW)", "Instala o UFW com padrão seguro (nega entrada, permite saída), adiciona o KCM de Firewall e mostra o status.", "Segurança"),
     "firewall-status": ("Ver o firewall (UFW)", "Mostra o estado do firewall UFW, sem alterar regras.", "Status"),
-    "flatpak": ("Flatpak + Flathub", "Instala o Flatpak, habilita o repositório Flathub, adiciona o backend Flatpak do Discover e o KCM de permissões do Flatpak (Configurações do Sistema > Flatpak). O Clover não inclui Flatpak por padrão.", "Opcional"),
+    "flatpak": ("Flatpak + Flathub", "Instala o Flatpak, habilita o repositório Flathub e o KCM de permissões do Flatpak (Configurações do Sistema > Flatpak). O Yogurt e o Clover Store instalam, removem e atualizam apps Flatpak. O Clover não inclui Flatpak por padrão.", "Opcional"),
     "flatpak-update": ("Atualizar Flatpaks", "Roda flatpak update -y para atualizar todos os apps Flatpak instalados.", "Opcional"),
     "users": ("Usuários e contas", "Abre as configurações de Usuários para adicionar contas, trocar senhas e imagens.", "Configurações"),
     "clock": ("Data e hora", "Abre as configurações de Data e Hora: relógio, fuso horário e hora automática.", "Configurações"),
@@ -460,7 +544,11 @@ ACTION_PT = {
     "install": ("Instalar o Clover no disco", "Abre o instalador Calamares (ou o instalador simples) para copiar o sistema live para o disco.", "Instalador"),
     "logs": ("Logs da Central Clover", "Mostra as últimas linhas de /var/log/clover/central-clover.log, o histórico de comandos executados.", "Histórico"),
     "about": ("Sobre o Clover", "Informações do sistema (versão, kernel, init, memória, disco e nome do computador), com opção de copiar.", "Sistema"),
-    "updates": ("Central de atualizações", "Estado das atualizações (só leitura) e acesso rápido ao clover-update, às configurações de atualização do KDE, ao catálogo da Loja e ao Discover. Não é um clone de gerenciador: reutiliza o APT, o KDE e o fluxo auditável da Central.", "Atualizações"),
+    "updates": ("Central de atualizações (Yogurt)", "Mostra todos os pacotes com atualização disponível (nome, versão nova e atual), roda yogurt upgrade, atualiza as listas do APT e abre o Clover Store (Yogurt). O Discover é uma alternativa legada opcional.", "Atualizações"),
+    "repositories": ("Repositórios (fontes APT)", "Lista todas as fontes APT (Clover, Devuan, Debian e arquivos personalizados), adiciona um novo arquivo em /etc/apt/sources.list.d, remove repositórios personalizados e atualiza as listas de pacotes.", "Fontes"),
+    "backup-center": ("Backups e restauração", "Mostra os backups da pasta pessoal em ~/Clover-Backups, cria um novo backup tar.gz, abre a pasta de backups e restaura o mais recente em um terminal.", "Backups"),
+    "network-center": ("Visão de rede", "Mostra nome do computador, interfaces, MAC e endereços IPv4, gateway padrão e Wi-Fi, com botões para Configurações de rede, Bluetooth, Impressoras, Firewall e reiniciar o NetworkManager.", "Visão"),
+    "accounts": ("Usuários e grupos", "Lista as contas locais com UID, pasta pessoal, shell e grupos, e abre as configurações de Usuários do KDE para adicionar contas, trocar senhas e imagens.", "Contas"),
     "hardening": ("Segurança e hardening", "Firewall (UFW), estado dos serviços e atalhos de proteção. No Clover Server mostra também os helpers do servidor; no Summit, o foco em estabilidade LTS.", "Segurança"),
     "server": ("Clover Server (helpers)", "Abre o clover-server: status, serviços, SSH, firewall e helpers de homelab da edição Server.", "Servidor"),
 }
@@ -605,13 +693,15 @@ Serviço de rede: /etc/init.d/network-manager (SysVinit).
 """),
     "apps": ("Programas e repositórios", """Instalar programas
 
-Loja de aplicativos: o KDE Discover já vem instalado. Abra o menu de
-aplicativos > Discover, o ícone Clover Store na área de trabalho ou Central
-Clover > Software > Loja de aplicativos (Discover). Busque, instale, remova
-e atualize programas. O Discover usa o APT (repositórios do Clover, Devuan e
-Debian) e pede a senha de administrador quando precisa. Apps do Flatpak
-também aparecem depois de ativar Flatpak + Flathub (Central Clover > Rede >
-Flatpak + Flathub).
+Loja de aplicativos: o Clover Store é o Yogurt. Abra o menu de
+aplicativos > Clover Store, o ícone Clover Store na área de trabalho ou Central
+Clover > Software > Clover Store (Yogurt). Busque, instale, remova e atualize
+programas APT, arquivos .deb locais e apps Flatpak. O Yogurt usa o APT
+(repositórios do Clover, Devuan e Debian) e mostra o comando exato antes de
+rodar. Atualizações: Yogurt > Atualizações ou Central Clover > Sistema >
+Central de atualizações (Yogurt). Apps Flatpak: ative Flatpak + Flathub
+(Central Clover > Rede > Flatpak + Flathub). O KDE Discover continua como
+alternativa legada opcional.
 
 Mais fácil para drivers, firmware e conjuntos de apps: a Central Clover.
 No terminal (repositórios do sistema):
@@ -685,7 +775,8 @@ Reuniões e trabalho remoto:
   - Imprimir e digitalizar: Central Clover > Rede > Impressoras.
 
 Atualizações: mantenha o sistema em dia em Central Clover > Sistema >
-Atualizar o sistema ou no KDE Discover (Atualizações).
+Atualizar o sistema ou na Central de atualizações (Yogurt).
+O KDE Discover continua como alternativa legada opcional.
 """),
     "update": ("Atualizar o sistema e o kernel", """Atualizar o sistema e o kernel
 
@@ -694,9 +785,12 @@ Segurança e correções:
   sudo apt upgrade
   sudo apt autoremove --purge
 
-Ou Central Clover > Sistema > Atualizar o sistema, ou KDE Discover
-(Atualizações), ou:
+Ou Central Clover > Sistema > Atualizar o sistema, ou Central de
+atualizações (Yogurt), ou:
   clover-update
+  yogurt updates      (lista os pacotes com atualização disponível)
+  yogurt upgrade      (atualiza tudo pelo Yogurt: APT e Flatpak)
+O KDE Discover continua como alternativa legada opcional.
 
 O repositório assinado do Clover já vem configurado:
   /etc/apt/sources.list.d/clover.list

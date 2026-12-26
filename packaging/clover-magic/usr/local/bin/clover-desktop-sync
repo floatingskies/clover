@@ -139,6 +139,11 @@ for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clo
         cp "$src" "$dst" 2>/dev/null || true
         chmod 0755 "$dst" 2>/dev/null || true
         fix_owner "$dst"
+    elif [ "$name" = "clover-store.desktop" ] && grep -q '^Exec=plasma-discover' "$dst" 2>/dev/null; then
+        # Clover Store deixa de abrir o Discover e passa a abrir o Yogurt.
+        cp "$src" "$dst" 2>/dev/null || true
+        chmod 0755 "$dst" 2>/dev/null || true
+        fix_owner "$dst"
     fi
 done
 

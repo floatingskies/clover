@@ -1,5 +1,5 @@
 Package: clover-desktop
-Version: 26.12.13
+Version: 26.12.14
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
@@ -9,5 +9,7 @@ Priority: optional
 Description: Conjunto completo do desktop Clover (metapacote)
  Instala a identidade, a Central Clover, o instalador Calamares, o
  gerenciador de pacotes Yogurt (CLI + GUI), o repositorio APT assinado,
- a protecao contra quebras (apt-guard) e a loja KDE Discover com catalogo
- AppStream. O sistema e para uso geral, em qualquer pais ou idioma.
+ a protecao contra quebras (apt-guard) e a Clover Store (Yogurt) como
+ gerenciador de pacotes, arquivos .deb, Flatpak e atualizacoes. O KDE
+ Discover permanece como alternativa legada opcional. O sistema e para uso
+ geral, em qualquer pais ou idioma.

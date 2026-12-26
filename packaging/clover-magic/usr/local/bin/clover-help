@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.13"
+APP_VERSION = "26.12.14"
 RELEASE = "26.12"
 
 TOPICS = [
@@ -54,7 +54,7 @@ Clover Breath is built on Manjaro Breath
   - Breeze window decoration (the same decoration used by Manjaro Breath).
   - Breath / Breath-Dark GTK theme for GTK 2/3 apps and the Clover tools.
   - Clover logo in the Breath splash screen; Pamac launchers replaced by
-    KDE Discover.
+    Clover Store (Yogurt).
 Only the Clover Breath colour schemes, Plasma styles and look-and-feel themes
 are installed (Clover Breath, Clover Breath Light and Clover Breath Dark), with
 no duplicate Breath entries in KDE. The default wallpaper is Emerald Coast,
@@ -164,12 +164,15 @@ Network service: /etc/init.d/network-manager (SysVinit).
 """),
     ("apps", "Programs and repositories", """Install programs
 
-Software store: KDE Discover is installed. Open the application menu > Discover,
-the Clover Store icon on the desktop, or Clover Control Center > Software >
-App store (Discover). Search, install, remove and update apps. Discover uses
-APT (the Clover, Devuan and Debian repositories) and asks for the admin
-password when needed. Flatpak apps also appear in Discover after you enable
-Flatpak + Flathub (Clover Control Center > Network > Flatpak + Flathub).
+Software store: Clover Store is Yogurt. Open the application menu > Clover
+Store, the Clover Store icon on the desktop, or Clover Control Center >
+Software > Clover Store (Yogurt). Search, install, remove and update APT
+packages, local .deb files and Flatpak apps. Yogurt uses APT (the Clover,
+Devuan and Debian repositories), shows the exact command before it runs and
+asks for the admin password when needed. Updates: Yogurt > Updates tab or
+Clover Control Center > System > Updates center (Yogurt). Flatpak apps: enable
+Flatpak + Flathub (Clover Control Center > Network > Flatpak + Flathub). KDE
+Discover remains an optional legacy fallback.
 
 Easiest for drivers, firmware and whole sets of apps: Clover Control Center.
 In the terminal (system repositories):
@@ -242,7 +245,7 @@ Meetings and remote work:
   - Print and scan: Clover Control Center > Network > Printers.
 
 Updates: keep the system current in Clover Control Center > System >
-Update the system or KDE Discover (Updates).
+Update the system or Updates center (Yogurt).
 """),
     ("update", "Update system and kernel", """Update the system and the kernel
 
@@ -251,9 +254,12 @@ Security and fixes:
   sudo apt upgrade
   sudo apt autoremove --purge
 
-Or Clover Control Center > System > Update the system, or KDE Discover
-(Updates page), or:
+Or Clover Control Center > System > Update the system, or Updates center
+(Yogurt), or:
   clover-update
+  yogurt updates      (list packages with updates)
+  yogurt upgrade      (update everything with Yogurt: APT and Flatpak)
+KDE Discover remains an optional legacy fallback.
 
 The signed Clover repository is already installed:
   /etc/apt/sources.list.d/clover.list

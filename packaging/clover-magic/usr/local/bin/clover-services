@@ -16,6 +16,7 @@ Usage:
   clover-services --version
 """
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -25,7 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr
 
 APP_NAME = "Clover Services"
-APP_VERSION = "26.12.13"
+APP_VERSION = "26.12.14"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 INIT_D = Path("/etc/init.d")
 
@@ -39,6 +40,8 @@ def list_services():
             continue
         name = p.name
         if name in ("README", "skeleton"):
+            continue
+        if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", name):
             continue
         enabled = False
         for rc in ("/etc/rc2.d", "/etc/rc3.d", "/etc/rc5.d"):
