@@ -10,8 +10,8 @@ windowPlacement: center
 strings:
     productName:         Clover GNU/Linux
     shortProductName:    Clover
-    version:             26.12.10
-    shortVersion:        26.12.10
+    version:             26.12.11
+    shortVersion:        26.12.11
     versionedName:       Clover GNU/Linux 26.12
     shortVersionedName:  Clover 26.12
     bootloaderEntryName: Clover GNU/Linux

@@ -31,7 +31,7 @@ A ideia aqui não é inventar modas nem reescrever o Linux do zero: é entregar 
 
 Ferramentas incluídas (com `--text` ou `--dry-run` quando aplicável): `central-clover`, `clover-welcome`, `clover-help`, `clover-services`, `clover-init`, `clover-look`, `clover-doctor`, `clover-rescue`, `clover-install`, `clover-update`, `clover-desktop-sync`, `clover-migrate`, `clover-typography-sync`, `clover-wallpaper-sync`, `yogurt` e `yogurt-gui`.
 
-**Versão atual:** `26.12.10` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.11`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
+**Versão atual:** `26.12.11` (esquema `AA.MM.x`: ano/mês + hotpatch, sem codinome; próximo hotpatch: `26.12.12`). Repositório APT assinado: `https://floatingskies.github.io/clover/debian` (`excalibur main`).
 
 ## Baixar e gravar
 

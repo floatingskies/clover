@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr
 
 APP_NAME = "Clover Services"
-APP_VERSION = "26.12.10"
+APP_VERSION = "26.12.11"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 INIT_D = Path("/etc/init.d")
 
