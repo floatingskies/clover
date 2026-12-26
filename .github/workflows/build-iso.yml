@@ -140,9 +140,11 @@ jobs:
       - name: Renomear artefatos da release por edição
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          cp dist/SHA256SUMS dist/SHA256SUMS-desktop
-          cp dist/packages.manifest dist/packages.manifest-desktop
-          cp dist/backports.policy dist/backports.policy-desktop
+          sudo cp dist/SHA256SUMS dist/SHA256SUMS-desktop
+          sudo cp dist/packages.manifest dist/packages.manifest-desktop
+          sudo cp dist/backports.policy dist/backports.policy-desktop
+          sudo chmod 644 dist/SHA256SUMS-desktop dist/packages.manifest-desktop dist/backports.policy-desktop
+          sudo chown -R "$(id -u):$(id -g)" dist
 
       - name: Preparar notas da release
         if: startsWith(github.ref, 'refs/tags/v')

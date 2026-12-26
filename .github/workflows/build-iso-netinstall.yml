@@ -107,9 +107,11 @@ jobs:
       - name: Renomear artefatos da release por edição
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          cp dist/SHA256SUMS dist/SHA256SUMS-netinstall
-          cp dist/packages.manifest dist/packages.manifest-netinstall
-          cp dist/backports.policy dist/backports.policy-netinstall
+          sudo cp dist/SHA256SUMS dist/SHA256SUMS-netinstall
+          sudo cp dist/packages.manifest dist/packages.manifest-netinstall
+          sudo cp dist/backports.policy dist/backports.policy-netinstall
+          sudo chmod 644 dist/SHA256SUMS-netinstall dist/packages.manifest-netinstall dist/backports.policy-netinstall
+          sudo chown -R "$(id -u):$(id -g)" dist
 
       - name: Preparar notas da release
         if: startsWith(github.ref, 'refs/tags/v')
