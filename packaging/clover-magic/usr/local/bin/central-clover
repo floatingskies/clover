@@ -24,6 +24,7 @@ Command line modes (no GTK or display needed):
 """
 
 import os
+import re
 import shlex
 import shutil
 import signal
@@ -37,6 +38,28 @@ from clover_i18n import (BOLD, CAT_DESC_PT, CAT_PT, CYAN, DIM, GREEN, RED, YELLO
 import socket
 import subprocess
 from pathlib import Path
+
+
+def _load_clover_ui():
+    """Make the shared clover-ui module importable (installed or in the repo)."""
+    here = Path(__file__).resolve()
+    candidates = ["/usr/lib/clover/ui"]
+    for parent in here.parents:
+        candidates.append(str(parent / "usr" / "lib" / "clover" / "ui"))
+        candidates.append(str(parent / "clover-ui" / "usr" / "lib" / "clover" / "ui"))
+    for cand in candidates:
+        if os.path.isfile(os.path.join(cand, "clover_ui.py")):
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return True
+    return False
+
+
+_load_clover_ui()
+try:
+    import clover_ui
+except Exception:  # pragma: no cover - clover-ui is a hard dependency
+    clover_ui = None
 
 APP_NAME = "Clover Control Center"
 APP_VERSION = "26.12.10"
@@ -125,6 +148,7 @@ CATEGORIES = [
     ("everyone", "Clover For Everyone", "Ready-made setups: student, office, musician, gamer and infrastructure"),
     ("system", "System", "Updates, boot, repair, cleanup and backups"),
     ("network", "Network", "Wi-Fi, Bluetooth, printers and Flatpak"),
+    ("security", "Security and hardening", "Firewall, hardening, data protection and backups"),
     ("settings", "Settings", "Configure everything: display, sound, keyboard, users, language and more"),
     ("tools", "Tools", "Diagnostics, services, init, recovery, help and installer"),
 ]
@@ -138,6 +162,7 @@ CAT_ICONS = {
     "everyone": "system-users",
     "system": "preferences-system",
     "network": "network-wireless",
+    "security": "security-high",
     "settings": "preferences-other",
     "tools": "utilities-system-monitor",
 }
@@ -173,6 +198,7 @@ ACTIONS = [
         "badge": "Read only",
         "pkgs": [],
         "tool": DOCTOR,
+        "page": "doctor",
     },
     {
         "id": "office",
@@ -191,6 +217,7 @@ ACTIONS = [
         "cat": "hardware",
         "icon": "applications-system",
         "badge": "Backports",
+        "profiles": ["desktop"],
         "pkgs": [],
         "cmd": "apt-get update && apt-get install -y -t excalibur-backports linux-image-amd64 linux-headers-amd64 firmware-linux && update-grub && uname -r",
     },
@@ -213,6 +240,7 @@ ACTIONS = [
         "badge": "Rescue",
         "pkgs": [],
         "tool": RESCUE,
+        "page": "rescue",
     },
     # ------------------------------ Hardware ------------------------------
     {
@@ -630,7 +658,7 @@ ACTIONS = [
         "id": "seguranca",
         "title": "Kit de seguranca e backup",
         "desc": "Instala e ativa o firewall UFW (nega entrada, permite saida), instala o Timeshift e o rsync para backups e mostra o estado do firewall.",
-        "cat": "system",
+        "cat": "security",
         "icon": "security-high",
         "badge": "Seguranca",
         "pkgs": ["ufw", "timeshift"],
@@ -726,7 +754,7 @@ ACTIONS = [
         "id": "firewall",
         "title": "Simple firewall (UFW)",
         "desc": "Installs UFW with a safe default (deny incoming, allow outgoing), adds the Firewall KCM and shows the status.",
-        "cat": "network",
+        "cat": "security",
         "icon": "security-high",
         "badge": "Security",
         "pkgs": ["ufw"],
@@ -736,7 +764,7 @@ ACTIONS = [
         "id": "firewall-status",
         "title": "Ver o firewall (UFW)",
         "desc": "Mostra o estado do firewall UFW, sem alterar regras.",
-        "cat": "network",
+        "cat": "security",
         "icon": "security-high",
         "badge": "Status",
         "pkgs": [],
@@ -893,6 +921,7 @@ ACTIONS = [
         "badge": "Services",
         "pkgs": [],
         "tool": SERVICES,
+        "page": "services",
     },
     {
         "id": "help",
@@ -935,12 +964,53 @@ ACTIONS = [
         "pkgs": [],
         "internal": "about",
     },
+    # ------------------------------ Hub pages (integrated) ------------------------------
+    {
+        "id": "updates",
+        "title": "Updates center",
+        "desc": "Read-only update status and quick access to clover-update, KDE update settings, the store catalog and Discover. Reuses APT, KDE and the auditable Control Center flow; it is not a separate update manager.",
+        "cat": "system",
+        "icon": "system-software-update",
+        "badge": "Updates",
+        "pkgs": [],
+        "page": "updates",
+    },
+    {
+        "id": "hardening",
+        "title": "Security and hardening",
+        "desc": "Firewall (UFW), service state and protection shortcuts. On Clover Server it also shows the server helpers; on Summit it focuses on LTS stability.",
+        "cat": "security",
+        "icon": "security-high",
+        "badge": "Security",
+        "pkgs": [],
+        "page": "hardening",
+    },
+    {
+        "id": "server",
+        "title": "Clover Server helpers",
+        "desc": "Opens clover-server: status, services, SSH, firewall and homelab helpers of the Server edition.",
+        "cat": "security",
+        "icon": "network-server",
+        "badge": "Server",
+        "profiles": ["server"],
+        "pkgs": [],
+        "tool": "/usr/local/bin/clover-server",
+    },
 ]
 
 for _a in ACTIONS:
     tr_action(_a)
+PROFILE = clover_ui.detect_profile() if clover_ui else "desktop"
+FEATURES = clover_ui.features(PROFILE) if clover_ui else {}
 ACTIONS_BY_ID = {a["id"]: a for a in ACTIONS}
-SHORTCUT_IDS = ["store", "work", "update", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue"]
+
+
+def profile_actions(profile=None):
+    """Actions enabled for the edition profile (feature flags)."""
+    if clover_ui is None:
+        return list(ACTIONS)
+    return [a for a in ACTIONS if clover_ui.action_enabled(a, profile or PROFILE)]
+SHORTCUT_IDS = ["store", "work", "update", "updates", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue", "hardening"]
 
 
 # ---------------------------------------------------------------------------
@@ -949,6 +1019,8 @@ SHORTCUT_IDS = ["store", "work", "update", "migrar", "init", "doctor", "office",
 def cmd_for(action):
     if action.get("tool"):
         return action["tool"]
+    if action.get("page"):
+        return f"show {action['page']} page (integrated in Central Clover)"
     if action.get("internal") == "about":
         return "show system information"
     if action.get("internal") == "logs":
@@ -972,7 +1044,7 @@ def print_dry_run(action_id=None):
 def print_text():
     print(paint(f"{tr(APP_NAME)} {APP_VERSION}", BOLD, CYAN) + paint(" - " + tr("available actions:"), DIM))
     current = None
-    for act in ACTIONS:
+    for act in profile_actions():
         if act["cat"] != current:
             current = act["cat"]
             title = dict((c[0], c[1]) for c in CATEGORIES).get(current, current)
@@ -1001,11 +1073,12 @@ def run_gui():
         )
         return 1
 
-    # --- Icon detection: use the active theme, prefer Breeze when the theme
-    # cannot find core system icons, and fall back to an existing icon so no
-    # card ever shows a blank icon. ---
+    # --- Icon resolution: shared clover-ui resolver. Theme icon -> bundled
+    # Clover icon -> one clean fallback (never a loose blank sheet). ---
     BREEZE_INDEX = "/usr/share/icons/breeze/index.theme"
-    ICON_ALIASES = {
+    FALLBACK_ICON = "application-x-executable"
+    ICON_ALIASES = dict(clover_ui.ICON_ALIASES) if clover_ui else {}
+    ICON_ALIASES.update({
         "help-contents": ("system-help", "help-about"),
         "bluetooth": ("preferences-system-bluetooth", "preferences-system"),
         "drive-harddisk-system": ("drive-harddisk-root", "drive-harddisk"),
@@ -1014,8 +1087,11 @@ def run_gui():
         "emblem-ok": ("emblem-ok-symbolic", "dialog-ok-apply", "emblem-default"),
         "emblem-ok-symbolic": ("emblem-ok-symbolic", "dialog-ok-apply", "emblem-default"),
         "application-x-executable": ("application-x-executable", "preferences-other"),
-    }
-    FALLBACK_ICONS = ("application-x-executable", "image-missing", "preferences-other")
+        "clover-doctor": ("utilities-system-monitor", "emblem-system"),
+        "clover-rescue": ("drive-harddisk", "utilities-system-monitor"),
+        "clover-services": ("preferences-system-services", "preferences-system"),
+        "clover-help": ("system-help", "help-about"),
+    })
 
     def setup_icon_theme():
         try:
@@ -1032,40 +1108,29 @@ def run_gui():
         return theme
 
     ICON_THEME = setup_icon_theme()
-    ICON_CACHE = {}
+    ICON_RESOLVER = clover_ui.IconResolver(ICON_THEME, aliases=ICON_ALIASES) if clover_ui else None
 
     def resolve_icon(name):
-        if not name:
-            return "application-x-executable"
-        if name in ICON_CACHE:
-            return ICON_CACHE[name]
-        candidates = [name]
-        candidates.extend(ICON_ALIASES.get(name, ()))
-        if name.endswith("-symbolic"):
-            candidates.append(name[:-9])
-            candidates.extend(ICON_ALIASES.get(name[:-9], ()))
-        else:
-            candidates.append(name + "-symbolic")
-        candidates.extend(FALLBACK_ICONS)
-        chosen = FALLBACK_ICONS[0]
-        for cand in candidates:
-            try:
-                if ICON_THEME is not None and ICON_THEME.has_icon(cand):
-                    chosen = cand
-                    break
-            except Exception:
-                continue
-        else:
-            try:
-                if ICON_THEME is not None and ICON_THEME.lookup_icon(chosen, 24, 0) is None:
-                    chosen = "application-x-executable"
-            except Exception:
-                pass
-        ICON_CACHE[name] = chosen
-        return chosen
+        if ICON_RESOLVER is not None:
+            return ICON_RESOLVER.resolve(name or FALLBACK_ICON)
+        token = name or FALLBACK_ICON
+        try:
+            if ICON_THEME is not None and ICON_THEME.has_icon(token):
+                return token
+        except Exception:
+            pass
+        return FALLBACK_ICON
 
     def make_icon(name, size=Gtk.IconSize.MENU, pixel=None):
-        img = Gtk.Image.new_from_icon_name(resolve_icon(name), size)
+        token = resolve_icon(name)
+        if isinstance(token, str) and os.path.isabs(token) and os.path.isfile(token):
+            px = pixel or 24
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(token, px, px, True)
+                return Gtk.Image.new_from_pixbuf(pix)
+            except Exception:
+                pass
+        img = Gtk.Image.new_from_icon_name(token, size)
         if pixel:
             img.set_pixel_size(pixel)
         return img
@@ -1091,14 +1156,17 @@ def run_gui():
         except (OSError, subprocess.SubprocessError):
             return ""
 
+    def metric_text(value):
+        """Explicit fallback for a metric: never show a silent '?'."""
+        if not value or value == clover_ui.UNAVAILABLE:
+            return tr("Unavailable")
+        return value
+
     def kernel_version():
-        return run_quiet(["uname", "-r"]) or "?"
+        return clover_ui.read_metric(clover_ui.read_kernel)
 
     def init_state():
-        name = run_quiet(["ps", "-p", "1", "-o", "comm="]).strip() or "?"
-        if name in ("init", "sysvinit"):
-            return "SysVinit"
-        return name
+        return clover_ui.read_metric(clover_ui.read_init)
 
     pkg_cache = {}
 
@@ -1112,36 +1180,22 @@ def run_gui():
         return pkg_cache[name]
 
     def mem_usage():
-        mem = run_quiet(["free", "-h"])
-        for line in mem.splitlines():
-            if line.startswith("Mem:"):
-                parts = line.split()
-                if len(parts) >= 3:
-                    return f"{parts[2]} / {parts[1]}"
-        return "?"
+        return clover_ui.read_metric(clover_ui.read_mem_usage)
 
     def disk_usage():
-        out = run_quiet(["df", "-h", "/"])
-        lines = out.splitlines()
-        if len(lines) >= 2:
-            parts = lines[1].split()
-            if len(parts) >= 3:
-                pct = parts[4] if len(parts) > 4 else ""
-                return f"{parts[2]} / {parts[1]} ({pct})"
-        return "?"
+        return clover_ui.read_metric(lambda: clover_ui.read_disk_usage("/"))
 
     def system_report():
         info = os_info()
         return (
             f"System:    {info.get('PRETTY_NAME', 'Clover GNU/Linux')}\n"
-            f"Base:      Devuan Excalibur (Debian 13 Trixie compatible) with SysVinit\n"
+            f"Profile:   {clover_ui.profile_label(PROFILE)}\n"
             f"Init:      {init_state()} (PID 1; SysVinit / runit optional)\n"
             f"Desktop:   KDE Plasma 6 + GTK 3 themes\n"
             f"Kernel:    {kernel_version()}\n"
             f"Hostname:  {socket.gethostname()}\n"
             f"Memory:    {mem_usage()}\n"
             f"Disk (/):  {disk_usage()}\n"
-            f"Backports: apt -t excalibur-backports install <package>\n"
             f"Logs:      {LOG_FILE}\n"
         )
 
@@ -1233,26 +1287,24 @@ def run_gui():
             self.set_halign(Gtk.Align.FILL)
             self.set_valign(Gtk.Align.FILL)
             self.set_tooltip_text(action["desc"])
-            self.set_size_request(272, 170)
+            self.set_size_request(clover_ui.TOKENS.CARD_MIN_WIDTH, clover_ui.TOKENS.CARD_HEIGHT)
 
-            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-            box.set_border_width(16)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=clover_ui.TOKENS.CARD_SPACING)
+            box.set_border_width(clover_ui.TOKENS.CARD_PAD)
             self.add(box)
 
             top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
             ic = make_icon(action.get("icon", "application-x-executable"),
-                           Gtk.IconSize.DIALOG, 40)
+                           Gtk.IconSize.DIALOG, clover_ui.TOKENS.CARD_ICON)
+            ic.set_valign(Gtk.Align.START)
             top.pack_start(ic, False, False, 0)
 
-            tcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+            tcol = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
             tcol.set_hexpand(True)
             title = Gtk.Label()
             title.set_markup(f"<b>{GLib.markup_escape_text(action['title'])}</b>")
             title.set_xalign(0)
-            title.set_line_wrap(True)
-            title.set_lines(2)
-            title.set_ellipsize(Pango.EllipsizeMode.END)
-            title.set_max_width_chars(26)
+            clover_ui.clamp_label(title, clover_ui.TOKENS.TITLE_LINES, clover_ui.TOKENS.TITLE_CHARS)
             tcol.pack_start(title, False, False, 0)
 
             badge_text = action.get("badge") or ""
@@ -1263,8 +1315,11 @@ def run_gui():
                 badge = Gtk.Label(label=badge_text)
                 badge.set_xalign(0)
                 badge.set_ellipsize(Pango.EllipsizeMode.END)
-                badge.set_max_width_chars(24)
-                badge.get_style_context().add_class("dim-label")
+                badge.set_max_width_chars(clover_ui.TOKENS.BADGE_CHARS)
+                badge.set_tooltip_text(badge_text)
+                bctx = badge.get_style_context()
+                bctx.add_class("caption")
+                bctx.add_class("dim-label")
                 tcol.pack_start(badge, False, False, 0)
             top.pack_start(tcol, True, True, 0)
 
@@ -1279,16 +1334,20 @@ def run_gui():
 
             desc = Gtk.Label(label=action["desc"])
             desc.set_xalign(0)
-            desc.set_line_wrap(True)
-            desc.set_max_width_chars(38)
-            desc.set_lines(3)
-            desc.set_ellipsize(Pango.EllipsizeMode.END)
+            desc.set_yalign(0)
+            clover_ui.clamp_label(desc, clover_ui.TOKENS.DESC_LINES, clover_ui.TOKENS.DESC_CHARS)
             desc.get_style_context().add_class("dim-label")
             box.pack_start(desc, True, True, 0)
 
             foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             if state[0]:
                 st = Gtk.Label(label=tr(state[0]))
+                st.set_xalign(0)
+                st.set_ellipsize(Pango.EllipsizeMode.END)
+                st.get_style_context().add_class("dim-label")
+                foot.pack_start(st, True, True, 0)
+            elif action.get("page"):
+                st = Gtk.Label(label=tr("Open in Clover"))
                 st.set_xalign(0)
                 st.get_style_context().add_class("dim-label")
                 foot.pack_start(st, True, True, 0)
@@ -1412,7 +1471,28 @@ def run_gui():
         dlg.run()
         dlg.destroy()
 
+    def clover_doctor_parse(text):
+        """Fallback parser for clover-doctor --text (same format as the GUI)."""
+        items = []
+        counts = {"ok": 0, "warn": 0, "fail": 0}
+        for line in (text or "").splitlines()[1:]:
+            m = re.match(r"^\[ (OK|WARN|FAIL) \]\s+(.*)$", line)
+            if m:
+                status, msg = m.groups()
+                counts[status.lower()] += 1
+                items.append((status.lower(), msg))
+            elif not line.strip() or line.startswith("─"):
+                continue
+            elif line.startswith(("Tip:", "Init:")):
+                items.append(("note", line))
+            else:
+                items.append(("info", line))
+        return {"ok": counts["ok"], "warn": counts["warn"], "fail": counts["fail"], "items": items}
+
     def open_action(action, window):
+        if action.get("page") and hasattr(window, "open_page"):
+            window.open_page(action)
+            return
         if action.get("tool"):
             ok, msg = launch_tool(action["tool"])
             if ok:
@@ -1447,12 +1527,14 @@ def run_gui():
             self.set_icon_name("preferences-system")
 
             self.current_cat = "home"
+            self.current_page = None
+            self.page_action = None
             self.search_text = ""
 
             header = Gtk.HeaderBar()
             header.set_show_close_button(True)
             header.set_title(tr(APP_NAME))
-            header.set_subtitle(f"Clover GNU/Linux 26.12 · kernel {kernel_version()} · {init_state()}")
+            header.set_subtitle(f"{clover_ui.profile_label(PROFILE)} · Clover GNU/Linux 26.12 · kernel {kernel_version()} · {init_state()}")
             self.set_titlebar(header)
 
             self.refresh_btn = Gtk.Button()
@@ -1493,8 +1575,8 @@ def run_gui():
 
             # Left sidebar: clean wordmark (no big logo), categories with icon and count.
             side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            side.set_size_request(238, -1)
-            side.set_border_width(12)
+            side.set_size_request(clover_ui.TOKENS.SIDEBAR_WIDTH, -1)
+            side.set_border_width(clover_ui.TOKENS.SIDEBAR_PAD)
             root.pack_start(side, False, False, 0)
 
             brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -1520,26 +1602,32 @@ def run_gui():
             nav_lbl.get_style_context().add_class("dim-label")
             side.pack_start(nav_lbl, False, False, 4)
 
-            cat_counts = {cid: sum(1 for a in ACTIONS if a.get("cat") == cid) for cid, _t, _d in CATEGORIES}
-            cat_counts["home"] = len([i for i in SHORTCUT_IDS if i in ACTIONS_BY_ID])
+            enabled_ids = {a["id"] for a in profile_actions()}
+            cat_counts = {cid: sum(1 for a in ACTIONS if a.get("cat") == cid and a["id"] in enabled_ids) for cid, _t, _d in CATEGORIES}
+            cat_counts["home"] = len([i for i in SHORTCUT_IDS if i in ACTIONS_BY_ID and i in enabled_ids])
             self.nav = Gtk.ListBox()
             self.nav.set_selection_mode(Gtk.SelectionMode.SINGLE)
             self.nav.set_activate_on_single_click(True)
             for cid, title, desc in CATEGORIES:
                 row = Gtk.ListBoxRow()
                 row.set_tooltip_text(desc)
-                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-                hb.set_border_width(8)
-                ic = make_icon(CAT_ICONS.get(cid, "application-x-executable"), Gtk.IconSize.MENU, 20)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                hb.set_border_width(6)
+                ic = make_icon(CAT_ICONS.get(cid, "application-x-executable"), Gtk.IconSize.MENU, clover_ui.TOKENS.SIDEBAR_ICON)
                 hb.pack_start(ic, False, False, 0)
                 lbl = Gtk.Label(label=title)
                 lbl.set_xalign(0)
+                lbl.set_ellipsize(Pango.EllipsizeMode.END)
                 hb.pack_start(lbl, True, True, 0)
                 cnt = Gtk.Label(label=str(cat_counts.get(cid, 0)))
+                cnt.set_valign(Gtk.Align.CENTER)
+                cnt.get_style_context().add_class("caption")
                 cnt.get_style_context().add_class("dim-label")
                 hb.pack_end(cnt, False, False, 0)
                 row.add(hb)
                 row.cat_id = cid
+                row.title_label = lbl
+                row.count_label = cnt
                 self.nav.add(row)
             self.nav.connect("row-selected", self.on_nav)
             nav_scroll = Gtk.ScrolledWindow()
@@ -1548,7 +1636,7 @@ def run_gui():
             side.pack_start(nav_scroll, True, True, 0)
 
             side.pack_start(Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL), False, False, 2)
-            foot = Gtk.Label(label=f"{os_info().get('PRETTY_NAME', 'Clover GNU/Linux')} · v{APP_VERSION}")
+            foot = Gtk.Label(label=f"{clover_ui.profile_label(PROFILE)} · v{APP_VERSION}")
             foot.set_xalign(0)
             foot.set_line_wrap(True)
             foot.get_style_context().add_class("dim-label")
@@ -1581,6 +1669,9 @@ def run_gui():
             head_row.pack_end(self.page_count, False, False, 0)
             content.pack_start(head_row, False, False, 0)
 
+            self.grid_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            content.pack_start(self.grid_box, True, True, 0)
+
             self.stats_wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             stats_lbl = Gtk.Label()
             stats_lbl.set_markup(f"<b>{GLib.markup_escape_text(tr('System overview'))}</b>")
@@ -1596,21 +1687,21 @@ def run_gui():
             info = os_info()
             tiles = [
                 ("computer", tr("System"), info.get("PRETTY_NAME", "Clover GNU/Linux")),
-                ("applications-system", tr("Kernel"), kernel_version()),
-                ("preferences-system", tr("Init"), init_state()),
-                ("utilities-system-monitor", tr("Memory"), mem_usage()),
-                ("drive-harddisk", tr("Disk /"), disk_usage()),
+                ("applications-system", tr("Kernel"), metric_text(kernel_version())),
+                ("preferences-system", tr("Init"), metric_text(init_state())),
+                ("utilities-system-monitor", tr("Memory"), metric_text(mem_usage())),
+                ("drive-harddisk", tr("Disk /"), metric_text(disk_usage())),
             ]
             for icon_name, label, value in tiles:
                 child = Gtk.FlowBoxChild()
                 child.add(StatusTile(icon_name, label, value))
                 self.stats.add(child)
             self.stats_wrap.pack_start(self.stats, False, False, 0)
-            content.pack_start(self.stats_wrap, False, False, 0)
+            self.grid_box.pack_start(self.stats_wrap, False, False, 0)
 
             self.section_label = Gtk.Label()
             self.section_label.set_xalign(0)
-            content.pack_start(self.section_label, False, False, 0)
+            self.grid_box.pack_start(self.section_label, False, False, 0)
 
             self.scroll = Gtk.ScrolledWindow()
             self.scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
@@ -1619,13 +1710,21 @@ def run_gui():
             self.cards.set_homogeneous(True)
             self.cards.set_min_children_per_line(1)
             self.cards.set_max_children_per_line(4)
-            self.cards.set_row_spacing(12)
-            self.cards.set_column_spacing(12)
+            self.cards.set_row_spacing(clover_ui.TOKENS.CARD_GAP)
+            self.cards.set_column_spacing(clover_ui.TOKENS.CARD_GAP)
             self.cards.set_valign(Gtk.Align.START)
             self.cards.set_halign(Gtk.Align.FILL)
             self.cards.set_can_focus(True)
             self.scroll.add(self.cards)
-            content.pack_start(self.scroll, True, True, 0)
+            self.grid_box.pack_start(self.scroll, True, True, 0)
+
+            # Integrated hub pages (inside Central Clover), hidden until opened.
+            self.page_scroll = Gtk.ScrolledWindow()
+            self.page_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            self.page_scroll.set_no_show_all(True)
+            self.page_content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            self.page_scroll.add(self.page_content)
+            content.pack_start(self.page_scroll, True, True, 0)
 
             self.statusbar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             content.pack_end(self.statusbar, False, False, 0)
@@ -1654,7 +1753,10 @@ def run_gui():
 
         def refresh(self, silent=False):
             pkg_cache.clear()
-            self.rebuild()
+            if self.current_page and self.page_action:
+                self.open_page(self.page_action)
+            else:
+                self.rebuild()
             if not silent:
                 self.show_toast(tr("Refreshed."))
 
@@ -1673,20 +1775,574 @@ def run_gui():
             if event.keyval == Gdk.KEY_Escape and self.search.has_focus():
                 self.cards.grab_focus()
                 return True
+            if event.keyval == Gdk.KEY_Escape and self.current_page:
+                self.close_page()
+                return True
             if event.keyval == Gdk.KEY_Escape:
                 self.close()
                 return True
             return False
 
+        def restyle_nav(self):
+            selected = self.nav.get_selected_row()
+            for row in self.nav.get_children():
+                ctx = row.count_label.get_style_context()
+                active = row is selected
+                if active:
+                    ctx.remove_class("dim-label")
+                else:
+                    ctx.add_class("dim-label")
+
         def on_nav(self, _lb, row):
             if row is None:
                 return
             self.current_cat = row.cat_id
+            self.restyle_nav()
+            if self.current_page:
+                self.close_page(rebuild=False)
+            elif self.search_text:
+                self.search.set_text("")
+                return
             self.rebuild()
 
         def on_search(self, entry):
             self.search_text = entry.get_text().strip().lower()
+            if self.current_page and self.search_text:
+                self.close_page(rebuild=False)
             self.rebuild()
+
+        # ---- Hub pages: integrated utilities that reuse the shared backends ----
+        def open_page(self, action):
+            self.current_page = action.get("page")
+            self.page_action = action
+            for child in self.page_content.get_children():
+                self.page_content.remove(child)
+            self.page_content.pack_start(self._page_header(action), False, False, 0)
+            builders = {
+                "doctor": self.page_doctor,
+                "services": self.page_services,
+                "rescue": self.page_rescue,
+                "updates": self.page_updates,
+                "hardening": self.page_hardening,
+            }
+            builder = builders.get(self.current_page)
+            if builder is not None:
+                body = builder(action)
+                if body is not None:
+                    self.page_content.pack_start(body, True, True, 0)
+            self.grid_box.hide()
+            self.page_scroll.show_all()
+            self.page_scroll.show()
+
+        def close_page(self, rebuild=True):
+            self.current_page = None
+            self.page_action = None
+            self.page_scroll.hide()
+            for child in self.page_content.get_children():
+                self.page_content.remove(child)
+            self.grid_box.show_all()
+            if rebuild:
+                self.rebuild()
+
+        def _page_header(self, action, title=None):
+            head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            back = Gtk.Button()
+            back.set_image(make_icon("go-previous-symbolic", Gtk.IconSize.BUTTON))
+            back.set_tooltip_text(tr("Back to actions"))
+            back.set_valign(Gtk.Align.START)
+            back.connect("clicked", lambda *_: self.close_page())
+            head.pack_start(back, False, False, 0)
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            col.set_hexpand(True)
+            ttl = Gtk.Label()
+            ttl.set_markup(f"<span size='x-large' weight='bold'>{GLib.markup_escape_text(title or action['title'])}</span>")
+            ttl.set_xalign(0)
+            ttl.set_line_wrap(True)
+            col.pack_start(ttl, False, False, 0)
+            sub = Gtk.Label(label=action.get("desc", ""))
+            sub.set_xalign(0)
+            sub.set_line_wrap(True)
+            sub.set_max_width_chars(90)
+            sub.get_style_context().add_class("dim-label")
+            col.pack_start(sub, False, False, 0)
+            head.pack_start(col, True, True, 0)
+            if action.get("tool"):
+                own = Gtk.Button(label=tr("Open in own window"))
+                own.set_image(make_icon("go-next-symbolic", Gtk.IconSize.BUTTON))
+                own.set_always_show_image(True)
+                own.set_valign(Gtk.Align.START)
+                own.connect("clicked", lambda *_: self.open_in_window(action))
+                head.pack_end(own, False, False, 0)
+            return head
+
+        def open_in_window(self, action):
+            if not action.get("tool"):
+                return
+            ok, msg = launch_tool(action["tool"])
+            if ok:
+                self.show_toast(tr("Tool opened."))
+            else:
+                self.show_error(f"{tr('Could not open')} {action.get('title', '')}: {msg}")
+
+        def _tiles_row(self, items):
+            flow = Gtk.FlowBox()
+            flow.set_selection_mode(Gtk.SelectionMode.NONE)
+            flow.set_homogeneous(True)
+            flow.set_min_children_per_line(2)
+            flow.set_max_children_per_line(4)
+            flow.set_row_spacing(8)
+            flow.set_column_spacing(8)
+            for icon_name, label, value in items:
+                child = Gtk.FlowBoxChild()
+                child.add(StatusTile(icon_name, label, value))
+                flow.add(child)
+            return flow
+
+        def _show_page_text(self, title, text):
+            dlg = Gtk.Dialog(title=title, transient_for=self, modal=True)
+            dlg.add_button(tr("Close"), Gtk.ResponseType.CLOSE)
+            copy_btn = dlg.add_button(tr("Copy"), Gtk.ResponseType.APPLY)
+            dlg.set_default_size(680, 360)
+            area = dlg.get_content_area()
+            area.set_border_width(12)
+            area.set_spacing(8)
+            note = Gtk.Label(label=tr("The command is shown for audit. You can copy it and run it in a terminal."))
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            area.pack_start(note, False, False, 0)
+            frame = Gtk.Frame()
+            frame.set_shadow_type(Gtk.ShadowType.IN)
+            scroller = Gtk.ScrolledWindow()
+            view = Gtk.TextView()
+            view.set_editable(False)
+            view.set_cursor_visible(False)
+            view.set_monospace(True)
+            view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            view.set_left_margin(10)
+            view.set_right_margin(10)
+            view.set_top_margin(8)
+            view.set_bottom_margin(8)
+            view.get_buffer().set_text(text)
+            scroller.add(view)
+            frame.add(scroller)
+            area.pack_start(frame, True, True, 0)
+            dlg.show_all()
+            while True:
+                resp = dlg.run()
+                if resp == Gtk.ResponseType.APPLY:
+                    Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+                    copy_btn.set_label(tr("Copied!"))
+                    continue
+                break
+            dlg.destroy()
+
+        def page_doctor(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            info = Gtk.Label(label=tr("Read-only check. No change is made by this page."))
+            info.set_xalign(0)
+            info.set_hexpand(True)
+            info.set_line_wrap(True)
+            info.get_style_context().add_class("dim-label")
+            bar.pack_start(info, True, True, 0)
+            copy_btn = Gtk.Button(label=tr("Copy report"))
+            rerun_btn = Gtk.Button(label=tr("Run again (F5)"))
+            bar.pack_end(copy_btn, False, False, 0)
+            bar.pack_end(rerun_btn, False, False, 0)
+            box.pack_start(bar, False, False, 0)
+            summary = Gtk.Label()
+            summary.set_xalign(0)
+            summary.set_line_wrap(True)
+            box.pack_start(summary, False, False, 0)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            box.pack_start(listbox, True, True, 0)
+            state = {"text": "", "parsed": {"ok": 0, "warn": 0, "fail": 0, "items": []}}
+
+            def parse_fallback(text):
+                return clover_doctor_parse(text)
+
+            def populate():
+                doc = clover_ui.load_script_module("clover_doctor_gui_page", "clover-doctor-gui", here=__file__)
+                if doc is not None and hasattr(doc, "run_doctor") and hasattr(doc, "parse_report"):
+                    text = doc.run_doctor()
+                    parsed = doc.parse_report(text)
+                else:
+                    text = run_quiet([DOCTOR, "--text"], timeout=60) or ""
+                    parsed = parse_fallback(text)
+                state["text"] = text
+                state["parsed"] = parsed
+                for child in listbox.get_children():
+                    listbox.remove(child)
+                summary.set_markup(
+                    f"<b>{parsed['ok']}</b> {GLib.markup_escape_text(tr('OK'))} · "
+                    f"<b>{parsed['warn']}</b> {GLib.markup_escape_text(tr('warnings'))} · "
+                    f"<b>{parsed['fail']}</b> {GLib.markup_escape_text(tr('failures'))}"
+                )
+                icons = {"ok": "emblem-ok-symbolic", "warn": "dialog-warning", "fail": "dialog-error"}
+                for status, msg in parsed["items"]:
+                    row = Gtk.ListBoxRow()
+                    row.set_activatable(False)
+                    row.set_selectable(False)
+                    hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                    hb.set_border_width(4)
+                    if status in icons:
+                        ic = make_icon(icons[status], Gtk.IconSize.MENU)
+                        ic.set_valign(Gtk.Align.START)
+                        hb.pack_start(ic, False, False, 0)
+                    col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                    if status in ("warn", "fail"):
+                        cause, hint = clover_ui.split_suggestion(msg)
+                    else:
+                        cause, hint = msg, ""
+                    lbl = Gtk.Label()
+                    lbl.set_xalign(0)
+                    lbl.set_line_wrap(True)
+                    lbl.set_selectable(True)
+                    if status == "fail":
+                        lbl.set_markup(f"<b>{GLib.markup_escape_text(cause)}</b>")
+                    else:
+                        lbl.set_text(cause)
+                    if status in ("note", "info"):
+                        lbl.get_style_context().add_class("dim-label")
+                    col.pack_start(lbl, False, False, 0)
+                    if hint:
+                        hl = Gtk.Label(label=f"{tr('Suggested action')}: {hint}")
+                        hl.set_xalign(0)
+                        hl.set_line_wrap(True)
+                        hl.set_selectable(True)
+                        hl.get_style_context().add_class("dim-label")
+                        col.pack_start(hl, False, False, 0)
+                    hb.pack_start(col, True, True, 0)
+                    row.add(hb)
+                    listbox.add(row)
+                listbox.show_all()
+
+            def on_copy(*_):
+                Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(state["text"], -1)
+                copy_btn.set_label(tr("Copied!"))
+
+            copy_btn.connect("clicked", on_copy)
+            rerun_btn.connect("clicked", lambda *_: populate())
+            populate()
+            return box
+
+        def page_services(self, action):
+            mod = clover_ui.load_script_module("clover_services_page", "clover-services", here=__file__)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            if mod is None:
+                lbl = Gtk.Label(label=tr("Unavailable"))
+                lbl.get_style_context().add_class("dim-label")
+                box.pack_start(lbl, False, False, 0)
+                return box
+            search = Gtk.SearchEntry()
+            search.set_placeholder_text(tr("Filter services..."))
+            box.pack_start(search, False, False, 0)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(260)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            box.pack_start(bar, False, False, 0)
+            selected = {"name": None}
+            buttons = {}
+
+            def run_service(key):
+                name = selected["name"]
+                if not name:
+                    return
+                if key == "status":
+                    try:
+                        res = subprocess.run(["/etc/init.d/" + name, "status"],
+                                             capture_output=True, text=True, timeout=8)
+                        text = (res.stdout or "") + (res.stderr or "")
+                    except Exception as exc:
+                        text = str(exc)
+                    if not text.strip():
+                        text = f"/etc/init.d/{name} status returned code {res.returncode}"
+                    self._show_page_text(f"{tr('Status')}: {name}", text[:4000])
+                    return
+                title_t, tmpl = mod.ACTIONS[key]
+                cmd = tmpl.format(s=name)
+                if tool_exists(MAGIC):
+                    ok, err = spawn_detached([MAGIC, title_t.format(s=name) + " (Clover Services)", cmd])
+                    if ok:
+                        self.show_toast(tr("Command sent to the terminal."))
+                    else:
+                        self.show_error(f"{tr('Could not run')} {title_t.format(s=name)}: {err}")
+                else:
+                    self._show_page_text(title_t.format(s=name), cmd)
+
+            def update_buttons():
+                for btn in buttons.values():
+                    btn.set_sensitive(selected["name"] is not None)
+
+            def populate(flt=""):
+                keep = selected["name"]
+                for r in listbox.get_children():
+                    listbox.remove(r)
+                flt = flt.strip().lower()
+                first = None
+                target = None
+                for name, enabled in mod.list_services():
+                    if flt and flt not in name.lower():
+                        continue
+                    row = Gtk.ListBoxRow()
+                    hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+                    hb.set_border_width(6)
+                    ic = make_icon("preferences-system-services" if enabled else "preferences-system", Gtk.IconSize.MENU)
+                    hb.pack_start(ic, False, False, 0)
+                    lbl = Gtk.Label(label=name)
+                    lbl.set_xalign(0)
+                    hb.pack_start(lbl, True, True, 0)
+                    st = Gtk.Label(label=tr("enabled at boot") if enabled else tr("disabled at boot"))
+                    st.get_style_context().add_class("dim-label")
+                    hb.pack_end(st, False, False, 0)
+                    row.add(hb)
+                    row.svc_name = name
+                    listbox.add(row)
+                    if first is None:
+                        first = row
+                    if keep and name == keep:
+                        target = row
+                listbox.show_all()
+                chosen = target or first
+                if chosen:
+                    listbox.select_row(chosen)
+                    selected["name"] = chosen.svc_name
+                else:
+                    selected["name"] = None
+                update_buttons()
+
+            for key, label in (("status", "Status"), ("start", "Start"), ("stop", "Stop"),
+                               ("restart", "Restart"), ("enable", "Enable at boot"),
+                               ("disable", "Disable at boot")):
+                b = Gtk.Button(label=tr(label))
+                b.set_sensitive(False)
+                b.connect("clicked", lambda _b, k=key: run_service(k))
+                bar.pack_start(b, False, False, 0)
+                buttons[key] = b
+            listbox.connect("row-selected", lambda _lb, row: (selected.__setitem__("name", row.svc_name if row is not None else None), update_buttons()))
+            listbox.connect("row-activated", lambda _lb, _row: run_service("status"))
+            search.connect("search-changed", lambda e: populate(e.get_text()))
+            populate()
+            return box
+
+        def page_rescue(self, action):
+            mod = clover_ui.load_script_module("clover_rescue_page", "clover-rescue", here=__file__)
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            if mod is None or not hasattr(mod, "TOOLS"):
+                lbl = Gtk.Label(label=tr("Unavailable"))
+                lbl.get_style_context().add_class("dim-label")
+                box.pack_start(lbl, False, False, 0)
+                return box
+            intro = Gtk.Label(label=tr("Tools to fix, diagnose and back up your system. GParted and Timeshift open with admin approval; TestDisk and smartctl open in a terminal with sudo."))
+            intro.set_xalign(0)
+            intro.set_line_wrap(True)
+            intro.get_style_context().add_class("dim-label")
+            box.pack_start(intro, False, False, 0)
+            listbox = Gtk.ListBox()
+            listbox.set_selection_mode(Gtk.SelectionMode.NONE)
+            sc = Gtk.ScrolledWindow()
+            sc.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            sc.set_min_content_height(260)
+            sc.add(listbox)
+            box.pack_start(sc, True, True, 0)
+
+            def launch(tool):
+                tid = tool["id"]
+                if tid == "diagnose":
+                    if tool_exists(DOCTOR):
+                        ok, err = spawn_detached([DOCTOR])
+                        if not ok:
+                            self.show_error(f"{tr('Could not open')} {tool['label']}: {err}")
+                    else:
+                        out = mod.make_diagnostico()
+                        self._show_page_text(tr("Diagnosis pack created"), f"{tr('File:')} {out}")
+                    return
+                read_live = getattr(mod, "launch_tool", None)
+                if callable(read_live):
+                    ok, err, missing = read_live(tid)
+                    if ok:
+                        self.show_toast(tr("Tool opened."))
+                        return
+                    if missing:
+                        self._show_page_text(tool["label"], f"{tr('This tool is not installed.')}\n\n{tr('Install with')}: sudo apt install {missing}\n\n{tr('View command')}:\n{tool['cmd']}")
+                        return
+                    self.show_error(f"{tr('Could not open')} {tool['label']}: {err}")
+
+            for tool in mod.TOOLS:
+                row = Gtk.ListBoxRow()
+                row.set_activatable(False)
+                hb = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+                hb.set_border_width(8)
+                ic = make_icon(tool.get("icon", "clover-rescue"), Gtk.IconSize.DND, 32)
+                ic.set_valign(Gtk.Align.START)
+                hb.pack_start(ic, False, False, 0)
+                col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+                t = Gtk.Label()
+                t.set_markup(f"<b>{GLib.markup_escape_text(tool['label'])}</b>")
+                t.set_xalign(0)
+                t.set_line_wrap(True)
+                col.pack_start(t, False, False, 0)
+                d = Gtk.Label(label=tool.get("desc", ""))
+                d.set_xalign(0)
+                clover_ui.clamp_label(d, 2, 70)
+                d.get_style_context().add_class("dim-label")
+                col.pack_start(d, False, False, 0)
+                hb.pack_start(col, True, True, 0)
+                audit = Gtk.Button(label=tr("View command"))
+                audit.set_relief(Gtk.ReliefStyle.NONE)
+                audit.set_valign(Gtk.Align.CENTER)
+                audit.connect("clicked", lambda _b, tl=tool: self._show_page_text(tl["label"], tl["cmd"]))
+                hb.pack_end(audit, False, False, 0)
+                open_btn = Gtk.Button(label=tr("Open"))
+                open_btn.set_valign(Gtk.Align.CENTER)
+                open_btn.connect("clicked", lambda _b, tl=tool: launch(tl))
+                hb.pack_end(open_btn, False, False, 0)
+                row.add(hb)
+                listbox.add(row)
+            return box
+
+        def page_updates(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            if PROFILE == "summit":
+                note_text = tr("Summit profile: LTS kernel and stable packages. Security updates come from the official repositories; backports are only installed when you ask for them.")
+            elif PROFILE == "server":
+                note_text = tr("Server profile: hardening helpers for homelabs and servers (SSH, firewall and services).")
+            else:
+                note_text = tr("Desktop profile: updates, backports opt-in and the full Clover tool set.")
+            note = Gtk.Label(label=note_text)
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            box.pack_start(note, False, False, 0)
+            up_gradable = tr("Unavailable")
+            try:
+                res = subprocess.run(["apt", "list", "--upgradable"], capture_output=True,
+                                     text=True, timeout=8, check=False)
+                count = sum(1 for line in (res.stdout or "").splitlines() if "upgradable from" in line)
+                up_gradable = str(count)
+            except Exception:
+                up_gradable = tr("Unavailable")
+            running = kernel_version()
+            newest = ""
+            try:
+                kernels = sorted(Path("/boot").glob("vmlinuz-*"), key=lambda p: p.name)
+                if kernels:
+                    newest = kernels[-1].name.replace("vmlinuz-", "")
+            except OSError:
+                newest = ""
+            newest = newest or tr("Unavailable")
+            pending = ""
+            if newest != tr("Unavailable") and running != tr("Unavailable"):
+                pending = tr("Yes") if newest != running else tr("No")
+            pending = pending or tr("Unavailable")
+            tiles = self._tiles_row([
+                ("system-software-update", tr("Upgradable packages"), up_gradable),
+                ("applications-system", tr("Running kernel"), running),
+                ("applications-system", tr("Newest kernel"), newest),
+                ("preferences-system", tr("Pending reboot"), pending),
+                ("system-users", tr("Profile"), clover_ui.profile_label(PROFILE)),
+            ])
+            box.pack_start(tiles, False, False, 0)
+            if pending == tr("Yes"):
+                hint = Gtk.Label(label=tr("Reboot later to use the newest kernel."))
+                hint.set_xalign(0)
+                hint.get_style_context().add_class("dim-label")
+                box.pack_start(hint, False, False, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            box.pack_start(bar, False, False, 0)
+            actions_map = (("update", "Update the system"), ("update-settings", "Update settings"),
+                           ("store", "Open Discover"), ("loja-catalogo", "Update store catalog"))
+            for aid, label in actions_map:
+                act = ACTIONS_BY_ID.get(aid)
+                if not act:
+                    continue
+                btn = Gtk.Button(label=tr(label))
+                btn.set_image(make_icon(act.get("icon", "system-software-update"), Gtk.IconSize.BUTTON))
+                btn.set_always_show_image(True)
+                btn.connect("clicked", lambda _b, a=act: open_action(a, self))
+                bar.pack_start(btn, False, False, 0)
+            audit = Gtk.Label(label=tr("All actions show the exact command before they run."))
+            audit.set_xalign(0)
+            audit.set_line_wrap(True)
+            audit.get_style_context().add_class("dim-label")
+            box.pack_start(audit, False, False, 0)
+            return box
+
+        def page_hardening(self, action):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            if PROFILE == "summit":
+                note_text = tr("Summit profile: LTS kernel and stable packages. Security updates come from the official repositories; backports are only installed when you ask for them.")
+            elif PROFILE == "server":
+                note_text = tr("Server profile: hardening helpers for homelabs and servers (SSH, firewall and services).")
+            else:
+                note_text = tr("Desktop profile: updates, backports opt-in and the full Clover tool set.")
+            note = Gtk.Label(label=note_text)
+            note.set_xalign(0)
+            note.set_line_wrap(True)
+            note.get_style_context().add_class("dim-label")
+            box.pack_start(note, False, False, 0)
+            ufw_state = tr("Unavailable")
+            try:
+                res = subprocess.run(["ufw", "status"], capture_output=True, text=True,
+                                     timeout=5, check=False)
+                out = (res.stdout or "") + (res.stderr or "")
+                if "Status: active" in out:
+                    ufw_state = tr("Active")
+                elif "Status: inactive" in out:
+                    ufw_state = tr("Inactive")
+                elif res.returncode != 0:
+                    ufw_state = tr("Needs administrator approval")
+            except Exception:
+                ufw_state = tr("Unavailable")
+            ssh_state = tr("Unavailable")
+            svc_mod = clover_ui.load_script_module("clover_services_page_h", "clover-services", here=__file__)
+            if svc_mod is not None:
+                for name, enabled in svc_mod.list_services():
+                    if name in ("ssh", "sshd"):
+                        ssh_state = tr("enabled at boot") if enabled else tr("disabled at boot")
+                        break
+            tiles = self._tiles_row([
+                ("security-high", tr("Firewall (UFW)"), ufw_state),
+                ("network-server", "SSH", ssh_state),
+                ("preferences-system", tr("Init"), metric_text(init_state())),
+                ("system-users", tr("Profile"), clover_ui.profile_label(PROFILE)),
+            ])
+            box.pack_start(tiles, False, False, 0)
+            bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            bar.set_halign(Gtk.Align.START)
+            box.pack_start(bar, False, False, 0)
+            for aid, label in (("firewall", "Configure firewall"), ("seguranca", "Security and backup kit")):
+                act = ACTIONS_BY_ID.get(aid)
+                if not act:
+                    continue
+                btn = Gtk.Button(label=tr(label))
+                btn.set_image(make_icon(act.get("icon", "security-high"), Gtk.IconSize.BUTTON))
+                btn.set_always_show_image(True)
+                btn.connect("clicked", lambda _b, a=act: open_action(a, self))
+                bar.pack_start(btn, False, False, 0)
+            svc_act = ACTIONS_BY_ID.get("services")
+            if svc_act:
+                btn = Gtk.Button(label=tr("Services (init)"))
+                btn.set_image(make_icon("preferences-system-services", Gtk.IconSize.BUTTON))
+                btn.set_always_show_image(True)
+                btn.connect("clicked", lambda _b, a=svc_act: self.open_page(a))
+                bar.pack_start(btn, False, False, 0)
+            if FEATURES.get("server_tools") and ACTIONS_BY_ID.get("server"):
+                act = ACTIONS_BY_ID["server"]
+                btn = Gtk.Button(label=tr("Server helpers (Clover Server)"))
+                btn.set_image(make_icon("network-server", Gtk.IconSize.BUTTON))
+                btn.set_always_show_image(True)
+                btn.set_valign(Gtk.Align.START)
+                btn.connect("clicked", lambda _b, a=act: open_action(a, self))
+                bar.pack_start(btn, False, False, 0)
+            return box
 
         def on_search_activate(self, _entry):
             acts = self.visible_actions()
@@ -1694,7 +2350,7 @@ def run_gui():
                 open_action(acts[0], self)
 
         def visible_actions(self):
-            acts = ACTIONS
+            acts = profile_actions()
             if is_installed_system():
                 acts = [a for a in acts if not a.get("live_only")]
             if self.search_text:
@@ -1707,8 +2363,10 @@ def run_gui():
                     return all(tok in hay for tok in self.search_text.split())
                 return [a for a in acts if match(a)]
             if self.current_cat == "home":
+                allowed = {a["id"] for a in acts}
                 acts = [ACTIONS_BY_ID[i] for i in SHORTCUT_IDS
-                        if i in ACTIONS_BY_ID and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
+                        if i in ACTIONS_BY_ID and i in allowed
+                        and not (is_installed_system() and ACTIONS_BY_ID[i].get("live_only"))]
             else:
                 acts = [a for a in acts if a["cat"] == self.current_cat]
             return acts

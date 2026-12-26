@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Clover Control Center
-Name[pt_BR]=Central de Controle do Clover
+Name[pt_BR]=Central Clover
 Comment=Configure everything: drivers, apps, themes, settings, updates and tools (Python + GTK 3, native theme).
 Comment[pt_BR]=Configure tudo: drivers, aplicativos, temas, ajustes, atualizações e ferramentas.
 Exec=/usr/local/bin/central-clover
