@@ -51,7 +51,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-for t in apt-ftparchive dpkg-deb gzip sha256sum; do
+for t in apt-ftparchive dpkg-deb gzip sha256sum python3; do
     command -v "$t" >/dev/null 2>&1 || die "'$t' não encontrado."
 done
 command -v bzip2 >/dev/null 2>&1 || warn "bzip2 ausente; Packages.bz2 não será gerado."
@@ -159,6 +159,29 @@ if [ "$SIGNED" -eq 1 ]; then
     cp "$DIST/InRelease" "$OUT_DIR/InRelease"
 fi
 
+# --- 6a. Site da distro (publicado junto com o APT no GitHub Pages) ---
+# Os arquivos do APT ficam na raiz do gh-pages (debian/, clover.list, chave,
+# InRelease, indices). O site vive em index.html + assets/ e nunca pode usar um
+# nome reservado do repositorio.
+SITE_DIR="$REPO_ROOT/site"
+[ -s "$SITE_DIR/index.html" ] || die "site ausente: $SITE_DIR/index.html"
+[ -d "$SITE_DIR/assets" ] || die "site sem diretorio assets"
+for entry in "$SITE_DIR"/* "$SITE_DIR"/.[!.]*; do
+    [ -e "$entry" ] || continue
+    case "$(basename "$entry")" in
+        index.html|assets) ;;
+        debian|InRelease|SHA256SUMS|packages.manifest|backports.policy|99-clover-repo|clover.list|clover-archive-keyring.gpg|apt.html)
+            die "site nao pode publicar nome reservado do APT: $(basename "$entry")" ;;
+        *.deb)
+            die "site nao pode publicar pacote .deb: $(basename "$entry")" ;;
+        *)
+            warn "site ignora entrada nao publicada: $(basename "$entry")" ;;
+    esac
+done
+rm -rf "$OUT_DIR/assets"
+cp -a "$SITE_DIR/assets" "$OUT_DIR/assets"
+log "Site da distro copiado (assets)."
+
 # --- 6b. Metadados consistentes do repositorio ---
 # packages.manifest: lista estavel (Pacote, Versao, Arquitetura) para auditoria.
 log "Gerando packages.manifest, backports.policy e SHA256SUMS..."
@@ -187,11 +210,12 @@ log "Artefatos: packages.manifest ($(wc -l < "$OUT_DIR/packages.manifest") pacot
 
 COUNT="$(grep -c '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" || true)"
 PKG_ROWS="$(awk '/^Package: /{p=$2} /^Version: /{print "<tr><td><code>" p "</code></td><td>" $2 "</td></tr>"}' "$DIST/$COMP/binary-$ARCH/Packages")"
-cat > "$OUT_DIR/index.html" <<EOF
+cat > "$OUT_DIR/apt.html" <<EOF
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Clover APT Repository</title>
 <style>body{font-family:sans-serif;max-width:56rem;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#1b2a38}h1,h2{color:#14324a}code,pre{background:#eef3f8;padding:.15rem .35rem;border-radius:4px}pre{padding:.8rem;overflow:auto}a{color:#1f5f8b}table{border-collapse:collapse;width:100%;margin:.5rem 0}td,th{border-bottom:1px solid #d9e2ea;padding:.35rem .5rem;text-align:left}.badge{display:inline-block;background:#1f6f9e;color:#fff;border-radius:4px;padding:.1rem .5rem;font-size:.8rem}</style></head>
 <body>
+<p><a href="index.html">&larr; Site do Clover GNU/Linux</a></p>
 <h1>Repositório APT do Clover (clover)</h1>
 <p><strong>Clover</strong> — distribuição Linux para uso geral, leve e amigável, baseada no Devuan Excalibur (Debian 13 Trixie sem systemd, SysVinit, KDE Plasma 6), para qualquer país e idioma. Trabalha junto com o upstream: pacotes próprios + rebuilds de pacotes upstream com patches (<code>+cloverN</code>).</p>
 <p><span class="badge">$([ "$SIGNED" -eq 1 ] && echo "Assinado (InRelease/Release.gpg)" || echo "NÃO assinado")</span> Suíte <code>$SUITE</code> &middot; Componente <code>$COMP</code> &middot; Arquitetura <code>$ARCH</code> &middot; <code>Acquire-By-Hash: yes</code></p>
@@ -232,6 +256,23 @@ $PKG_ROWS
 </body></html>
 EOF
 
+# --- 6c. Pagina inicial do site (placeholders substituidos) ---
+CLOVER_VERSION="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' "$REPO_ROOT/VERSION" | head -n 1)"
+[ -n "$CLOVER_VERSION" ] || die "VERSION sem CLOVER_VERSION"
+log "Gerando index.html do site (versao $CLOVER_VERSION, $COUNT pacotes)..."
+python3 - "$SITE_DIR/index.html" "$OUT_DIR/index.html" "$CLOVER_VERSION" "$COUNT" <<'PYSITE'
+import sys
+src, dst, version, count = sys.argv[1:5]
+html = open(src, encoding='utf-8').read()
+missing = [t for t in ('{{CLOVER_VERSION}}', '{{REPO_PACKAGE_COUNT}}') if t not in html]
+if missing:
+    raise SystemExit('site/index.html sem placeholder: ' + ', '.join(missing))
+html = html.replace('{{CLOVER_VERSION}}', version).replace('{{REPO_PACKAGE_COUNT}}', count)
+if '{{' in html:
+    raise SystemExit('site/index.html ficou com placeholder nao substituido')
+open(dst, 'w', encoding='utf-8').write(html)
+PYSITE
+
 # --- 7. Resumo / checagem mínima ---
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
@@ -243,6 +284,11 @@ done
 for need in packages.manifest backports.policy SHA256SUMS 99-clover-repo; do
     [ -s "$OUT_DIR/$need" ] || die "artefato ausente no repositório: $need"
 done
+for need in index.html apt.html assets/style.css assets/site.js assets/clover-logo.png assets/hero.jpg; do
+    [ -s "$OUT_DIR/$need" ] || die "site ausente no repositório publicado: $need"
+done
+grep -q 'Clover GNU/Linux' "$OUT_DIR/index.html" || die "index.html do site não menciona Clover GNU/Linux"
+if grep -q '{{' "$OUT_DIR/index.html"; then die "index.html do site ficou com placeholder não substituído"; fi
 ( cd "$OUT_DIR" && sha256sum -c SHA256SUMS >/dev/null ) || die "SHA256SUMS do repositório não confere."
 grep -q '^Acquire-By-Hash: yes$' "$DIST/Release" || die "Release sem Acquire-By-Hash: yes"
 if [ "$SIGNED" -eq 1 ]; then

@@ -29,7 +29,7 @@ Jobs:
 
 ## `.github/workflows/build-repo.yml`
 
-Roda em `push` em `main` que mexe em packaging, repo, upstream, config, `clover-logo.txt`, scripts do repositório ou no workflow, e por `workflow_dispatch`. Environment: `curl`, `apt-ftparchive`, `gnupg`.
+Roda em `push` em `main` que mexe em packaging, `site`, repo, upstream, config, `clover-logo.txt`, scripts do repositório ou no workflow, e por `workflow_dispatch`. Environment: `curl`, `apt-ftparchive`, `gnupg`.
 
 Jobs:
 
@@ -61,7 +61,7 @@ Não há outros segredos. O `GITHUB_TOKEN` (com permissão `contents: write`) é
 
 ## GitHub Pages
 
-A branch `gh-pages` é a fonte do Pages do repositório (`/clover/`). O `index.html` publicado tem as instruções de uso, links para o `clover.list`, para a chave e para o `Packages`.
+A branch `gh-pages` é a fonte do Pages do repositório (`/clover/`). O `index.html` publicado é o site da distro (edições, downloads das ISOs na release mais recente, recursos, tema e instruções do repositório APT). O `apt.html` mantém a lista completa de pacotes e os links do repositório, e os arquivos do APT (`/debian`, `clover.list`, chave, `InRelease`, `SHA256SUMS`) continuam na raiz do `gh-pages`. O `build-repo.sh` copia `site/assets/` e gera `index.html` a partir de `site/index.html`, substituindo a versão e o total de pacotes.
 
 ## Rodando os workflows na mão
 

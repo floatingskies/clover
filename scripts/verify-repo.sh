@@ -2363,6 +2363,38 @@ if grep -q 'zswap.enabled=0 nowatchdog' packaging/clover-base-config/etc/default
 else
     fail "kernel parameter tuning missing (zswap.enabled=0 nowatchdog)"
 fi
+# --- Distro website on GitHub Pages (published with the APT repository) ---
+if [ -s site/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
+    && [ -s site/assets/clover-logo.png ] && [ -s site/assets/hero.jpg ] \
+    && grep -q 'SITE_DIR=' scripts/build-repo.sh \
+    && grep -q 'apt.html' scripts/build-repo.sh \
+    && grep -q '{{CLOVER_VERSION}}' scripts/build-repo.sh \
+    && grep -q '"site/\*\*"' .github/workflows/build-repo.yml \
+    && python3 - <<'PYSITE'
+import re
+from pathlib import Path
+root = Path('site')
+html = (root / 'index.html').read_text(encoding='utf-8')
+for need in ('{{CLOVER_VERSION}}', '{{REPO_PACKAGE_COUNT}}'):
+    assert need in html, need
+for rel in re.findall(r'(?:href|src)="(assets/[^"]+)"', html):
+    assert (root / rel).is_file(), f'broken local asset: {rel}'
+for iso in ('clover-amd64.iso', 'clover-summit-amd64.iso', 'clover-server-amd64.iso', 'clover-netinstall-amd64.iso'):
+    assert f'releases/latest/download/{iso}' in html, iso
+for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SHA256SUMS-netinstall'):
+    assert f'releases/latest/download/{name}' in html, name
+assert 'https://floatingskies.github.io/clover/debian' in html
+assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html
+for reserved in ('debian', 'InRelease', 'SHA256SUMS', 'packages.manifest', 'backports.policy',
+                 '99-clover-repo', 'clover.list', 'clover-archive-keyring.gpg', 'apt.html'):
+    assert not (root / reserved).exists(), f'site publishes reserved APT name: {reserved}'
+print('site ok')
+PYSITE
+    then
+    ok "website: site/ wired into build-repo.sh and GitHub Pages workflow (editions, ISO downloads, assets, APT instructions; reserved APT names untouched)"
+else
+    fail "website missing or not wired into build-repo.sh/build-repo.yml"
+fi
 ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' -print -quit 2>/dev/null || true)"
 if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -z "$ROOT_IMAGES" ]; then
     ok "project root clean: clover-logo.png is the logo source and clover-logo.txt the ASCII art; no other stray png/svg/jpg files"
@@ -2424,9 +2456,22 @@ if [ -n "$REPO_DIR" ]; then
     RPACK="$RDIST/main/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
              "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html" \
+             "$REPO_DIR/apt.html" "$REPO_DIR/assets/style.css" "$REPO_DIR/assets/site.js" \
+             "$REPO_DIR/assets/clover-logo.png" \
              "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" "$REPO_DIR/99-clover-repo" "$REPO_DIR/SHA256SUMS"; do
         [ -s "$f" ] && ok "repository: $(basename "$f")" || fail "repository without $f"
     done
+    if [ -s "$REPO_DIR/index.html" ] && [ -s "$REPO_DIR/apt.html" ] \
+        && grep -q 'Clover GNU/Linux' "$REPO_DIR/index.html" \
+        && grep -q 'releases/latest/download/clover-amd64.iso' "$REPO_DIR/index.html" \
+        && grep -q 'https://floatingskies.github.io/clover/debian' "$REPO_DIR/index.html" \
+        && ! grep -q '{{' "$REPO_DIR/index.html" \
+        && grep -q 'href="index.html"' "$REPO_DIR/apt.html" \
+        && grep -q 'Repositório APT do Clover' "$REPO_DIR/apt.html"; then
+        ok "repository: distro website at index.html with ISO downloads and APT instructions; apt.html keeps the package list"
+    else
+        fail "repository: website missing, placeholders left or APT page broken"
+    fi
     if [ -s "$RDIST/InRelease" ]; then
         if command -v gpgv >/dev/null 2>&1 && gpgv --keyring "$REPO_ROOT/repo/clover-archive-keyring.gpg" "$RDIST/InRelease" >/dev/null 2>&1; then
             ok "repository: InRelease signed and verifiable with the Clover key"

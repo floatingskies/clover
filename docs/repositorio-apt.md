@@ -5,7 +5,8 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 - **Endereço:** `https://floatingskies.github.io/clover/debian`
 - **Suíte:** `excalibur` (base Trixie). **Componente:** `main`. **Arquitetura:** `amd64`
 - **Branch:** `gh-pages`, publicada pelo workflow `.github/workflows/build-repo.yml`
-- **Página:** `https://floatingskies.github.io/clover/`
+- **Página (site da distro):** `https://floatingskies.github.io/clover/`
+- **Lista de pacotes:** `https://floatingskies.github.io/clover/apt.html`
 
 ## O que tem no repositório
 
