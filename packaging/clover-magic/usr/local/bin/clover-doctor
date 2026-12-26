@@ -364,7 +364,7 @@ CATALOG_MAIN="/var/lib/swcatalog/yaml/devuan-excalibur-main_amd64.yml.gz"
 if [ -s "$CATALOG_MAIN" ] && gzip -cd "$CATALOG_MAIN" 2>/dev/null | grep -q 'org.devuan.devuan'; then
     ok "App catalog: AppStream data present with org.devuan.devuan (app icons and Discover legacy)."
 else
-    warn "App catalog missing: run sudo clover-store-catalog (app icons and Discover legacy)."
+    warn "App catalog missing: app icons and Discover legacy may miss data (run: sudo clover-store-catalog)."
 fi
 
 # --- 7. Essential services ---

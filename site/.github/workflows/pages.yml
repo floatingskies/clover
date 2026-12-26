@@ -36,14 +36,25 @@ jobs:
       - name: Resolver versão e total de pacotes
         run: |
           set -euo pipefail
-          curl -fsSL https://raw.githubusercontent.com/clover-devel/clover/main/VERSION -o VERSION
-          VERSION="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
-          [ -n "$VERSION" ] || VERSION="dev"
           COUNT="0"
-          if curl -fsSL https://clover-devel.github.io/clover/packages.manifest -o packages.manifest; then
+          if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+              https://clover-devel.github.io/clover/packages.manifest -o packages.manifest; then
             COUNT="$(grep -c . packages.manifest || true)"
           fi
           [ -n "$COUNT" ] || COUNT="0"
+          VERSION=""
+          if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+              https://raw.githubusercontent.com/clover-devel/clover/main/VERSION -o VERSION; then
+            VERSION="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
+          fi
+          if [ -z "$VERSION" ]; then
+            VERSION="$(curl -fsSL --retry 3 --retry-delay 3 \
+              -H "Accept: application/vnd.github.raw" \
+              https://api.github.com/repos/clover-devel/clover/contents/VERSION 2>/dev/null \
+              | sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' | head -n 1 || true)"
+          fi
+          [ -n "$VERSION" ] || VERSION="dev"
+          echo "Versao do site: $VERSION, pacotes: $COUNT"
           rm -f VERSION packages.manifest
           python3 build.py --out public --version "$VERSION" --count "$COUNT"
 
