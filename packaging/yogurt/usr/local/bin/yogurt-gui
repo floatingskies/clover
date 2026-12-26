@@ -45,6 +45,28 @@ def _load_core():
 _load_core()
 import yogurt_core as core  # noqa: E402
 
+
+def _load_clover_ui():
+    """Make the shared clover-ui module importable (installed or in the repo)."""
+    here = Path(__file__).resolve()
+    candidates = ["/usr/lib/clover/ui"]
+    for parent in here.parents:
+        candidates.append(str(parent / "usr" / "lib" / "clover" / "ui"))
+        candidates.append(str(parent / "clover-ui" / "usr" / "lib" / "clover" / "ui"))
+    for cand in candidates:
+        if (Path(cand) / "clover_ui.py").is_file():
+            if cand not in sys.path:
+                sys.path.insert(0, cand)
+            return True
+    return False
+
+
+_load_clover_ui()
+try:
+    import clover_ui
+except Exception:  # pragma: no cover - clover-ui is a hard dependency
+    clover_ui = None
+
 APP_NAME = core.APP_NAME
 APP_VERSION = core.APP_VERSION
 YOGURT = "/usr/local/bin/yogurt"
@@ -135,7 +157,8 @@ def run_gui(initial_search=None):
     except Exception:
         return None
 
-    theme = Gtk.IconTheme.get_default()
+    theme = (clover_ui.setup_icon_theme(Gtk) if clover_ui else Gtk.IconTheme.get_default())
+    ICONS = clover_ui.IconResolver(theme) if clover_ui else None
 
     def theme_has(name):
         try:
@@ -245,7 +268,11 @@ def run_gui(initial_search=None):
                 return cand
         cat = core.category_for_package(name, source, summary, fields)
         cat_icon = {cid: ic for cid, _en, _pt, ic in core.CATEGORIES}.get(cat, "package-x-generic")
-        return cat_icon if theme_has(cat_icon) else "package-x-generic"
+        if theme_has(cat_icon):
+            return cat_icon
+        if ICONS is not None:
+            return ICONS.resolve(cat_icon)
+        return "package-x-generic"
 
     pix_cache = {}
 
@@ -254,15 +281,25 @@ def run_gui(initial_search=None):
         if key in pix_cache:
             return pix_cache[key]
         pix = None
-        try:
-            if token and os.path.isabs(token) and os.path.isfile(token):
-                pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(token, size, size, True)
-            elif theme_has(token):
-                pix = theme.load_icon(token, size, 0)
-            elif theme_has("package-x-generic"):
-                pix = theme.load_icon("package-x-generic", size, 0)
-        except Exception:
-            pix = None
+        candidates = []
+        if token:
+            candidates.append(token)
+        if ICONS is not None:
+            resolved = ICONS.resolve(token or "package-x-generic")
+            if resolved and resolved not in candidates:
+                candidates.append(resolved)
+        else:
+            candidates.append("package-x-generic")
+        for cand in candidates:
+            try:
+                if os.path.isabs(cand) and os.path.isfile(cand):
+                    pix = GdkPixbuf.Pixbuf.new_from_file_at_scale(cand, size, size, True)
+                elif theme_has(cand):
+                    pix = theme.load_icon(cand, size, 0)
+                if pix is not None:
+                    break
+            except Exception:
+                pix = None
         pix_cache[key] = pix
         return pix
 
@@ -270,7 +307,13 @@ def run_gui(initial_search=None):
         pix = icon_pixbuf(token, size)
         if pix is not None:
             return Gtk.Image.new_from_pixbuf(pix)
-        return Gtk.Image.new_from_icon_name("package-x-generic", Gtk.IconSize.MENU)
+        fallback = ICONS.resolve("package-x-generic") if ICONS is not None else "package-x-generic"
+        if os.path.isabs(fallback) and os.path.isfile(fallback):
+            try:
+                return Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(fallback, size, size, True))
+            except Exception:
+                pass
+        return Gtk.Image.new_from_icon_name(fallback, Gtk.IconSize.MENU)
 
     source_labels = {
         "apt": "APT",
@@ -352,7 +395,14 @@ def run_gui(initial_search=None):
         if pix is not None:
             detail_icon.set_from_pixbuf(pix)
         else:
-            detail_icon.set_from_icon_name("package-x-generic", Gtk.IconSize.DIALOG)
+            fallback = ICONS.resolve("package-x-generic") if ICONS is not None else "package-x-generic"
+            if os.path.isabs(fallback) and os.path.isfile(fallback):
+                try:
+                    detail_icon.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(fallback, size, size, True))
+                    return
+                except Exception:
+                    pass
+            detail_icon.set_from_icon_name(fallback, Gtk.IconSize.DIALOG)
             detail_icon.set_pixel_size(size)
 
     def pkg_icon(pkg):
@@ -424,30 +474,43 @@ def run_gui(initial_search=None):
             nm = Gtk.Label()
             nm.set_markup(f"<b>{GLib.markup_escape_text(title)}</b>")
             nm.set_xalign(0)
-            nm.set_line_wrap(True)
-            nm.set_lines(2)
-            nm.set_ellipsize(3)  # Pango.EllipsizeMode.END
-            nm.set_max_width_chars(20)
+            nm.set_yalign(0)
+            if clover_ui is not None:
+                clover_ui.clamp_label(nm, clover_ui.TOKENS.TITLE_LINES, 20)
+            else:
+                nm.set_line_wrap(True)
+                nm.set_lines(2)
+                nm.set_ellipsize(3)  # Pango.EllipsizeMode.END
+                nm.set_max_width_chars(20)
             card.pack_start(nm, False, False, 0)
             sm = Gtk.Label(label=p.summary or "")
             sm.set_xalign(0)
-            sm.set_line_wrap(True)
-            sm.set_lines(2)
-            sm.set_ellipsize(3)
-            sm.set_max_width_chars(22)
+            sm.set_yalign(0)
+            if clover_ui is not None:
+                clover_ui.clamp_label(sm, clover_ui.TOKENS.DESC_LINES, 22)
+            else:
+                sm.set_line_wrap(True)
+                sm.set_lines(3)
+                sm.set_ellipsize(3)
+                sm.set_max_width_chars(22)
             sm.get_style_context().add_class("dim-label")
             card.pack_start(sm, True, True, 0)
-            foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+            foot = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             badge = Gtk.Label(label=src)
+            badge.set_tooltip_text(f"{src} · {p.ref}")
+            badge.get_style_context().add_class("caption")
             badge.get_style_context().add_class("dim-label")
             foot.pack_start(badge, False, False, 0)
             if p.installed:
-                ok_ic = Gtk.Image.new_from_icon_name("emblem-ok-symbolic", Gtk.IconSize.MENU)
+                ok_ic = make_icon("emblem-ok-symbolic", 16)
                 ok_ic.set_tooltip_text(status)
                 foot.pack_end(ok_ic, False, False, 0)
             card.pack_start(foot, False, False, 0)
             btn.add(card)
-            btn.set_size_request(168, 156)
+            if clover_ui is not None:
+                btn.set_size_request(clover_ui.TOKENS.GRID_CARD_WIDTH, clover_ui.TOKENS.GRID_CARD_HEIGHT)
+            else:
+                btn.set_size_request(168, 156)
             btn.connect("clicked", lambda _b, pkg=p: select_package(pkg))
             btn.connect("button-press-event", lambda _b, ev, pkg=p: on_card_press(ev, pkg))
             fc = Gtk.FlowBoxChild()
@@ -757,10 +820,23 @@ def run_gui(initial_search=None):
             return
         set_view(view)
 
+    def restyle_categories():
+        selected = category_list.get_selected_row()
+        for r in category_list.get_children():
+            lbl = category_count_labels.get(getattr(r, "cat_id", None))
+            if lbl is None:
+                continue
+            ctx = lbl.get_style_context()
+            if r is selected:
+                ctx.remove_class("dim-label")
+            else:
+                ctx.add_class("dim-label")
+
     def on_category(_lb, row):
         if row is None:
             return
         state["category"] = row.cat_id
+        restyle_categories()
         if state["page"] == "installed":
             shown = apply_rows("installed")
             set_status(ctext("Installed packages in category: ", "Pacotes instalados na categoria: ") + str(len(shown)))
@@ -887,15 +963,18 @@ def run_gui(initial_search=None):
     stack_switcher.set_stack(stack)
     header.set_custom_title(stack_switcher)
 
-    header_update = Gtk.Button.new_from_icon_name("view-refresh-symbolic", Gtk.IconSize.BUTTON)
+    header_update = Gtk.Button()
+    header_update.set_image(make_icon("view-refresh-symbolic", 16))
     header_update.set_tooltip_text(ctext("Update package sources", "Atualizar fontes de pacotes"))
     header_update.connect("clicked", lambda _b: on_update())
     header.pack_start(header_update)
-    header_upgrade = Gtk.Button.new_from_icon_name("software-update-available-symbolic", Gtk.IconSize.BUTTON)
+    header_upgrade = Gtk.Button()
+    header_upgrade.set_image(make_icon("software-update-available-symbolic" if theme_has("software-update-available-symbolic") else "system-software-update", 16))
     header_upgrade.set_tooltip_text(ctext("Upgrade all packages", "Atualizar todos os pacotes"))
     header_upgrade.connect("clicked", lambda _b: on_upgrade())
     header.pack_end(header_upgrade)
-    header_clean = Gtk.Button.new_from_icon_name("user-trash-symbolic", Gtk.IconSize.BUTTON)
+    header_clean = Gtk.Button()
+    header_clean.set_image(make_icon("user-trash-symbolic" if theme_has("user-trash-symbolic") else "edit-clear", 16))
     header_clean.set_tooltip_text(ctext("Clean cache", "Limpar cache"))
     header_clean.connect("clicked", lambda _b: on_clean())
     header.pack_end(header_clean)
@@ -905,8 +984,8 @@ def run_gui(initial_search=None):
 
     # ---- left sidebar ----
     sidebar = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-    sidebar.set_size_request(226, -1)
-    sidebar.set_border_width(12)
+    sidebar.set_size_request(clover_ui.TOKENS.SIDEBAR_WIDTH if clover_ui is not None else 226, -1)
+    sidebar.set_border_width(clover_ui.TOKENS.SIDEBAR_PAD if clover_ui is not None else 12)
     outer.pack_start(sidebar, False, False, 0)
 
     brand = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
@@ -942,8 +1021,11 @@ def run_gui(initial_search=None):
         hb.pack_start(ic, False, False, 0)
         lbl = Gtk.Label(label=pt if lang_pt() else en)
         lbl.set_xalign(0)
+        lbl.set_ellipsize(3)
         hb.pack_start(lbl, True, True, 0)
         cnt = Gtk.Label(label="0")
+        cnt.set_valign(Gtk.Align.CENTER)
+        cnt.get_style_context().add_class("caption")
         cnt.get_style_context().add_class("dim-label")
         hb.pack_end(cnt, False, False, 0)
         row.add(hb)
@@ -1024,7 +1106,8 @@ def run_gui(initial_search=None):
     search_btn.get_style_context().add_class("suggested-action")
     search_btn.connect("clicked", lambda _b: do_search())
     toolbar.pack_start(search_btn, False, False, 0)
-    clear_btn = Gtk.Button.new_from_icon_name("edit-clear-symbolic", Gtk.IconSize.BUTTON)
+    clear_btn = Gtk.Button()
+    clear_btn.set_image(make_icon("edit-clear-symbolic" if theme_has("edit-clear-symbolic") else "edit-clear", 16))
     clear_btn.set_tooltip_text(ctext("Clear search", "Limpar busca"))
 
     def on_clear():
@@ -1051,12 +1134,12 @@ def run_gui(initial_search=None):
     view_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     view_box.get_style_context().add_class("linked")
     list_btn = Gtk.ToggleButton()
-    list_btn.set_image(Gtk.Image.new_from_icon_name("view-list-symbolic", Gtk.IconSize.BUTTON))
+    list_btn.set_image(make_icon("view-list-symbolic" if theme_has("view-list-symbolic") else "view-list", 16))
     list_btn.set_tooltip_text(ctext("List view", "Visão em lista"))
     list_btn.connect("toggled", on_view_toggled, "list")
     view_box.pack_start(list_btn, False, False, 0)
     grid_btn = Gtk.ToggleButton()
-    grid_btn.set_image(Gtk.Image.new_from_icon_name("view-grid-symbolic", Gtk.IconSize.BUTTON))
+    grid_btn.set_image(make_icon("view-grid-symbolic" if theme_has("view-grid-symbolic") else "view-grid", 16))
     grid_btn.set_tooltip_text(ctext("Grid view", "Visão em grade"))
     grid_btn.set_active(True)
     grid_btn.connect("toggled", on_view_toggled, "grid")
@@ -1114,7 +1197,7 @@ def run_gui(initial_search=None):
             tcol.pack_start(grp, False, False, 0)
             top.pack_start(tcol, True, True, 0)
             state_icon = "emblem-ok-symbolic" if backend.available() else "dialog-warning-symbolic"
-            sic = Gtk.Image.new_from_icon_name(state_icon, Gtk.IconSize.MENU)
+            sic = make_icon(state_icon, 16)
             sic.set_tooltip_text(ctext("available", "disponível") if backend.available() else ctext("not installed", "não instalado"))
             top.pack_end(sic, False, False, 0)
             box.pack_start(top, False, False, 0)
@@ -1213,8 +1296,7 @@ def run_gui(initial_search=None):
     body.pack_start(detail, False, False, 0)
     detail_head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
     detail.pack_start(detail_head, False, False, 0)
-    detail_icon = Gtk.Image.new_from_icon_name("package-x-generic", Gtk.IconSize.DIALOG)
-    detail_icon.set_pixel_size(56)
+    detail_icon = make_icon("package-x-generic", 56)
     detail_head.pack_start(detail_icon, False, False, 0)
     title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
     detail_head.pack_start(title_box, True, True, 0)
@@ -1222,6 +1304,8 @@ def run_gui(initial_search=None):
     detail_title.set_xalign(0)
     detail_title.set_line_wrap(True)
     detail_title.set_max_width_chars(28)
+    detail_title.set_ellipsize(3)
+    detail_title.set_lines(2)
     title_box.pack_start(detail_title, False, False, 0)
     detail_sub = Gtk.Label(label="")
     detail_sub.set_xalign(0)
