@@ -2,7 +2,7 @@
 
 - [Propósito e filosofia](proposito.md)
 - [Recursos](features.md)
-- [Versões (26.12.15, esquema AA.MM.x)](versoes.md)
+- [Versões (26.12.16, esquema AA.MM.x)](versoes.md)
 - [Arquitetura e pacotes](arquitetura.md)
 - [Build da ISO e testes](build.md)
 - [Repositório APT e rebuilds upstream](repositorio-apt.md)

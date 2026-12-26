@@ -32,12 +32,14 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+import unicodedata
 from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.15"
+APP_VERSION = "26.12.16"
 SOURCES = ("apt", "flatpak", "brew", "am")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
@@ -206,7 +208,13 @@ def _run_quiet(args: list, timeout: int = 20, env: Optional[dict] = None) -> tup
 
 
 _SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@+._:/~-]*$")
-_TERM_RE = re.compile(r"^[A-Za-z0-9@+._:/~-]+$")
+_TERM_RE = re.compile(r"^[\w@+.:/~-]+$", re.UNICODE)
+
+
+def _fold_text(value: str) -> str:
+    """Fold accents/case for accent-insensitive search matching."""
+    norm = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(ch for ch in norm if not unicodedata.combining(ch)).lower()
 
 
 def validate_name(name, kind="package") -> str:
@@ -390,29 +398,41 @@ class AptBackend(Backend):
         terms = validate_terms(terms)
         patterns = [_apt_regex(t) for t in terms]
         low_terms = [t.lower() for t in terms]
-        rows = self._raw_search(" ".join(patterns), installed)
+        folded_terms = [_fold_text(t) for t in terms]
+        folded_patterns = [_apt_regex(t) for t in folded_terms]
+        variants = [patterns]
+        if folded_patterns != patterns:
+            variants.append(folded_patterns)
+        rows = []
+        for pats in variants:
+            rows = self._raw_search(" ".join(pats), installed)
+            if rows:
+                break
         if not rows and len(patterns) > 1:
             # "apt-cache search" needs every term; retry with any term and
             # keep packages that match all terms first.
             merged = {}
-            for pattern in patterns:
-                for row in self._raw_search(pattern, installed):
-                    merged.setdefault(row.name, row)
+            for pats in variants:
+                for pattern in pats:
+                    for row in self._raw_search(pattern, installed):
+                        merged.setdefault(row.name, row)
             rows = list(merged.values())
 
         def rank(row):
             name = row.name.lower()
-            text = name + " " + (row.summary or "").lower()
+            name_fold = _fold_text(row.name)
+            text_fold = _fold_text(name + " " + (row.summary or ""))
             full = " ".join(low_terms)
-            if name == full:
+            full_fold = " ".join(folded_terms)
+            if name == full or name_fold == full_fold:
                 score = 0
-            elif name.startswith(full):
+            elif name.startswith(full) or name_fold.startswith(full_fold):
                 score = 1
-            elif full in name:
+            elif full in name or full_fold in name_fold:
                 score = 2
-            elif all(t in name for t in low_terms):
+            elif all(t in name or t in name_fold for t in low_terms) and all(t in name_fold for t in folded_terms):
                 score = 3
-            elif all(t in text for t in low_terms):
+            elif all(t in text_fold for t in folded_terms):
                 score = 4
             else:
                 score = 5
@@ -1041,18 +1061,33 @@ def resolve_package(ref: str, allow_default_apt: bool = True) -> tuple:
 def search_packages(terms: list, sources: Optional[Iterable[str]] = None) -> list:
     terms = validate_terms(terms)
     backends = available_backends(sources)
-    result = []
-    seen = set()
-    for backend in backends:
+    if not backends:
+        return []
+
+    def run_backend(backend):
         try:
             installed = {p.name for p in backend.installed()}
         except Exception:
             installed = set()
         try:
-            rows = backend.search(terms, installed)
+            return backend.search(terms, installed)
         except Exception:
-            rows = []
-        for row in rows:
+            return []
+
+    # Query the sources in parallel so one slow optional backend does not
+    # delay results from the others.
+    results_by_id = {}
+    with ThreadPoolExecutor(max_workers=min(4, len(backends))) as pool:
+        futures = {pool.submit(run_backend, b): b.id for b in backends}
+        for fut, sid in futures.items():
+            try:
+                results_by_id[sid] = fut.result()
+            except Exception:
+                results_by_id[sid] = []
+    result = []
+    seen = set()
+    for backend in backends:
+        for row in results_by_id.get(backend.id, []):
             if row.ref in seen:
                 continue
             seen.add(row.ref)

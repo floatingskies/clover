@@ -1,0 +1,13 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Id": "Clover-emerald-coast",
+        "License": "Clover Project",
+        "Name": "Emerald Coast"
+    }
+}

@@ -6,6 +6,7 @@
 # (a acao pode ser install, upgrade, remove, purge...).
 # Blocks what breaks the Devuan base and what brings snap/systemd.
 # Init freedom: sysvinit is the default and runit is allowed.
+# Override on purpose: sudo CLOVER_ALLOW_BREAK=1 apt ...
 # ---------------------------------------------------------------------------
 set -u
 
@@ -13,8 +14,8 @@ if [ "${CLOVER_ALLOW_BREAK:-0}" = "1" ]; then
     exit 0
 fi
 
-BLOCK_INSTALL="systemd systemd-sysv systemd-resolved libpam-systemd snapd kde-full"
-PROTECTED="sysvinit-core initscripts sysv-rc eudev elogind libpam-elogind live-config-sysvinit clover-base-config clover-magic clover-archive-keyring"
+BLOCK_INSTALL="systemd systemd-sysv systemd-resolved systemd-timesyncd systemd-coredump libpam-systemd libnss-systemd snapd kde-full"
+PROTECTED="sysvinit-core initscripts sysv-rc eudev elogind libpam-elogind live-config-sysvinit clover-base-config clover-magic clover-archive-keyring clover-apt-guard clover-repo clover-ui yogurt grub-common grub-pc-bin grub-efi-amd64-bin linux-image-amd64 linux-image-686"
 
 PROBLEM=""
 
@@ -37,7 +38,7 @@ while IFS= read -r line; do
         *" $pkg "*)
             case "$action" in
                 install|upgrade)
-                    PROBLEM="${PROBLEM}Do not install '$pkg': Clover keeps init freedom and never requires systemd or snap.\n"
+                    PROBLEM="${PROBLEM}Nao instale '$pkg': o Clover mantem a liberdade de init e nunca depende de systemd ou snap.\n"
                     ;;
             esac
             ;;
@@ -47,7 +48,7 @@ while IFS= read -r line; do
         *" $pkg "*)
             case "$action" in
                 remove|purge|deinstall)
-                    PROBLEM="${PROBLEM}Do not remove '$pkg': it is an essential part of the Clover base.\n"
+                    PROBLEM="${PROBLEM}Nao remova '$pkg': ele faz parte da base essencial do Clover.\n"
                     ;;
             esac
             ;;
@@ -55,9 +56,9 @@ while IFS= read -r line; do
 done
 
 if [ -n "$PROBLEM" ]; then
-    printf '\n[clover-apt-guard] Operation blocked to avoid breaking the system:\n' >&2
+    printf '\n[clover-apt-guard] Operacao bloqueada para evitar quebrar o sistema:\n' >&2
     printf '%b' "$PROBLEM" >&2
-    printf 'If you are sure, rode de novo com: sudo CLOVER_ALLOW_BREAK=1 apt ...\n\n' >&2
+    printf 'Se voce tem certeza, rode de novo com: sudo CLOVER_ALLOW_BREAK=1 apt ...\n\n' >&2
     exit 1
 fi
 

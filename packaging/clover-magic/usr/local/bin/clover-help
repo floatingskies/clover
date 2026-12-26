@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.15"
+APP_VERSION = "26.12.16"
 RELEASE = "26.12"
 
 TOPICS = [
@@ -57,9 +57,13 @@ Clover Breath is built on Manjaro Breath
     Clover Store (Yogurt).
 Only the Clover Breath colour schemes, Plasma styles and look-and-feel themes
 are installed (Clover Breath, Clover Breath Light and Clover Breath Dark), with
-no duplicate Breath entries in KDE. The default wallpaper is Emerald Coast,
-both on Plasma and on the SDDM login screen, with 41 Clover images plus the
-Manjaro Breath wallpapers (Bamboo, Bamboo at Night, North and Foreland).
+no duplicate Breath entries in KDE. The default wallpaper is Coast of Emerald,
+on GRUB 2, on Plasma, on the SDDM login screen and on the KDE splash, with
+45 Clover images plus the Manjaro Breath wallpapers (Bamboo, Bamboo at Night,
+North and Foreland). The Clover Breath wallpaper pack (in the CloverBreath
+desktop themes) holds Coast of Emerald, Emerald Coast, Bliss, Lake and
+Yosemite Valley Daytime/Nighttime; the other Clover images stay in the common
+wallpaper grid.
 
 Typography is aligned on purpose: Noto Sans 10 in Qt and GTK, DejaVu Sans
 Mono 10 in the Konsole profile Clover (7 px margin, Clover Low Contrast
@@ -78,13 +82,16 @@ the two looks. Open Clover Control Center > Appearance and click a theme, or:
 
 The change is live: no logout and no restart.
 
-Wallpapers: 41 Clover wallpapers (including Emerald Coast, Bliss, Lake,
-Yosemite Valley Daytime and Nighttime) plus the Manjaro Breath wallpapers
-(Bamboo, Bamboo at Night, North and Foreland) come in the base package. The
-default is Emerald Coast, both on the Plasma desktop and on the SDDM Breeze
-login screen. Right click the desktop > Configure Desktop > Wallpaper and
-choose any Clover image (Clover, Emerald Coast, Bliss, Lake, Yosemite Valley,
-Clover Islands, and more).
+Wallpapers: 45 Clover wallpapers come in the base package (including Noronha,
+Snowfall, Sugarloaf and updated Bliss), plus the Manjaro Breath wallpapers
+(Bamboo, Bamboo at Night, North and Foreland). The default
+is Coast of Emerald, on GRUB 2, the Plasma desktop, the SDDM Breeze login
+screen and the KDE splash. The Clover Breath wallpaper pack (CloverBreath
+desktop themes) includes Coast of Emerald, Emerald Coast, Bliss, Lake,
+Yosemite Valley Daytime and Yosemite Valley Nighttime. Right click the
+desktop > Configure Desktop > Wallpaper and choose any Clover image (Clover,
+Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley, Clover
+Islands, and more).
 
 Use the current Plasma wallpaper on the login screen:
   clover-wallpaper-sync
@@ -314,6 +321,41 @@ In the terminal:
   free -h
   lspci -k
   lsusb
+"""),
+    ("enterprise", "Enterprise, servers and homelabs", """Clover for companies, offices, servers and homelabs
+
+One command center for serious work and for fun:
+  clover-enterprise                dashboard (host, disk, memory, safety)
+  clover-enterprise audit          read-only checklist (OK / TODO)
+  clover-enterprise list           profiles and packages
+  clover-enterprise plan office    exact commands, changes nothing
+  sudo clover-enterprise apply office
+  sudo clover-enterprise apply server
+  sudo clover-enterprise apply homelab
+
+Profiles:
+  office    LibreOffice, Word-compatible fonts, KeePassXC, HomeBank,
+            PDF Arranger, qpdf, OCRmyPDF, Simple Scan, rsync and Timeshift.
+  server    Clover Server helpers, OpenSSH, UFW firewall, fail2ban,
+            unattended-upgrades, chrony, Borg, tmux, htop, SSH root login
+            disabled, kernel/network hardening and firewall enabled.
+  homelab   OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances, tmux and htop,
+            with the services enabled at boot.
+
+Clover Server (clover-server) also manages services, SSH, firewall, users,
+Samba shares and homelab apps. All commands use SysVinit (update-rc.d and
+/etc/init.d), never systemctl. Run with --dry-run to see every command first.
+Open Central Clover > Enterprise and servers for the same actions with a
+click.
+
+Safety guards (anti-mistake):
+  - APT guard blocks systemd, snap and removal of the Clover base packages.
+  - rm, dd, mkfs, wipefs, fdisk, parted, chmod and chown are checked before
+    running; rm -rf /, rm -rf /etc, dd of=/dev/sda and chmod -R 777 / are
+    blocked, including through sudo.
+  - See the state with: clover-safety status
+  - Override on purpose: CLOVER_ALLOW_DESTRUCTIVE=1 comando
+    and for APT: CLOVER_ALLOW_BREAK=1 apt ...
 """),
     ("install", "Install to disk and make a USB stick", """Install Clover on the disk
 

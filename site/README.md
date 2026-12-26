@@ -23,7 +23,7 @@ O repositório APT assinado fica na branch `gh-pages` de `clover-devel/clover`:
 ## Testar localmente
 
 ```bash
-python3 build.py --out /tmp/clover-site --version 26.12.15 --count 22
+python3 build.py --out /tmp/clover-site --version 26.12.16 --count 22
 python3 -m http.server -d /tmp/clover-site 8000
 ```
 

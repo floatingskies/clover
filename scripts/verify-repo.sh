@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.15$' "$ctl" && ok "$pkg: Version 26.12.15" || fail "$pkg: Version is not 26.12.15"
+        grep -q '^Version: 26.12.16$' "$ctl" && ok "$pkg: Version 26.12.16" || fail "$pkg: Version is not 26.12.16"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.15"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.16"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.15) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.16) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -307,7 +307,7 @@ done
 WP_ROOT="packaging/clover-base-config"
 WP_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/clover" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
 BREATH_COUNT=$(find "$WP_ROOT/usr/share/backgrounds/breath" -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)
-if [ "$WP_COUNT" -eq 41 ]; then ok "Clover wallpapers: $WP_COUNT project images installed in clover-base-config"; else fail "expected 41 Clover wallpapers in clover-base-config ($WP_COUNT found)"; fi
+if [ "$WP_COUNT" -eq 45 ]; then ok "Clover wallpapers: $WP_COUNT project images installed in clover-base-config"; else fail "expected 45 Clover wallpapers in clover-base-config ($WP_COUNT found)"; fi
 if [ "$BREATH_COUNT" -eq 6 ]; then ok "Manjaro Breath wallpapers: $BREATH_COUNT images installed in clover-base-config (Bamboo, Bamboo at Night, North, Foreland + dark variants)"; else fail "expected 6 Breath wallpapers in clover-base-config ($BREATH_COUNT found)"; fi
 if python3 - <<'PYW'
 import json, os
@@ -318,12 +318,24 @@ breath_bg = root/'usr/share/backgrounds/breath'
 wp = root/'usr/share/wallpapers'
 clover_imgs = sorted(p.name for p in clover_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png') and 'wordmark' not in p.name)
 breath_imgs = sorted(p.name for p in breath_bg.iterdir() if p.suffix.lower() in ('.jpg', '.jpeg', '.png'))
-assert len(clover_imgs) == 41, clover_imgs
+assert len(clover_imgs) == 45, clover_imgs
 assert breath_imgs == ['Bamboo-at-Night.jpg', 'Bamboo.jpg', 'Foreland-dark.jpg', 'Foreland.jpg', 'North-dark.jpg', 'North.jpg'], breath_imgs
 clover_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name.startswith('Clover')]
 breath_pkgs = [d for d in wp.iterdir() if d.is_dir() and d.name in ('Bamboo', 'Bamboo_at_Night', 'North', 'Foreland')]
-assert len(clover_pkgs) == 41, len(clover_pkgs)
+assert len(clover_pkgs) == 39, len(clover_pkgs)
 assert len(breath_pkgs) == 4, len(breath_pkgs)
+special = {'Clover-bliss', 'Clover-coast-of-emerald', 'Clover-emerald-coast', 'Clover-lake',
+           'Clover-yosemite-valley-daytime', 'Clover-yosemite-valley-nighttime'}
+assert not any(d.name in special for d in clover_pkgs), sorted(d.name for d in clover_pkgs if d.name in special)
+packs = {}
+for theme_name in ('CloverBreath', 'CloverBreathDark', 'CloverBreathLight'):
+    pdir = root/'usr/share/plasma/desktoptheme'/theme_name/'wallpapers'
+    assert pdir.is_dir(), pdir
+    packs[theme_name] = [d for d in pdir.iterdir() if d.is_dir()]
+    assert sorted(d.name for d in packs[theme_name]) == sorted(special), (theme_name, sorted(d.name for d in packs[theme_name]))
+# Validate the global packages, the Breath packages and the Clover Breath pack
+# (the three CloverBreath themes carry the same six wallpaper packages).
+clover_pkgs = clover_pkgs + packs['CloverBreath']
 ids = set(); linked = set()
 for d in clover_pkgs + breath_pkgs:
     m = d/'metadata.json'
@@ -357,8 +369,22 @@ for d in clover_pkgs + breath_pkgs:
                 assert tgt.startswith('/usr/share/backgrounds/breath/'), tgt
                 assert (breath_bg/Path(tgt).name).is_file(), tgt
 assert linked == set(clover_imgs), sorted(set(clover_imgs) - linked)
+for theme_name in ('CloverBreathDark', 'CloverBreathLight'):
+    for d in packs[theme_name]:
+        m = d/'metadata.json'
+        assert m.is_file(), d
+        kp = json.loads(m.read_text(encoding='utf-8'))['KPlugin']
+        assert kp.get('Id') == d.name and kp.get('Name') and kp.get('License') and kp.get('Authors'), d
+        assert not list((d/'contents').glob('screenshot.*')), d
+        files = list((d/'contents/images').iterdir())
+        assert files, d
+        for f in files:
+            assert f.is_symlink(), f
+            tgt = os.readlink(f)
+            assert tgt.startswith('/usr/share/backgrounds/clover/'), tgt
+            assert (clover_bg/Path(tgt).name).is_file(), tgt
 PYW
-then ok "41 Clover + 4 Breath KDE wallpaper packages with metadata.json + contents/images (no duplicate screenshot symlinks)"; else fail "invalid KDE wallpaper packages in clover-base-config"; fi
+then ok "45 Clover images: 39 common KDE packages + 6 in the Clover Breath wallpaper pack (CloverBreath, Dark, Light; Coast of Emerald default) + 4 Breath packages with metadata.json + contents/images (no duplicate screenshot symlinks)"; else fail "invalid KDE wallpaper packages in clover-base-config"; fi
 
 # Clover Breath default: no custom Plasma layout/lock; skel kwinrc with Breeze.
 for f in \
@@ -408,9 +434,9 @@ else
     fail "SDDM still offers Wayland, misses the X11 session/kwin-x11/diversion, or live autologin is not protected from /etc/sddm.conf written by live-config"
 fi
 # Default wallpaper: SDDM Breeze theme + Plasma desktop (Clover Breath, Emerald Coast).
-DEFWP="clover-emerald-coast.jpg"
+DEFWP="clover-coast-of-emerald.jpg"
 DEFWP_PATH="/usr/share/backgrounds/clover/$DEFWP"
-SDDM_BG="/usr/share/sddm/themes/breeze/Emerald-Coast.jpg"
+SDDM_BG="/usr/share/sddm/themes/breeze/Coast-of-Emerald.jpg"
 SDDMU="packaging/clover-base-config/usr/share/sddm/themes/breeze/theme.conf.user"
 LNFD="packaging/clover-base-config/usr/share/plasma/look-and-feel/org.kde.breeze.desktop/contents/defaults"
 if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
@@ -418,24 +444,26 @@ if [ -s "packaging/clover-base-config$DEFWP_PATH" ] \
     && [ -s "$SDDMU" ] && grep -q '^type=image$' "$SDDMU" \
     && grep -qx "background=$SDDM_BG" "$SDDMU" \
     && [ -s "$LNFD" ] \
-    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-emerald-coast$/{ok=1} END{exit !ok}' "$LNFD" \
+    && awk '/^\[Wallpaper\]/{f=1;next} /^\[/{f=0} f && /^Image=Clover-coast-of-emerald$/{ok=1} END{exit !ok}' "$LNFD" \
     && ! grep -rq '^Image=Bamboo$' packaging/clover-base-config/usr/share/plasma/look-and-feel \
     && grep -q '^\[kdeglobals\]\[General\]$' "$LNFD" \
     && grep -q '^ColorScheme=CloverBreath$' "$LNFD" \
     && grep -q '^Theme=breeze$' "$LNFD" \
     && grep -q '^library=org\.kde\.breeze$' "$LNFD" \
     && ! grep -q '__aurorae__' "$LNFD" \
-    && grep -q '^defaultWallpaperTheme=Clover-emerald-coast$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
+    && grep -q '^defaultWallpaperTheme=Clover-coast-of-emerald$' packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/plasmarc \
     && ! grep -rq '^defaultWallpaperTheme=Bamboo$' packaging/clover-base-config/usr/share/plasma/desktoptheme \
-    && [ -s packaging/clover-base-config/usr/share/wallpapers/Clover-emerald-coast/metadata.json ] \
-    && [ "$(readlink packaging/clover-base-config/usr/share/wallpapers/Clover-emerald-coast/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-emerald-coast.jpg" ] \
-    && grep -q 'backgrounds/clover/clover-emerald-coast.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
+    && [ -s packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald/metadata.json ] \
+    && [ "$(readlink packaging/clover-base-config/usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg)" = "/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg" ] \
+    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-wallpaper-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'defaults.upstream' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/preinst \
     && grep -q 'org.kde.breeze.desktop/contents/defaults' packaging/clover-base-config/DEBIAN/postrm; then
-    ok "default wallpaper + look: Emerald Coast in SDDM and Plasma (old Bamboo default migrated); original Breath colours in CloverBreath + Breeze icons + Breeze decoration"
+    ok "default wallpaper + look: Coast of Emerald in GRUB, Plasma, SDDM and splash; its KDE package lives in the Clover Breath pack; old Bamboo/Emerald Coast default migrated; original Breath colours in CloverBreath + Breeze icons + Breeze decoration"
 else
     fail "default wallpaper for SDDM/Plasma missing or incomplete"
 fi
@@ -535,7 +563,7 @@ for lf in org.clover.breath.desktop org.clover.breath-dark.desktop; do
 done
 if [ "$LOGO_OK" -eq 1 ] \
     && ! grep -REqs 'pamac' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts; then
-    ok "Clover Breath assets: Bamboo splash backgrounds with bigger Clover logo, Clover logo in Plasma style, layouts use Clover Store (Yogurt) instead of Pamac"
+    ok "Clover Breath assets: Coast of Emerald splash backgrounds with bigger Clover logo, Clover logo in Plasma style, layouts use Clover Store (Yogurt) instead of Pamac"
 else
     THEME_OK=0; fail "Clover Breath logo/splash or Clover Store launcher missing"
 fi
@@ -590,7 +618,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.15$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.16$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -611,7 +639,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.15, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.16, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -813,7 +841,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening safety enterprise enterprise-audit enterprise-office enterprise-server enterprise-homelab; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -976,7 +1004,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.15' "$TMP/yogver" \
+    && grep -q '26.12.16' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -994,7 +1022,12 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'build | /usr/local/bin/yogurt install <github|gitlab URL>' "$TMP/yoggdry" \
     && [ -s packaging/yogurt/usr/share/applications/yogurt-gui.desktop ] \
     && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
-    && grep -q '^Icon=system-software-install$' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
+    && grep -q '^Icon=yogurt$' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
+    && grep -q '^Icon=yogurt$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
+    && [ -s packaging/yogurt/usr/share/icons/hicolor/256x256/apps/yogurt.png ] \
+    && [ -s packaging/yogurt/usr/share/icons/hicolor/48x48/apps/yogurt.png ] \
+    && grep -q 'appstream_icons' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'swcatalog/yaml' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'flatpak' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q 'github' packaging/yogurt/usr/share/applications/yogurt-gui.desktop \
     && grep -q 'yogurt' packaging/clover-desktop/DEBIAN/control \
@@ -1389,10 +1422,35 @@ else
 fi
 if grep -q 'runit' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
     && grep -q 'systemd' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
-    && ! grep -q 'openrc' packaging/clover-apt-guard/usr/lib/clover/apt-guard; then
-    ok "apt-guard: blocks systemd, allows runit (SysVinit default)"
+    && grep -q 'clover-apt-guard' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && ! grep -q 'openrc' packaging/clover-apt-guard/usr/lib/clover/apt-guard \
+    && [ -x packaging/clover-apt-guard/usr/local/bin/clover-safety ] \
+    && [ -x packaging/clover-apt-guard/usr/local/bin/rm ] \
+    && [ -s packaging/clover-apt-guard/etc/profile.d/clover-safety.sh ] \
+    && ! (printf 'systemd 255 amd64 install\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! (printf 'snapd 2 amd64 install\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! (printf 'clover-base-config 26 all remove\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! (printf 'yogurt 26 all purge\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && (printf 'yogurt 26 all install\n' | packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && (printf 'systemd 255 amd64 install\n' | CLOVER_ALLOW_BREAK=1 packaging/clover-apt-guard/usr/lib/clover/apt-guard >/dev/null 2>&1) \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf /* >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf /etc >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf . >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check rm --no-preserve-root -rf / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check dd if=/dev/zero of=/dev/sda1 >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check mkfs.ext4 /dev/nvme0n1 >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check wipefs -a /dev/sdb >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check chmod -R 777 / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check chown -R nobody / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check sudo rm -rf / >/dev/null 2>&1 \
+    && ! packaging/clover-apt-guard/usr/local/bin/clover-safety check sudo sh -c 'rm -rf /' >/dev/null 2>&1 \
+    && (packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf /tmp/clover-safety-test >/dev/null 2>&1) \
+    && (packaging/clover-apt-guard/usr/local/bin/clover-safety check dd if=/dev/zero of=/tmp/clover-safety-test bs=1 count=0 >/dev/null 2>&1) \
+    && (CLOVER_ALLOW_DESTRUCTIVE=1 packaging/clover-apt-guard/usr/local/bin/clover-safety check rm -rf / >/dev/null 2>&1); then
+    ok "apt-guard + clover-safety: blocks systemd/snap and base removal (override CLOVER_ALLOW_BREAK=1); rm -rf /, /etc, ., dd/mkfs/wipefs on disks, chmod/chown -R / and sudo destructive commands blocked (override CLOVER_ALLOW_DESTRUCTIVE=1); safe /tmp commands allowed"
 else
-    fail "apt-guard without init freedom note"
+    fail "apt-guard safety protections incomplete or not blocking destructive commands"
 fi
 
 # --- clover-look (Clover Breath default: KDE colors + Breeze decoration + icons + GTK) ---
@@ -1795,9 +1853,9 @@ else
 fi
 if [ ! -e packaging/clover-wallpapers ] && [ ! -e packaging/clover-brasil ] && [ ! -e packaging/clover-trabalho ] \
     && [ ! -e packaging/clover-financas ] && [ ! -e packaging/clover-cidadao ] \
-    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 41 ] \
+    && [ "$(find packaging/clover-base-config/usr/share/backgrounds/clover -maxdepth 1 -type f \( -name '*.jpg' -o -name '*.jpeg' \) | wc -l)" -eq 45 ] \
     && ! grep -q 'clover-wallpapers\|clover-brasil' packaging/clover-extras/DEBIAN/control scripts/build-repo.sh; then
-    ok "wallpapers in base: 41 images in clover-base-config; old wallpaper and Brazil packages removed from extras/repository"
+    ok "wallpapers in base: 45 images in clover-base-config (Coast of Emerald, Noronha, Snowfall, Sugarloaf and updated Bliss included); old wallpaper and Brazil packages removed from extras/repository"
 else
     fail "wallpapers in base or old package removal incomplete"
 fi
@@ -1806,8 +1864,8 @@ fi
 # twice (package + raw background filename). Packages keep only images/.
 if [ "$(find packaging/clover-base-config/usr/share/wallpapers -name 'screenshot*' | wc -l)" -eq 0 ] \
     && [ "$(find packaging/clover-base-config/usr/share/wallpapers -maxdepth 1 -type f | wc -l)" -eq 0 ] \
-    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 45 ]; then
-    ok "wallpaper picker: 45 packages without duplicate screenshot symlinks or loose images"
+    && [ "$(find packaging/clover-base-config/usr/share/wallpapers -mindepth 2 -maxdepth 2 -name metadata.json | wc -l)" -eq 43 ]; then
+    ok "wallpaper picker: 43 packages without duplicate screenshot symlinks or loose images (39 Clover common + 4 Breath; 6 Clover Breath pack wallpapers live in CloverBreath*)"
 else
     fail "wallpaper picker duplicates: screenshot symlinks or loose images under /usr/share/wallpapers"
 fi
@@ -1850,9 +1908,11 @@ for pair in \
     "packaging/clover-magic/usr/share/applications/clover-rescue.desktop:drive-harddisk" \
     "packaging/clover-base-config/etc/skel/Desktop/clover-rescue.desktop:drive-harddisk" \
     "packaging/clover-magic/usr/share/applications/clover-install.desktop:system-software-install" \
-    "packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop:system-software-install"; do
+    "packaging/clover-base-config/etc/skel/Desktop/clover-install.desktop:system-software-install" \
+    "packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop:yogurt" \
+    "packaging/yogurt/usr/share/applications/yogurt-gui.desktop:yogurt"; do
     dsk="${pair%%:*}"; ic="${pair##*:}"
-    grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry should use Breeze icon $ic: $dsk"
+    grep -q "^Icon=$ic$" "$dsk" || fail "tool desktop entry should use icon $ic: $dsk"
 done
 if grep -q 'clover-services.png' packaging/clover-magic/usr/local/bin/clover-services \
     && grep -q 'clover-rescue.png' packaging/clover-magic/usr/local/bin/clover-rescue \
@@ -1868,8 +1928,10 @@ if grep -q "Icon=clover-" packaging/clover-magic/usr/local/bin/clover-desktop-sy
     && grep -q 'plasma-apply-colorscheme' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Bamboo' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'Clover-emerald-coast' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
-    && grep -q 'backgrounds/clover/clover-emerald-coast.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
-    ok "clover-desktop-sync migrates old Clover desktop icons, old Bamboo default wallpaper (to Emerald Coast) and re-applies the Clover Breath color scheme"
+    && grep -q 'Clover-coast-of-emerald' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'backgrounds/clover/clover-coast-of-emerald.jpg' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
+    && grep -q 'Central de Controle do Clover' packaging/clover-magic/usr/local/bin/clover-desktop-sync; then
+    ok "clover-desktop-sync migrates old Clover desktop icons, the old Central label, store icon, old Bamboo/Emerald Coast default wallpaper (to Coast of Emerald) and re-applies the Clover Breath color scheme"
 else
     fail "clover-desktop-sync missing icon/color/wallpaper migration"
 fi
@@ -1923,7 +1985,7 @@ else
     fail "xdg-user-dirs missing (package or post-install)"
 fi
 
-# --- Edition identity, release readiness and UI fixes (26.12.15) ---
+# --- Edition identity, release readiness and UI fixes (26.12.16) ---
 if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
     && grep -q 'apply-edition' packaging/clover-edition/DEBIAN/postinst \
     && grep -q 'apply-edition' packaging/clover-base-config/DEBIAN/postinst \
@@ -2003,7 +2065,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.15$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.16$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2109,6 +2171,10 @@ if grep -q 'import clover_ui' "$CENTRAL" \
     && grep -q 'detect_profile' "$CENTRAL" \
     && ! grep -q 'return "?"' "$CENTRAL" \
     && ! grep -q 'Central de Controle do Clover' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && ! grep -q 'Clover Control Center' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && ! grep -q 'Clover Control Center' packaging/clover-magic/usr/share/applications/central-clover.desktop \
+    && grep -q '^Name=Central Clover$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
+    && grep -q '^Name=Central Clover$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
     && grep -q '^Name\[pt_BR\]=Central Clover$' packaging/clover-base-config/etc/skel/Desktop/central-clover.desktop \
     && grep -q '^Name\[pt_BR\]=Central Clover$' packaging/clover-magic/usr/share/applications/central-clover.desktop \
     && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run updates 2>/dev/null | grep -q 'updates page' \
@@ -2118,6 +2184,29 @@ if grep -q 'import clover_ui' "$CENTRAL" \
 else
     fail "Central Clover hub pages, profile flags, metrics guards or desktop name missing"
 fi
+# --- Clover Enterprise and safety actions: companies, offices, servers, homelabs ---
+if [ -x packaging/clover-magic/usr/local/bin/clover-enterprise ] \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan server 2>/dev/null | grep -q 'apt-get install -y --no-install-recommends clover-server openssh-server ufw fail2ban' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan server 2>/dev/null | grep -q 'clover-server enterprise harden' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan office 2>/dev/null | grep -q 'libreoffice-writer' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise --dry-run plan homelab 2>/dev/null | grep -q 'samba' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise status 2>/dev/null | grep -q 'APT guard' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise audit 2>/dev/null | grep -q 'UFW firewall' \
+    && python3 packaging/clover-magic/usr/local/bin/clover-enterprise list 2>/dev/null | grep -q '^server:' \
+    && grep -q '"id": "enterprise"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"id": "safety"' packaging/clover-magic/usr/local/bin/central-clover \
+    && grep -q '"enterprise": "network-server"' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run enterprise-server 2>/dev/null | grep -q 'clover-enterprise apply server' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run enterprise-office 2>/dev/null | grep -q 'clover-enterprise apply office' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run enterprise-homelab 2>/dev/null | grep -q 'clover-enterprise apply homelab' \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run safety 2>/dev/null | grep -q 'clover-safety status' \
+    && grep -q 'systemctl' packaging/clover-magic/usr/local/bin/clover-enterprise \
+    && grep -q 'update-rc.d' packaging/clover-magic/usr/local/bin/clover-enterprise; then
+    ok "Clover Enterprise: dashboard/audit/list, profiles office/server/homelab (SysVinit update-rc.d + clover-server hardening), Central category Enterprise and servers + safety action"
+else
+    fail "Clover Enterprise profiles/audit or Central enterprise actions incomplete"
+fi
+
 # Server-only actions must stay hidden as GUI actions on Summit/Desktop (profile filter in visible_actions).
 if python3 - <<'PYHUB'
 import os, subprocess, sys
@@ -2198,12 +2287,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.15"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.16"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.16"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.17"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.15 current and 26.12.16 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.16 current and 26.12.17 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.15 / 26.12.16 numeric plan"
+    fail "VERSION missing or not in the 26.12.16 / 26.12.17 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2284,7 +2373,7 @@ iso = Path('scripts/03-build-iso.sh').read_text()
 assert 'boot/grub/themes/clover' in iso and 'set theme=($root)/boot/grub/themes/clover/theme.txt' in iso
 PYGRUB
 then
-    ok "GRUB theme: dark Bamboo 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), only Clover logo + Clover GNU/Linux (no version/Breath/SysVinit subtitle), Zilla Slab PF2 fonts, 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
+    ok "GRUB theme: dark Coast of Emerald 1920x1080 baseline JPEG (GRUB-safe SOF0 4:2:0), only Clover logo + Clover GNU/Linux (no version/Breath/SysVinit subtitle), Zilla Slab PF2 fonts, 9-slice panel/teal selection/terminal box, timeout bar, saved default, os-prober; same theme on the live ISO"
 else
     fail "GRUB Clover theme files, settings or ISO theme missing"
 fi

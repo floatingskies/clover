@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "clover@localhost",
+                "Name": "Clover Project"
+            }
+        ],
+        "Description": "Coast of Emerald - Clover wallpaper",
+        "Id": "Clover-coast-of-emerald",
+        "License": "Clover Project",
+        "Name": "Coast of Emerald"
+    },
+    "X-KDE-PluginInfo-Name": "Clover-coast-of-emerald"
+}

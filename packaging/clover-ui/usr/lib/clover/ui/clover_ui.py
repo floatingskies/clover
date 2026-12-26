@@ -23,7 +23,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "26.12.15"
+VERSION = "26.12.16"
 UNAVAILABLE = "Unavailable"
 
 

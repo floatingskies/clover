@@ -1,0 +1,395 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Clover Enterprise - clover-enterprise
+=====================================================================
+One place for companies, offices, servers, sysadmins and homelabs.
+Works on SysVinit only (no systemctl) and always shows the exact command.
+
+Usage:
+  clover-enterprise status              dashboard (host, disk, memory, safety)
+  clover-enterprise audit               read-only checklist (OK / TODO)
+  clover-enterprise list                available profiles and packages
+  clover-enterprise plan PROFILE        show exact commands (changes nothing)
+  clover-enterprise apply PROFILE       install and configure a profile
+  clover-enterprise --dry-run ...       alias for plan/read-only mode
+  clover-enterprise --help | --version
+
+Profiles:
+  office    Office and company workstations (documents, fonts, passwords,
+            PDF/OCR, backups)
+  server    Server profile (SSH, UFW firewall, fail2ban, unattended-upgrades,
+            chrony, Borg, hardening through clover-server)
+  homelab   Home lab (SSH, UFW, Samba, NFS, Avahi, Borg, Glances)
+"""
+import os
+import platform
+import shlex
+import shutil
+import socket
+import subprocess
+import sys
+from pathlib import Path
+
+APP_NAME = "Clover Enterprise"
+APP_VERSION = "26.12.16"
+
+PROFILES = {
+    "office": {
+        "title": "Office and company workstations",
+        "desc": "Documents, Word-compatible fonts, passwords, budgets, PDF/OCR, scanning and backups.",
+        "pkgs": [
+            "libreoffice-writer", "libreoffice-calc", "libreoffice-impress",
+            "libreoffice-draw", "libreoffice-gtk3", "libreoffice-l10n-pt-br",
+            "fonts-crosextra-carlito", "fonts-crosextra-caladea",
+            "fonts-liberation", "homebank", "keepassxc", "pdfarranger",
+            "qpdf", "ocrmypdf", "tesseract-ocr", "simple-scan", "poppler-utils",
+            "rsync", "timeshift",
+        ],
+        "services": [],
+        "harden": False,
+        "note": "Sign in to the desktop, open Clover Store (Yogurt) to add more apps and use Timeshift for snapshots.",
+    },
+    "server": {
+        "title": "Server (SSH, firewall, hardening)",
+        "desc": "Clover Server helpers, OpenSSH, UFW, fail2ban, unattended-upgrades, chrony, Borg and console tools, with SSH root login disabled and firewall enabled.",
+        "pkgs": [
+            "clover-server", "openssh-server", "ufw", "fail2ban",
+            "unattended-upgrades", "rsync", "chrony", "logrotate",
+            "tmux", "htop", "borgbackup",
+        ],
+        "services": ["ssh"],
+        "harden": True,
+        "note": "Test a new SSH login before closing the current session. Add users with: clover-server user add NAME --sudo",
+    },
+    "homelab": {
+        "title": "Homelab (file, web and backup server)",
+        "desc": "Clover Server helpers, OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances and console tools with the services enabled at boot.",
+        "pkgs": [
+            "clover-server", "openssh-server", "ufw", "samba",
+            "nfs-kernel-server", "avahi-daemon", "borgbackup", "glances",
+            "tmux", "htop", "rsync",
+        ],
+        "services": ["ssh", "smbd", "nmbd", "nfs-kernel-server", "avahi-daemon"],
+        "harden": False,
+        "note": "Create a Samba share with: clover-server share add /srv/files NAME",
+    },
+}
+
+DRY = False
+
+
+def paint(text, color=""):
+    if not sys.stdout.isatty() or os.environ.get("NO_COLOR") is not None:
+        return str(text)
+    return f"{color}{text}\033[0m"
+
+
+def read(path, default=""):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return default
+
+
+def have(cmd):
+    return shutil.which(cmd) is not None
+
+
+def run(cmd, check=False, quiet=False):
+    line = shlex.join([str(c) for c in cmd])
+    if not quiet:
+        print(paint("$ " + line, "\033[1;33m"))
+    if DRY:
+        return 0
+    try:
+        rc = subprocess.run([str(c) for c in cmd]).returncode
+    except FileNotFoundError:
+        print(f"Command not found: {cmd[0]}", file=sys.stderr)
+        return 127
+    if rc != 0 and check:
+        print(f"Command failed with code {rc}: {line}", file=sys.stderr)
+        return rc
+    return rc
+
+
+def need_root():
+    if os.geteuid() != 0 and not DRY:
+        print("Root is required. Run with sudo (or add --dry-run to only see the commands).", file=sys.stderr)
+        sys.exit(1)
+
+
+def edition_name():
+    text = read("/etc/clover/edition", read("/etc/clover-release", "")).strip()
+    for line in text.splitlines():
+        if line.strip().lower().startswith("clover_edition="):
+            return line.split("=", 1)[1].strip().strip('"')
+    if text and "\n" not in text and "=" not in text:
+        return text
+    return "desktop"
+
+
+def service_enabled(name):
+    for runlevel in ("rc2.d", "rc3.d", "rc4.d", "rc5.d"):
+        for path in Path("/etc", runlevel).glob(f"S*{name}"):
+            if path.is_symlink() and os.readlink(path).endswith("/" + name):
+                return True
+    return False
+
+
+def service_running(name):
+    for pid in Path("/proc").iterdir():
+        if not pid.name.isdigit():
+            continue
+        try:
+            comm = (pid / "comm").read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            continue
+        if comm == name:
+            return True
+    return False
+
+
+def firewall_active():
+    if not have("ufw"):
+        return False
+    try:
+        res = subprocess.run(["ufw", "status"], capture_output=True, text=True)
+        return "Status: active" in (res.stdout or "")
+    except OSError:
+        return False
+
+
+def ssh_root_disabled():
+    cfg = (read("/etc/ssh/sshd_config.d/99-clover-server.conf") + "\n" + read("/etc/ssh/sshd_config")).lower()
+    if "permitrootlogin no" in cfg:
+        return True
+    return "permitrootlogin yes" not in cfg and bool(cfg.strip())
+
+
+def human_time(seconds):
+    seconds = int(seconds)
+    days, rem = divmod(seconds, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+    if days:
+        return f"{days}d {hours}h {minutes}m"
+    if hours:
+        return f"{hours}h {minutes}m"
+    return f"{minutes}m"
+
+
+def cmd_status():
+    print(paint(f"{APP_NAME} {APP_VERSION}", "\033[1;36m"))
+    print(f"  Host:        {socket.gethostname()}")
+    print(f"  Edition:     {edition_name()}")
+    print(f"  Kernel:      {platform.release()}")
+    init = read("/proc/1/comm", "").strip()
+    if not init:
+        try:
+            init = os.readlink("/proc/1/exe").rsplit("/", 1)[-1]
+        except OSError:
+            init = "?"
+    print(f"  Init (PID 1): {init} (SysVinit default; runit optional)")
+    try:
+        uptime = int(float(read("/proc/uptime", "0").split()[0]))
+        print(f"  Uptime:      {human_time(uptime)}")
+    except (ValueError, IndexError):
+        pass
+    try:
+        mem = {}
+        for line in read("/proc/meminfo").splitlines():
+            key, _, rest = line.partition(":")
+            mem[key] = int(rest.strip().split()[0])
+        total = mem.get("MemTotal", 0)
+        avail = mem.get("MemAvailable", mem.get("MemFree", 0))
+        if total:
+            print(f"  Memory:      {avail / 1048576:.1f} GB free of {total / 1048576:.1f} GB")
+    except (ValueError, IndexError):
+        pass
+    try:
+        st = os.statvfs("/")
+        total = st.f_blocks * st.f_frsize
+        free = st.f_bavail * st.f_frsize
+        print(f"  Disk /:      {free / 1073741824:.1f} GB free of {total / 1073741824:.1f} GB")
+    except OSError:
+        pass
+    admins = []
+    for line in read("/etc/group").splitlines():
+        parts = line.split(":")
+        if len(parts) >= 4 and parts[0] in ("sudo", "adm", "wheel"):
+            admins.extend(x for x in parts[3].split(",") if x)
+    admins = sorted(set(admins))
+    print(f"  Admin users: {', '.join(admins) if admins else '(none in sudo/adm)'}")
+    print(f"  Firewall:    {'active (UFW)' if firewall_active() else 'not active / UFW not installed'}")
+    print(f"  SSH:         {'running' if service_running('sshd') or service_running('ssh') else 'not running'} · boot: {'enabled' if service_enabled('ssh') else 'disabled'}")
+    apt_ok = Path("/usr/lib/clover/apt-guard").is_file() and Path("/etc/apt/apt.conf.d/99clover-guard").is_file()
+    rm_ok = Path("/usr/local/bin/rm").is_file() and Path("/usr/local/bin/clover-safety").is_file()
+    print(f"  APT guard:   {'OK' if apt_ok else 'MISSING'}")
+    print(f"  Shell guard: {'OK' if rm_ok else 'MISSING'} (rm, dd, mkfs, chmod, chown, sudo)")
+    print("  Profiles:")
+    for name, prof in PROFILES.items():
+        installed = sum(1 for p in prof["pkgs"] if shutil.which("dpkg-query") and package_installed(p))
+        print(f"    {name:<8} {installed}/{len(prof['pkgs'])} packages · {prof['title']}")
+    print("\nNext steps:")
+    print("  clover-enterprise audit          read-only checklist")
+    print("  clover-enterprise plan office    exact commands for a profile")
+    print("  sudo clover-enterprise apply office|server|homelab")
+    return 0
+
+
+def package_installed(name):
+    try:
+        res = subprocess.run(["dpkg-query", "-W", "-f=${Status}", name],
+                             capture_output=True, text=True)
+        return res.returncode == 0 and "install ok installed" in (res.stdout or "")
+    except OSError:
+        return False
+
+
+def cmd_audit():
+    print(paint(f"{APP_NAME} {APP_VERSION} - enterprise audit", "\033[1;36m"))
+    findings = []
+
+    def add(ok, text, todo):
+        mark = paint("OK  ", "\033[1;32m") if ok else paint("TODO", "\033[1;33m")
+        print(f"  [{mark}] {text}")
+        if not ok:
+            findings.append(todo)
+
+    apt_ok = Path("/usr/lib/clover/apt-guard").is_file() and Path("/etc/apt/apt.conf.d/99clover-guard").is_file()
+    add(apt_ok, "APT guard active (blocks systemd/snap and base removal)", "clover-enterprise apply server")
+    add(Path("/usr/local/bin/rm").is_file() and Path("/usr/local/bin/clover-safety").is_file(),
+        "Shell safety guard active (rm/dd/mkfs/sudo)", "clover-enterprise apply server")
+    add(firewall_active(), "UFW firewall active", "clover-enterprise apply server")
+    add(service_enabled("ssh") and service_running("ssh") or service_running("sshd"),
+        "SSH installed and enabled at boot", "clover-enterprise apply server")
+    add(ssh_root_disabled(), "SSH root login disabled", "clover-enterprise apply server")
+    add(Path("/etc/apt/apt.conf.d/20auto-upgrades").is_file(),
+        "unattended-upgrades configured", "clover-enterprise apply server")
+    add(have("fail2ban-client") or Path("/usr/sbin/fail2ban-server").exists(),
+        "fail2ban installed", "clover-enterprise apply server")
+    add(Path("/etc/sysctl.d/99-clover-server-hardening.conf").is_file(),
+        "Kernel/network hardening sysctl applied", "clover-enterprise apply server")
+    add(service_enabled("cron"), "cron enabled at boot", "clover-server service enable cron")
+    add(Path("/etc/apt/sources.list.d/clover.list").is_file(),
+        "Clover signed repository configured", "clover-update")
+    add(have("timeshift") or have("borgbackup") or have("borg"),
+        "Backup tool installed (Timeshift or Borg)", "clover-enterprise apply office")
+    add(Path("/usr/local/bin/clover-safety").is_file(),
+        "clover-safety available for status/override", "clover-enterprise apply server")
+    add(package_installed("libreoffice-writer") or package_installed("libreoffice-core"),
+        "Office suite installed", "clover-enterprise apply office")
+    print()
+    if findings:
+        print(f"  {len(findings)} item(s) to do. Suggested commands:")
+        for cmd in sorted(set(findings)):
+            print(f"    sudo {cmd}")
+        print("  Read-only audit: nothing was changed.")
+    else:
+        print("  All checks passed.")
+    return 0
+
+
+def cmd_list():
+    print(paint(f"{APP_NAME} {APP_VERSION} - profiles", "\033[1;36m"))
+    for name, prof in PROFILES.items():
+        print(f"\n{name}: {prof['title']}")
+        print(f"  {prof['desc']}")
+        print("  Packages: " + ", ".join(prof["pkgs"]))
+        if prof["services"]:
+            print("  Services: " + ", ".join(prof["services"]))
+        print("  Note: " + prof["note"])
+    print("\nCommands: clover-enterprise plan PROFILE | sudo clover-enterprise apply PROFILE")
+    return 0
+
+
+def _profile(args):
+    if not args:
+        print("Usage: clover-enterprise plan|apply office|server|homelab", file=sys.stderr)
+        return 2
+    name = args[0]
+    if name not in PROFILES:
+        print(f"Unknown profile: {name} (choose: {', '.join(PROFILES)})", file=sys.stderr)
+        return 2
+    return name
+
+
+def cmd_plan(args):
+    name = _profile(args)
+    if not name:
+        return 2
+    global DRY
+    was_dry = DRY
+    DRY = True
+    try:
+        return _apply(name, plan_only=True)
+    finally:
+        DRY = was_dry
+
+
+def cmd_apply(args):
+    name = _profile(args)
+    if not name:
+        return 2
+    need_root()
+    print(paint(f"{APP_NAME} {APP_VERSION} - apply {name}", "\033[1;36m"))
+    return _apply(name, plan_only=False)
+
+
+def _apply(name, plan_only=False):
+    prof = PROFILES[name]
+    print(f"Profile: {name} - {prof['title']}")
+    print(prof["desc"])
+    print()
+    run(["apt-get", "update"], check=not DRY)
+    run(["apt-get", "install", "-y", "--no-install-recommends"] + prof["pkgs"], check=not DRY)
+    for svc in prof["services"]:
+        script = Path("/etc/init.d", svc)
+        if plan_only or DRY or script.exists():
+            run(["update-rc.d", svc, "defaults"])
+            if script.exists() or plan_only or DRY:
+                run([str(script), "start"])
+    if prof["harden"]:
+        server = "/usr/local/bin/clover-server"
+        if plan_only or DRY or os.path.exists(server):
+            run([server, "enterprise", "harden"])
+    print()
+    print("Done." if not (plan_only or DRY) else "Dry run: no changes were made.")
+    print(prof["note"])
+    return 0
+
+
+def print_help():
+    print(__doc__.strip())
+
+
+def main():
+    global DRY
+    args = sys.argv[1:]
+    if "--dry-run" in args:
+        DRY = True
+        args = [a for a in args if a != "--dry-run"]
+    if not args or args[0] in ("-h", "--help"):
+        print_help()
+        return 0
+    if args[0] == "--version":
+        print(f"{APP_NAME} {APP_VERSION}")
+        return 0
+    cmd, rest = args[0], args[1:]
+    if cmd == "status":
+        return cmd_status()
+    if cmd == "audit":
+        return cmd_audit()
+    if cmd in ("list", "profiles"):
+        return cmd_list()
+    if cmd == "plan":
+        return cmd_plan(rest)
+    if cmd == "apply":
+        return cmd_apply(rest)
+    print(f"Unknown command: {cmd} (try --help)", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -108,6 +108,7 @@ CAT_PT = {
     "settings": "Configurações",
     "tools": "Ferramentas",
     "everyone": "Clover For Everyone",
+    "enterprise": "Empresas e servidores",
 }
 
 UI_PT = {
@@ -298,6 +299,7 @@ CAT_DESC_PT = {
     "software": "Escritório, jogos, desenvolvimento, design e codecs",
     "appearance": "Clover Breath (padrão, baseado no Manjaro Breath) e o visual Breeze opcional",
     "everyone": "Conjuntos prontos para estudante, escritório, músico, gamer e infraestrutura de redes",
+    "enterprise": "Empresas, escritórios, servidores, administradores e homelabs",
     "system": "Atualizações, boot, conserto, limpeza e backups",
     "network": "Wi-Fi, Bluetooth, impressoras e Flatpak",
     "security": "Firewall, hardening, proteção de dados e backups",
@@ -551,6 +553,12 @@ ACTION_PT = {
     "accounts": ("Usuários e grupos", "Lista as contas locais com UID, pasta pessoal, shell e grupos, e abre as configurações de Usuários do KDE para adicionar contas, trocar senhas e imagens.", "Contas"),
     "hardening": ("Segurança e hardening", "Firewall (UFW), estado dos serviços e atalhos de proteção. No Clover Server mostra também os helpers do servidor; no Summit, o foco em estabilidade LTS.", "Segurança"),
     "server": ("Clover Server (helpers)", "Abre o clover-server: status, serviços, SSH, firewall e helpers de homelab da edição Server.", "Servidor"),
+    "safety": ("Proteção contra acidentes (APT, rm, dd)", "Mostra as proteções: guarda do APT (sem systemd/snap e sem remover a base), wrapper do rm e funções interativas para sudo/rm/dd/mkfs/chmod/chown. Para executar mesmo assim: CLOVER_ALLOW_DESTRUCTIVE=1 comando.", "Proteção"),
+    "enterprise": ("Painel enterprise", "Mostra computador, edição, kernel, tempo ligado, memória, disco, administradores, firewall, SSH, proteções e perfis enterprise instalados. Para empresas, escritórios, servidores e homelabs.", "Enterprise"),
+    "enterprise-audit": ("Auditoria enterprise (somente leitura)", "Verifica proteções do APT e do shell, firewall, SSH, fail2ban, atualizações automáticas, backups, suíte de escritório e repositório Clover; mostra OK/TODO e os próximos comandos exatos.", "Auditoria"),
+    "enterprise-office": ("Escritório e empresas (estações de trabalho)", "Instala LibreOffice, fontes compatíveis com Word, KeePassXC, HomeBank, PDF Arranger, qpdf, OCRmyPDF, Simple Scan, rsync e Timeshift para escritórios e empresas.", "Escritório"),
+    "enterprise-server": ("Perfil servidor (SSH, firewall, hardening)", "Instala os helpers do Clover Server, OpenSSH, UFW, fail2ban, unattended-upgrades, chrony, Borg, tmux e htop, ativa o SSH no boot e aplica o hardening de SSH, kernel e firewall.", "Servidor"),
+    "enterprise-homelab": ("Perfil homelab (arquivos, web e backup)", "Instala os helpers do Clover Server, OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances, tmux e htop, com os serviços ativados no boot para um laboratório em casa.", "Homelab"),
 }
 
 # --- Ajuda (clover-help) em pt-BR: tid -> (titulo, texto) ---
@@ -588,8 +596,12 @@ O Clover Breath é construído sobre o Manjaro Breath
     pelo KDE Discover.
 Só os esquemas de cor, estilos Plasma e temas globais Clover Breath estão
 instalados (Clover Breath, Clover Breath Light e Clover Breath Dark), sem
-entradas Breath duplicadas no KDE. O papel de parede padrão é o Emerald Coast,
-no Plasma e no SDDM (o Bamboo e os outros papéis do Manjaro Breath continuam inclusos).
+entradas Breath duplicadas no KDE. O papel de parede padrão é o Coast of
+Emerald, no GRUB 2, no Plasma, no SDDM e no splash do KDE, com 45 imagens do
+Clover e os papéis do Manjaro Breath (Bamboo, Bamboo at Night, North e
+Foreland). O pack de papéis do Clover Breath (nos temas CloverBreath) tem
+Coast of Emerald, Emerald Coast, Bliss, Lake e Yosemite Valley Daytime/Nighttime,
+além dos outros papéis do Clover na grade comum.
 
 A tipografia é alinhada de propósito: Noto Sans 10 no Qt e no GTK, DejaVu
 Sans Mono 10 no perfil Clover do Konsole, hinting hintslight/RGB e 96 DPI
@@ -609,11 +621,13 @@ visuais. Abra Central Clover > Aparência e clique num tema, ou rode:
 O clover-look troca na hora o esquema de cores, os ícones Breeze, a decoração
 Breeze, o estilo Plasma e o tema GTK. Sem logout e sem reiniciar.
 
-Papéis de parede: 41 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Emerald Coast, Bliss, Lake, Yosemite Valley Daytime, Yosemite Valley Nighttime, Islands e Matterhorn). O padrão
-é o Emerald Coast, no desktop do Plasma e na tela de login do SDDM
-(tema Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
-de parede e escolha qualquer imagem do Clover (Clover, Emerald Coast, Bliss,
-Lake, Yosemite Valley e outras).
+Papéis de parede: 45 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock, imagens do projeto, Coast of Emerald, Noronha, Snowfall, Sugarloaf e Bliss atualizado). O padrão
+é o Coast of Emerald, no GRUB 2, no desktop do Plasma, na tela de login do SDDM
+(tema Breeze) e no splash do KDE. O pack do Clover Breath (temas CloverBreath)
+traz Coast of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley Daytime e
+Yosemite Valley Nighttime. Clique com o botão direito no desktop > Configurar
+Desktop > Papel de parede e escolha qualquer imagem do Clover (Clover, Coast
+of Emerald, Emerald Coast, Bliss, Lake, Yosemite Valley e outras).
 
 Usar o papel de parede atual do Plasma na tela de login:
   clover-wallpaper-sync
@@ -847,6 +861,41 @@ No terminal:
   free -h
   lspci -k
   lsusb
+"""),
+    "enterprise": ("Empresas, servidores e homelabs", """Clover para empresas, escritórios, servidores e homelabs
+
+Uma central para trabalho sério e para diversão:
+  clover-enterprise                painel (computador, disco, memória, proteções)
+  clover-enterprise audit          checklist somente leitura (OK / TODO)
+  clover-enterprise list           perfis e pacotes
+  clover-enterprise plan office    comandos exatos, não altera nada
+  sudo clover-enterprise apply office
+  sudo clover-enterprise apply server
+  sudo clover-enterprise apply homelab
+
+Perfis:
+  office    LibreOffice, fontes compatíveis com Word, KeePassXC, HomeBank,
+            PDF Arranger, qpdf, OCRmyPDF, Simple Scan, rsync e Timeshift.
+  server    Helpers do Clover Server, OpenSSH, firewall UFW, fail2ban,
+            unattended-upgrades, chrony, Borg, tmux, htop, login root do SSH
+            desativado, hardening de kernel/rede e firewall ativado.
+  homelab   OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances, tmux e htop,
+            com os serviços ativados no boot.
+
+O Clover Server (clover-server) também gerencia serviços, SSH, firewall,
+usuários, compartilhamentos Samba e apps de homelab. Todos os comandos usam
+SysVinit (update-rc.d e /etc/init.d), nunca systemctl. Use --dry-run para ver
+cada comando antes. Abra Central Clover > Empresas e servidores para as mais
+das mesmas ações com um clique.
+
+Proteções contra acidentes:
+  - A guarda do APT bloqueia systemd, snap e a remoção dos pacotes da base.
+  - rm, dd, mkfs, wipefs, fdisk, parted, chmod e chown são verificados antes
+    de rodar; rm -rf /, rm -rf /etc, dd of=/dev/sda e chmod -R 777 / são
+    bloqueados, inclusive via sudo.
+  - Veja o estado com: clover-safety status
+  - Para executar mesmo assim: CLOVER_ALLOW_DESTRUCTIVE=1 comando
+    e no APT: CLOVER_ALLOW_BREAK=1 apt ...
 """),
     "install": ("Instalar no disco e criar o pendrive", """Instalar o Clover no disco
 

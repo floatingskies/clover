@@ -7,7 +7,7 @@ static assets. Used by .github/workflows/pages.yml (clover-devel/site) and for
 local previews.
 
 Usage:
-  python3 build.py --out public --version 26.12.15 --count 22
+  python3 build.py --out public --version 26.12.16 --count 22
 """
 import argparse
 import shutil
@@ -20,7 +20,7 @@ PLACEHOLDERS = ("{{CLOVER_VERSION}}", "{{REPO_PACKAGE_COUNT}}")
 def main() -> int:
     ap = argparse.ArgumentParser(description="Render the Clover website")
     ap.add_argument("--out", required=True, help="output directory (published as-is)")
-    ap.add_argument("--version", required=True, help="Clover version, e.g. 26.12.15")
+    ap.add_argument("--version", required=True, help="Clover version, e.g. 26.12.16")
     ap.add_argument("--count", required=True, help="number of packages in the APT repository")
     args = ap.parse_args()
 

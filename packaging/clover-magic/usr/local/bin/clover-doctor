@@ -391,10 +391,22 @@ else
     warn "SDDM Breeze theme has no configuration in $SDDM_CONF (run: sudo clover-wallpaper-sync)."
 fi
 WP_COUNT="$(find /usr/share/backgrounds/clover -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' \) 2>/dev/null | wc -l)"
-if [ "$WP_COUNT" -ge 41 ] && [ -d /usr/share/wallpapers/Clover ] && [ -d /usr/share/wallpapers/Clover-emerald-coast ]; then
-    ok "Wallpapers installed: $WP_COUNT Clover images + Emerald Coast (default) in the Plasma wallpaper selector."
+if [ "$WP_COUNT" -ge 45 ] && [ -d /usr/share/wallpapers/Clover ] && [ -d /usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald ]; then
+    ok "Wallpapers installed: $WP_COUNT Clover images + Coast of Emerald (default) in the Clover Breath pack."
 else
     warn "Clover wallpapers incomplete ($WP_COUNT found; reinstall clover-base-config)."
+fi
+
+# --- 7c. Anti-mistake safety guards ---
+if [ -x /usr/lib/clover/apt-guard ] && [ -r /etc/apt/apt.conf.d/99clover-guard ]; then
+    ok "APT safety guard active: systemd/snap installs and base removal are blocked (clover-apt-guard)."
+else
+    warn "APT safety guard missing: systemd/snap and base removal are not blocked (run: sudo apt install --reinstall clover-apt-guard)."
+fi
+if [ -x /usr/local/bin/rm ] && [ -x /usr/local/bin/clover-safety ] && [ -r /etc/profile.d/clover-safety.sh ]; then
+    ok "Shell safety guard active: rm -rf /, dd/mkfs on disks and recursive chmod/chown are blocked."
+else
+    warn "Shell safety guard missing: rm -rf / and dd to disks are not blocked (run: sudo apt install --reinstall clover-apt-guard)."
 fi
 
 # --- 8. elogind, audio (PipeWire), session and screen lock ---

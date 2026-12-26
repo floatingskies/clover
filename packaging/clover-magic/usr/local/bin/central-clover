@@ -63,7 +63,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.15"
+APP_VERSION = "26.12.16"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"
@@ -175,7 +175,8 @@ CATEGORIES = [
     ("everyone", "Clover For Everyone", "Ready-made setups: student, office, musician, gamer and infrastructure"),
     ("system", "System", "Updates, boot, repair, cleanup and backups"),
     ("network", "Network", "Wi-Fi, Bluetooth, printers and Flatpak"),
-    ("security", "Security and hardening", "Firewall, hardening, data protection and backups"),
+    ("security", "Security and hardening", "Firewall, safety guards, hardening, data protection and backups"),
+    ("enterprise", "Enterprise and servers", "Companies, offices, servers, sysadmins and homelabs"),
     ("settings", "Settings", "Configure everything: display, sound, keyboard, users, language and more"),
     ("tools", "Tools", "Diagnostics, services, init, recovery, help and installer"),
 ]
@@ -190,6 +191,7 @@ CAT_ICONS = {
     "system": "preferences-system",
     "network": "network-wireless",
     "security": "security-high",
+    "enterprise": "network-server",
     "settings": "preferences-other",
     "tools": "utilities-system-monitor",
 }
@@ -356,7 +358,7 @@ ACTIONS = [
         "title": "Clover Store (Yogurt)",
         "desc": "Opens Yogurt, the Clover Store: search, install, remove and update APT packages, local .deb files and Flatpak apps in one window. Updates are checked and installed by Yogurt, which shows the exact command. KDE Discover stays as an optional legacy fallback.",
         "cat": "software",
-        "icon": "system-software-install",
+        "icon": "yogurt",
         "badge": "Store",
         "pkgs": ["yogurt"],
         "cmd": "/usr/local/bin/yogurt-gui",
@@ -367,7 +369,7 @@ ACTIONS = [
         "title": "Yogurt package manager",
         "desc": "Opens Yogurt, the unified package manager of Clover: search, inspect, install, remove, update and upgrade packages from APT, Flatpak, Homebrew and AM, and build .deb packages from GitHub/GitLab releases. The terminal helper shows the exact command.",
         "cat": "software",
-        "icon": "system-software-install",
+        "icon": "yogurt",
         "badge": "APT",
         "pkgs": ["yogurt"],
         "cmd": "/usr/local/bin/yogurt-gui",
@@ -1053,6 +1055,69 @@ ACTIONS = [
         "page": "hardening",
     },
     {
+        "id": "safety",
+        "title": "Safety guard (APT, rm, dd)",
+        "desc": "Shows the anti-mistake protections: APT guard (no systemd/snap and no removal of the base), rm wrapper and interactive guards for sudo/rm/dd/mkfs/chmod/chown.",
+        "cat": "security",
+        "icon": "security-high",
+        "badge": "Safety",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/clover-safety status",
+        "user": True,
+    },
+    # --------------------------- Enterprise and servers ---------------------------
+    {
+        "id": "enterprise",
+        "title": "Enterprise dashboard",
+        "desc": "Shows host, edition, kernel, uptime, memory, disk, admin users, firewall, SSH, safety guards and installed enterprise profiles. For companies, offices, servers and homelabs.",
+        "cat": "enterprise",
+        "icon": "network-server",
+        "badge": "Enterprise",
+        "pkgs": [],
+        "tool": "/usr/local/bin/clover-enterprise",
+    },
+    {
+        "id": "enterprise-audit",
+        "title": "Enterprise audit (read only)",
+        "desc": "Checks APT/shell safety guards, firewall, SSH, fail2ban, unattended-upgrades, backups, office suite and Clover repository; shows OK/TODO and the exact next commands.",
+        "cat": "enterprise",
+        "icon": "security-high",
+        "badge": "Audit",
+        "pkgs": [],
+        "cmd": "/usr/local/bin/clover-enterprise audit",
+        "user": True,
+    },
+    {
+        "id": "enterprise-office",
+        "title": "Office and company workstations",
+        "desc": "Installs LibreOffice, Word-compatible fonts, KeePassXC, HomeBank, PDF Arranger, qpdf, OCRmyPDF, Simple Scan, rsync and Timeshift for offices and companies.",
+        "cat": "enterprise",
+        "icon": "applications-office",
+        "badge": "Office",
+        "pkgs": ["libreoffice-writer", "keepassxc", "homebank"],
+        "cmd": "/usr/local/bin/clover-enterprise apply office",
+    },
+    {
+        "id": "enterprise-server",
+        "title": "Server profile (SSH, firewall, hardening)",
+        "desc": "Installs Clover Server helpers, OpenSSH, UFW, fail2ban, unattended-upgrades, chrony, Borg, tmux and htop, enables SSH at boot and applies SSH/kernel/firewall hardening.",
+        "cat": "enterprise",
+        "icon": "network-server",
+        "badge": "Server",
+        "pkgs": ["openssh-server", "ufw", "fail2ban"],
+        "cmd": "/usr/local/bin/clover-enterprise apply server",
+    },
+    {
+        "id": "enterprise-homelab",
+        "title": "Homelab profile (files, web and backup)",
+        "desc": "Installs Clover Server helpers, OpenSSH, UFW, Samba, NFS, Avahi, Borg, Glances, tmux and htop, with the services enabled at boot for a home lab.",
+        "cat": "enterprise",
+        "icon": "network-server",
+        "badge": "Homelab",
+        "pkgs": ["samba", "nfs-kernel-server"],
+        "cmd": "/usr/local/bin/clover-enterprise apply homelab",
+    },
+    {
         "id": "server",
         "title": "Clover Server helpers",
         "desc": "Opens clover-server: status, services, SSH, firewall and homelab helpers of the Server edition.",
@@ -1077,7 +1142,7 @@ def profile_actions(profile=None):
     if clover_ui is None:
         return list(ACTIONS)
     return [a for a in ACTIONS if clover_ui.action_enabled(a, profile or PROFILE)]
-SHORTCUT_IDS = ["store", "work", "update", "updates", "repositories", "migrar", "init", "doctor", "office", "kernel", "theme-breeze", "zram", "rescue", "hardening"]
+SHORTCUT_IDS = ["store", "work", "update", "updates", "repositories", "migrar", "doctor", "office", "hardening", "safety", "enterprise", "rescue"]
 
 
 # ---------------------------------------------------------------------------

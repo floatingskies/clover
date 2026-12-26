@@ -1,0 +1,14 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Clover GNU/Linux"
+            }
+        ],
+        "Description": "Noronha - Clover wallpaper",
+        "Id": "Clover-noronha",
+        "License": "Clover Project",
+        "Name": "Noronha"
+    },
+    "X-KDE-PluginInfo-Name": "Clover-noronha"
+}

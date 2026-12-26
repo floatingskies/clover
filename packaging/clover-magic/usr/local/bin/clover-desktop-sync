@@ -144,25 +144,35 @@ for name in central-clover.desktop clover-help.desktop clover-rescue.desktop clo
         cp "$src" "$dst" 2>/dev/null || true
         chmod 0755 "$dst" 2>/dev/null || true
         fix_owner "$dst"
+    elif [ "$name" = "central-clover.desktop" ] && grep -qE '^(Name|Name\[pt_BR\])=(Clover Control Center|Central de Controle do Clover)' "$dst" 2>/dev/null; then
+        # Rotulo curto "Central Clover" para nao cortar na Area de Trabalho.
+        cp "$src" "$dst" 2>/dev/null || true
+        chmod 0755 "$dst" 2>/dev/null || true
+        fix_owner "$dst"
+    elif [ "$name" = "clover-store.desktop" ] && grep -q '^Icon=system-software-install' "$dst" 2>/dev/null; then
+        # Clover Store passa a usar o icone proprio do Yogurt.
+        cp "$src" "$dst" 2>/dev/null || true
+        chmod 0755 "$dst" 2>/dev/null || true
+        fix_owner "$dst"
     fi
 done
 
-# Migra o papel de parede padrao antigo (Bamboo) para o novo padrao
-# (Emerald Coast), sem tocar em escolhas personalizadas. Roda no login e no
+# Migra o papel de parede padrao antigo (Bamboo / Emerald Coast) para o
+# novo padrao (Coast of Emerald), sem tocar em escolhas personalizadas. Roda no login e no
 # clover-migrate, entao instalacoes existentes recebem o novo padrao na
 # proxima atualizacao.
-NEW_WALLPAPER="${CLOVER_DEFAULT_WALLPAPER:-/usr/share/backgrounds/clover/clover-emerald-coast.jpg}"
+NEW_WALLPAPER="${CLOVER_DEFAULT_WALLPAPER:-/usr/share/backgrounds/clover/clover-coast-of-emerald.jpg}"
 PLASMA_CONF="$TARGET_HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
 WALLPAPER_MIGRATED=0
-if [ -f "$PLASMA_CONF" ] && grep -qE '^Image=.*Bamboo' "$PLASMA_CONF" && [ -f "$NEW_WALLPAPER" ]; then
+if [ -f "$PLASMA_CONF" ] && grep -qE '^Image=.*(Bamboo|Clover-emerald-coast)' "$PLASMA_CONF" && [ -f "$NEW_WALLPAPER" ]; then
     if python3 - "$PLASMA_CONF" <<'PY'
 import os, sys
 path = sys.argv[1]
 lines = open(path, encoding='utf-8', errors='replace').read().splitlines()
 out, changed = [], False
 for line in lines:
-    if line.startswith('Image=') and 'Bamboo' in line:
-        out.append('Image=/usr/share/wallpapers/Clover-emerald-coast/')
+    if line.startswith('Image=') and ('Bamboo' in line or 'Clover-emerald-coast' in line):
+        out.append('Image=/usr/share/plasma/desktoptheme/CloverBreath/wallpapers/Clover-coast-of-emerald/contents/images/1920x1080.jpeg')
         changed = True
     else:
         out.append(line)

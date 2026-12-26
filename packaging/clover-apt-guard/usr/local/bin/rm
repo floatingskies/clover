@@ -1,0 +1,7 @@
+#!/bin/sh
+# Clover wrapper for rm: blocks rm -rf / and essential directories first.
+GUARD=/usr/local/bin/clover-safety
+if [ -x "$GUARD" ]; then
+    "$GUARD" check rm "$@" || exit $?
+fi
+exec /bin/rm "$@"

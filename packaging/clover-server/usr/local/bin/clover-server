@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "Clover Server"
-APP_VERSION = "26.12.15"
+APP_VERSION = "26.12.16"
 EDITION_FILE = Path("/etc/clover/edition")
 SSH_DROPIN = Path("/etc/ssh/sshd_config.d/99-clover-server.conf")
 SYSCTL_DROPIN = Path("/etc/sysctl.d/99-clover-server-hardening.conf")

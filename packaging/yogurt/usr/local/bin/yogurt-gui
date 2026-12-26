@@ -190,7 +190,30 @@ def run_gui(initial_search=None):
         "spectacle": "spectacle", "ark": "ark", "kcalc": "kcalc",
         "systemsettings": "systemsettings", "htop": "htop", "fastfetch": "fastfetch",
         "neofetch": "neofetch", "gparted": "gparted", "transmission": "transmission",
-        "qbittorrent": "qbittorrent",
+        "qbittorrent": "qbittorrent", "thunderbird-esr": "thunderbird",
+        "firefox-esr": "firefox-esr", "firefox": "firefox-esr",
+        "libreoffice-base": "libreoffice-base", "libreoffice-math": "libreoffice-math",
+        "libreoffice-base-core": "libreoffice-base", "libreoffice-common": "libreoffice-startcenter",
+        "libreoffice-gtk3": "libreoffice-startcenter", "libreoffice-core": "libreoffice-startcenter",
+        "obs": "obs-studio", "obs-studio": "obs-studio", "zoom": "zoom",
+        "zoom-client": "zoom", "onlyoffice-desktopeditors": "onlyoffice",
+        "gimp": "gimp", "gimp-python": "gimp", "krita": "krita", "kdenlive": "kdenlive",
+        "audacity": "audacity", "inkscape": "org.inkscape.Inkscape",
+        "blender": "blender", "darktable": "darktable", "kolorpaint": "krita",
+        "godot": "godot", "godot3": "godot", "jetbrains-idea": "idea",
+        "code": "code", "codium": "codium", "vscodium": "codium", "helix": "helix",
+        "mpv": "mpv", "vlc": "vlc", "rhythmbox": "rhythmbox", "clementine": "clementine",
+        "elisa": "elisa", "smplayer": "smplayer", "pitivi": "pitivi", "ktechlab": "ktechlab",
+        "okular": "okular", "evince": "org.gnome.Evince", "zathura": "zathura",
+        "firefox": "firefox-esr", "chromium": "chromium", "epiphany-browser": "web-browser",
+        "midori": "web-browser", "falkon": "falkon", "qutebrowser": "qutebrowser",
+        "filezilla": "filezilla", "remmina": "remmina", "wireshark": "wireshark",
+        "nm-connection-editor": "network-workgroup", "virt-manager": "virt-manager",
+        "virtualbox": "virtualbox", "qemu-system-x86": "qemu",
+        "docker.io": "docker", "podman": "podman", "k3b": "k3b", "brasero": "brasero",
+        "xarchiver": "xarchiver", "ark": "ark", "thunar": "Thunar",
+        "nautilus": "org.gnome.Nautilus", "dolphin": "system-file-manager",
+        "org.kde.dolphin": "system-file-manager", "fish": "utilities-terminal",
     }
     flatpak_icons = {
         "org.mozilla.firefox": "firefox-esr", "org.videolan.vlc": "vlc",
@@ -203,6 +226,17 @@ def run_gui(initial_search=None):
         "org.kde.kdenlive": "kdenlive", "com.obsproject.studio": "obs",
         "com.visualstudio.code": "code", "org.gnome.calculator": "org.gnome.Calculator",
         "org.gnome.nautilus": "org.gnome.Nautilus", "org.gnome.gedit": "org.gnome.TextEditor",
+        "org.mozilla.thunderbird": "thunderbird", "com.google.Chrome": "google-chrome",
+        "org.chromium.Chromium": "chromium", "com.visualstudio.code.oss": "vscodium",
+        "com.jetbrains.IntelliJ-IDEA-Community": "idea", "org.keepassxc.KeePassXC": "keepassxc",
+        "org.libreoffice.LibreOffice.writer": "libreoffice-writer",
+        "org.libreoffice.LibreOffice.calc": "libreoffice-calc",
+        "org.libreoffice.LibreOffice.impress": "libreoffice-impress",
+        "org.gnome.Nautilus": "org.gnome.Nautilus", "org.gnome.gedit": "org.gnome.TextEditor",
+        "org.telegram.desktop": "telegram", "com.discordapp.Discord": "discord",
+        "com.obsproject.Studio": "obs-studio", "org.audacityteam.Audacity": "audacity",
+        "org.kde.okular": "okular", "org.kde.gwenview": "gwenview",
+        "org.kde.ark": "ark", "org.kde.dolphin": "system-file-manager",
     }
     desktop_cache = {"map": None}
     appstream_cache = {"map": None}
@@ -285,59 +319,230 @@ def run_gui(initial_search=None):
         return mapping
 
     def appstream_icons():
-        """Map Debian package names and app IDs to real icons from AppStream data."""
+        """Map Debian package names and app IDs to real icons from AppStream.
+
+        Sources: installed metainfo XML (with cached icon files), AppStream
+        XML catalogs and the DEP-11 YAML catalog downloaded by
+        clover-store-catalog (with /var/lib/swcatalog/icons).
+        """
         if appstream_cache["map"] is not None:
             return appstream_cache["map"]
+        import gzip
+        import re as _re
         mapping = {}
-        dirs = [
-            "/usr/share/metainfo", "/usr/share/appdata",
-            "/usr/local/share/metainfo", "/usr/local/share/appdata",
+
+        def put(keys, icon):
+            if not icon:
+                return
+            for key in keys:
+                k = str(key or "").strip().lower()
+                if k.endswith(".desktop"):
+                    k = k[:-8]
+                if k and k not in mapping:
+                    mapping[k] = icon
+
+        # Index cached AppStream icons by file name and stem.
+        cached_icons = {}
+        icon_roots = [
+            "/var/lib/swcatalog/icons", "/var/lib/app-info/icons",
+            "/usr/share/app-info/icons", "/usr/local/share/app-info/icons",
         ]
-        for d in dirs:
+        for root in icon_roots:
+            if not os.path.isdir(root):
+                continue
+            for dp, _dn, fns in os.walk(root):
+                for fn in fns:
+                    low = fn.lower()
+                    if not low.endswith((".png", ".svg", ".xpm")):
+                        continue
+                    stem = low.rsplit(".", 1)[0]
+                    path = os.path.join(dp, fn)
+                    cached_icons.setdefault(low, path)
+                    cached_icons.setdefault(stem, path)
+
+        def cached_or_name(cand):
+            cand = str(cand or "").strip()
+            if not cand:
+                return ""
+            if cand.startswith("/") and os.path.isfile(cand):
+                return cand
+            base = os.path.basename(cand)
+            low = base.lower()
+            stem = low.rsplit(".", 1)[0] if "." in low else low
+            if low in cached_icons:
+                return cached_icons[low]
+            if stem in cached_icons:
+                return cached_icons[stem]
+            # A stock/theme icon name (for example gimp or org.gimp.GIMP).
+            if base.lower().endswith((".png", ".svg")):
+                return stem
+            return base
+
+        # Installed AppStream metadata XML.
+        xml_sources = []
+        for d in ("/usr/share/metainfo", "/usr/share/appdata",
+                  "/usr/local/share/metainfo", "/usr/local/share/appdata",
+                  "/var/lib/app-info/xmls", "/var/lib/swcatalog/xml",
+                  "/usr/share/app-info/xmls"):
             try:
                 entries = sorted(os.listdir(d))
             except OSError:
                 continue
             for fn in entries:
-                if not fn.endswith(".xml"):
-                    continue
-                try:
-                    root = ET.parse(os.path.join(d, fn)).getroot()
-                except Exception:
+                if fn.endswith((".xml", ".xml.gz")) or fn.endswith("-components.xml"):
+                    xml_sources.append(os.path.join(d, fn))
+        for path in xml_sources:
+            try:
+                if path.endswith(".gz"):
+                    with gzip.open(path, "rb") as fh:
+                        data = fh.read()
+                    root = ET.fromstring(data)
+                else:
+                    root = ET.parse(path).getroot()
+            except Exception:
+                continue
+            for comp in root.iter():
+                tag = comp.tag.rsplit("}", 1)[-1]
+                if tag not in ("component", "application"):
                     continue
                 icon = ""
-                for el in root.iter():
-                    tag = el.tag.rsplit("}", 1)[-1]
-                    if tag == "icon" and (el.text or "").strip():
-                        raw_icon = (el.text or "").strip()
-                        if raw_icon.startswith("/") and os.path.isfile(raw_icon):
-                            icon = raw_icon
-                        else:
-                            icon = raw_icon.rsplit("/", 1)[-1]
-                            if "." in icon:
-                                icon = icon.rsplit(".", 1)[0]
-                        break
-                if not icon:
-                    continue
                 keys = []
                 comp_id = ""
-                for el in root.iter():
-                    tag = el.tag.rsplit("}", 1)[-1]
+                for el in comp.iter():
+                    etag = el.tag.rsplit("}", 1)[-1]
                     text = (el.text or "").strip()
                     if not text:
                         continue
-                    if tag == "id" and not comp_id:
+                    if etag == "icon" and not icon:
+                        itype = el.get("type", "")
+                        if itype == "local":
+                            continue
+                        if text.startswith("/") and not os.path.isfile(text):
+                            continue
+                        icon = cached_or_name(text)
+                        if icon:
+                            break
+                if not icon:
+                    continue
+                for el in comp.iter():
+                    etag = el.tag.rsplit("}", 1)[-1]
+                    text = (el.text or "").strip()
+                    if not text:
+                        continue
+                    if etag == "id" and not comp_id:
                         comp_id = text
-                    elif tag in ("pkgname", "package"):
-                        keys.append(text.lower())
-                    elif tag == "launchable" and el.get("type", "desktop-id") == "desktop-id":
-                        keys.append(text[:-8] if text.endswith(".desktop") else text)
+                    elif etag in ("pkgname", "package"):
+                        keys.append(text)
+                    elif etag == "launchable" and el.get("type", "desktop-id") == "desktop-id":
+                        keys.append(text)
+                    elif etag == "name" and el.get("type") == "pkgname":
+                        keys.append(text)
                 if comp_id:
-                    keys.append(comp_id[:-8] if comp_id.endswith(".desktop") else comp_id)
-                    keys.append((comp_id[:-8] if comp_id.endswith(".desktop") else comp_id).lower())
-                for key in keys:
-                    if key and key not in mapping:
-                        mapping[key] = icon
+                    keys.append(comp_id)
+                    keys.append(comp_id.rsplit(".", 1)[-1])
+                put(keys, icon)
+
+        # DEP-11 YAML catalogs (clover-store-catalog / appstream).
+        yaml_dirs = ["/var/lib/swcatalog/yaml", "/var/lib/app-info/yaml",
+                     "/usr/share/app-info/yaml"]
+        for d in yaml_dirs:
+            try:
+                entries = sorted(os.listdir(d))
+            except OSError:
+                continue
+            for fn in entries:
+                if not fn.endswith((".yml.gz", ".yaml.gz", ".yml", ".yaml")):
+                    continue
+                path = os.path.join(d, fn)
+                try:
+                    opener = gzip.open if fn.endswith(".gz") else open
+                    cur = {"keys": [], "icon": "", "icon_files": [], "top": "",
+                           "in_icon": False, "launch": False}
+
+                    def flush_yaml():
+                        if not cur["keys"]:
+                            return
+                        icon = ""
+                        for cand in cur["icon_files"]:
+                            icon = cached_or_name(cand)
+                            if icon:
+                                break
+                        if not icon and cur["icon"]:
+                            icon = cached_or_name(cur["icon"])
+                        if icon:
+                            put(cur["keys"], icon)
+
+                    with opener(path, "rt", encoding="utf-8", errors="replace") as fh:
+                        for raw in fh:
+                            line = raw.rstrip("\r\n")
+                            if line.startswith("---"):
+                                flush_yaml()
+                                cur = {"keys": [], "icon": "", "icon_files": [], "top": "",
+                                       "in_icon": False, "launch": False}
+                                continue
+                            if not line.strip() or line.lstrip().startswith("#"):
+                                continue
+                            indent = len(line) - len(line.lstrip(" "))
+                            s = line.strip()
+                            if indent == 0:
+                                cur["in_icon"] = False
+                                cur["launch"] = False
+                                if s.startswith("ID:"):
+                                    val = s.split(":", 1)[1].strip().strip("'\"")
+                                    if val:
+                                        cur["keys"].append(val)
+                                        cur["keys"].append(val.rsplit(".", 1)[-1])
+                                    cur["top"] = "ID"
+                                elif s.startswith("Package:"):
+                                    val = s.split(":", 1)[1].strip().strip("'\"")
+                                    if val:
+                                        for part in val.strip("[]").split(","):
+                                            part = part.strip().strip("'\"")
+                                            if part:
+                                                cur["keys"].append(part)
+                                    cur["top"] = "Package"
+                                elif s.startswith("Icon:"):
+                                    cur["in_icon"] = True
+                                    val = s.split(":", 1)[1].strip().strip("'\"")
+                                    if val:
+                                        cur["icon"] = val
+                                    cur["top"] = "Icon"
+                                elif s.startswith("Launchable:"):
+                                    cur["launch"] = True
+                                    cur["top"] = "Launchable"
+                                else:
+                                    cur["top"] = ""
+                                continue
+                            if cur["top"] == "Package" and s.startswith("- "):
+                                val = s[2:].strip().strip("'\"")
+                                if val:
+                                    cur["keys"].append(val)
+                            elif cur["in_icon"]:
+                                m = _re.match(r"^-?\s*name:\s*(.+)$", s)
+                                if m:
+                                    val = m.group(1).strip().strip("'\"")
+                                    if val:
+                                        cur["icon_files"].append(val)
+                                    continue
+                                m = _re.match(r"^(stock|cached):\s*(.+)$", s)
+                                if m:
+                                    key = m.group(1)
+                                    val = m.group(2).strip().strip("'\"")
+                                    if key == "stock" and val:
+                                        cur["icon"] = val
+                                    elif key == "cached" and val:
+                                        cur["icon_files"].append(val)
+                                    continue
+                                if s.startswith("cached:"):
+                                    continue
+                            elif cur["launch"] and s.startswith("- "):
+                                val = s[2:].strip().strip("'\"")
+                                if val:
+                                    cur["keys"].append(val)
+                    flush_yaml()
+                except Exception:
+                    continue
+
         appstream_cache["map"] = mapping
         return mapping
 
@@ -364,11 +569,28 @@ def run_gui(initial_search=None):
         if source == "flatpak" and "." in low:
             parts = low.split(".")
             keys += [".".join(parts[-2:]), parts[-1]]
+        if source == "apt":
+            for suffix in ("-esr", "-stable", "-bin", "-desktop", "-client"):
+                if low.endswith(suffix) and len(low) > len(suffix):
+                    keys.append(low[:-len(suffix)])
+            if low.endswith("-dbgsym") or low.endswith("-dbg"):
+                base = low.rsplit("-", 1)[0]
+                keys.append(base)
+            if "-" in low:
+                keys.append(low.split("-", 1)[0])
+        if source == "am" and "." in low:
+            keys.append(low.rsplit(".", 1)[-1])
+        seen_keys = set()
+        keys = [k for k in keys if not (k in seen_keys or seen_keys.add(k))]
         for key in keys:
-            for table in (dmap, amap):
+            for table in (amap, dmap):
                 cand = table.get(key) or table.get((key or "").lower())
                 if cand and valid_icon(cand):
                     return cand
+        for key in keys:
+            cand = known_icons.get(key) or flatpak_icons.get(key)
+            if cand and valid_icon(cand):
+                return cand
         for key in keys:
             if key and valid_icon(key):
                 return key
@@ -1127,7 +1349,11 @@ def run_gui(initial_search=None):
     # ---- window / header ----
     win = Gtk.Window(title=f"{APP_NAME} — {ctext('Package Manager', 'Gerenciador de Pacotes')}")
     try:
-        win.set_icon_name("system-software-install")
+        win.set_icon_name("yogurt")
+        try:
+            Gtk.Window.set_default_icon_name("yogurt")
+        except Exception:
+            pass
     except Exception:
         pass
     win.set_default_size(1180, 740)
