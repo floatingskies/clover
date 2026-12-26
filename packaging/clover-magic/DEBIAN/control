@@ -3,7 +3,7 @@ Version: 26.12.10
 Architecture: all
 Maintainer: Clover GNU/Linux <clover@localhost>
 Installed-Size: 1
-Depends: zenity, konsole, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
+Depends: clover-ui, zenity, konsole, bash, python3, python3-gi, gir1.2-gtk-3.0, coreutils, apt, curl, wget, xz-utils, unzip, file, desktop-file-utils, xdg-utils, libfuse2t64
 Recommends: polkitd, kdialog
 Section: admin
 Priority: optional

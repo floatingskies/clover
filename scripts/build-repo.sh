@@ -236,7 +236,7 @@ EOF
 log "Pacotes no repositório: $COUNT"
 grep '^Package: ' "$DIST/$COMP/binary-$ARCH/Packages" | sed 's/^Package: /  - /'
 [ "$COUNT" -gt 0 ] || die "nenhum pacote indexado."
-for need in clover-base-config clover-magic clover-calamares yogurt clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
+for need in clover-ui clover-base-config clover-magic clover-calamares yogurt clover-desktop clover-devel clover-design clover-extras clover-gaming clover-multimedia clover-vscode clover-vscodium clover-rescue clover-archive-keyring clover-repo clover-apt-guard; do
     grep -qx "Package: $need" "$DIST/$COMP/binary-$ARCH/Packages" \
         || die "pacote obrigatório ausente no repositório: $need"
 done

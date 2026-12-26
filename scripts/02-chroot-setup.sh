@@ -136,6 +136,8 @@ if [ "$CLOVER_DESKTOP" = "1" ]; then
     cp "$WORK_DIR"/pkgs/yogurt_*.deb "$CHROOT_DIR/tmp/"
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-magic_*.deb /tmp/yogurt_*.deb"
     LOCAL_PKGS="$LOCAL_PKGS clover-magic yogurt"
+    LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-ui_*.deb"
+    LOCAL_PKGS="$LOCAL_PKGS clover-ui"
 fi
 if [ "$CLOVER_SERVER" = "1" ]; then
     LOCAL_DEBS="$LOCAL_DEBS /tmp/clover-server_*.deb"
