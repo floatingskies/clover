@@ -521,7 +521,7 @@ visuais. Abra Central Clover > Aparência e clique num tema, ou rode:
 O clover-look troca na hora o esquema de cores, os ícones Breeze, a decoração
 Breeze, o estilo Plasma e o tema GTK. Sem logout e sem reiniciar.
 
-Papéis de parede: 42 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Emerald Coast, Bliss, Lake, Yosemite Valley Daytime, Yosemite Valley Nighttime, Forest, Islands e Matterhorn). O padrão
+Papéis de parede: 41 papéis de parede do Clover vêm no pacote base (fotos do Unsplash, imagens MIUI 12.5 Stock e imagens do projeto como Emerald Coast, Bliss, Lake, Yosemite Valley Daytime, Yosemite Valley Nighttime, Islands e Matterhorn). O padrão
 é o Emerald Coast, no desktop do Plasma e na tela de login do SDDM
 (tema Breeze). Clique com o botão direito no desktop > Configurar Desktop > Papel
 de parede e escolha qualquer imagem do Clover (Clover, Emerald Coast, Bliss,

@@ -58,7 +58,7 @@ Clover Breath is built on Manjaro Breath
 Only the Clover Breath colour schemes, Plasma styles and look-and-feel themes
 are installed (Clover Breath, Clover Breath Light and Clover Breath Dark), with
 no duplicate Breath entries in KDE. The default wallpaper is Emerald Coast,
-both on Plasma and on the SDDM login screen, with 42 Clover images plus the
+both on Plasma and on the SDDM login screen, with 41 Clover images plus the
 Manjaro Breath wallpapers (Bamboo, Bamboo at Night, North and Foreland).
 
 Typography is aligned on purpose: Noto Sans 10 in Qt and GTK, DejaVu Sans
@@ -78,13 +78,13 @@ the two looks. Open Clover Control Center > Appearance and click a theme, or:
 
 The change is live: no logout and no restart.
 
-Wallpapers: 42 Clover wallpapers (including Emerald Coast, Bliss, Lake,
+Wallpapers: 41 Clover wallpapers (including Emerald Coast, Bliss, Lake,
 Yosemite Valley Daytime and Nighttime) plus the Manjaro Breath wallpapers
 (Bamboo, Bamboo at Night, North and Foreland) come in the base package. The
 default is Emerald Coast, both on the Plasma desktop and on the SDDM Breeze
 login screen. Right click the desktop > Configure Desktop > Wallpaper and
 choose any Clover image (Clover, Emerald Coast, Bliss, Lake, Yosemite Valley,
-Clover Islands, Clover Forest, and more).
+Clover Islands, and more).
 
 Use the current Plasma wallpaper on the login screen:
   clover-wallpaper-sync
