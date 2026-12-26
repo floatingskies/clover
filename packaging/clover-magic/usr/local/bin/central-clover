@@ -39,7 +39,7 @@ import subprocess
 from pathlib import Path
 
 APP_NAME = "Clover Control Center"
-APP_VERSION = "26.12.7"
+APP_VERSION = "26.12.8"
 MAGIC = "/usr/local/bin/clover-magic-cmd"
 DOCTOR = "/usr/local/bin/clover-doctor"
 SERVICES = "/usr/local/bin/clover-services"

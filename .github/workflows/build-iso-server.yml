@@ -16,12 +16,6 @@ on:
       - "v*"
     branches:
       - main
-    paths:
-      - "config/**"
-      - "packaging/**"
-      - "scripts/**"
-      - "Makefile"
-      - ".github/workflows/build-iso-server.yml"
 
 permissions:
   contents: write
@@ -110,6 +104,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Renomear artefatos da release por edição
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cp dist/SHA256SUMS dist/SHA256SUMS-server
+          cp dist/packages.manifest dist/packages.manifest-server
+          cp dist/backports.policy dist/backports.policy-server
+
       - name: Preparar notas da release
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
@@ -134,7 +135,7 @@ jobs:
           body_path: release-body-server.md
           files: |
             dist/clover-server-amd64.iso
-            dist/SHA256SUMS
-            dist/packages.manifest
-            dist/backports.policy
+            dist/SHA256SUMS-server
+            dist/packages.manifest-server
+            dist/backports.policy-server
           generate_release_notes: true

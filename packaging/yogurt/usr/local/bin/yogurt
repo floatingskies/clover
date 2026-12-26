@@ -41,8 +41,8 @@ from pathlib import Path
 def _load_core():
     here = Path(__file__).resolve()
     candidates = [
-        Path("/usr/lib/clover/yogurt"),
         here.parents[2] / "lib" / "clover" / "yogurt" if len(here.parents) > 2 else None,
+        Path("/usr/lib/clover/yogurt"),
     ]
     for cand in candidates:
         if cand and (cand / "yogurt_core.py").is_file():

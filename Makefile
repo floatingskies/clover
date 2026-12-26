@@ -40,7 +40,7 @@ build-netinstall: verify
 		ISO_NAME=clover-netinstall-amd64.iso MAX_ISO_MB=1200
 
 ## build-all: constrói as três ISOs (Desktop, Summit LTS e Server)
-build-all: build-summit build-server build
+build-all: build-summit build-server build-netinstall build
 	@echo "[clover] Todas as ISOs foram construídas em $(DIST_DIR)."
 
 _build-edition:
