@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import has_language_choice, set_language, tr
 
 APP_NAME = "Welcome to Clover GNU/Linux"
-APP_VERSION = "26.12.12"
+APP_VERSION = "26.12.13"
 RELEASE = "26.12"
 
 CENTRAL = "/usr/local/bin/central-clover"

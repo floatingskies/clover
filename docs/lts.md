@@ -10,7 +10,7 @@ ISO: `clover-summit-amd64.iso` (híbrida BIOS + UEFI, live e instalador).
 - **Atualizações conservadoras:** backports continuam com prioridade 100 (opt-in). Nada dos backports entra sozinho.
 - **Mesmo desktop Clover:** KDE Plasma 6 (X11), tema Clover Breath, ícones Breeze coloridos, loja Discover, Central Clover, Yogurt e Clover For Everyone.
 - **LibreOffice Fresh pré-instalado:** Writer, Calc, Impress, Draw, GTK 3, idioma pt-BR e fontes compatíveis com Word (Carlito, Caladea e Liberation).
-- **Identidade própria:** `os-release`, `lsb-release` e `clover-edition` mostram `Clover Summit 26.12.12`. O arquivo `/etc/clover/edition` contém `summit`; a identidade é reaplicada em cada atualização de pacote.
+- **Identidade própria:** `os-release`, `lsb-release` e `clover-edition` mostram `Clover Summit 26.12.13`. O arquivo `/etc/clover/edition` contém `summit`; a identidade é reaplicada em cada atualização de pacote.
 
 Tudo o que vale para o Desktop (instalador Calamares que se remove ao final, SysVinit, repositório assinado, sem telemetria) vale para o Summit.
 
