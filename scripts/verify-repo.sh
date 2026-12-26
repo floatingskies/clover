@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.13$' "$ctl" && ok "$pkg: Version 26.12.13" || fail "$pkg: Version is not 26.12.13"
+        grep -q '^Version: 26.12.14$' "$ctl" && ok "$pkg: Version 26.12.14" || fail "$pkg: Version is not 26.12.14"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.13"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.14"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.13) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.14) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -291,7 +291,7 @@ else
     fail "os-release without dpkg-divert"
 fi
 
-# --- Assets: Clover logo, Clover symbolic, new wallpapers ---
+# --- Assets: Clover logo (color PNG/SVG only, no symbolic variant), new wallpapers ---
 for asset in \
     usr/share/pixmaps/clover-logo.png \
     usr/share/pixmaps/clover-wordmark.png \
@@ -300,8 +300,6 @@ for asset in \
     usr/share/icons/hicolor/512x512/apps/clover-logo.png \
     usr/share/icons/hicolor/scalable/apps/clover-logo.svg \
     usr/share/icons/hicolor/scalable/apps/clover-tux.svg \
-    usr/share/icons/hicolor/scalable/apps/clover-logo-symbolic.svg \
-    usr/share/icons/hicolor/scalable/apps/distributor-logo-symbolic.svg \
     etc/xdg/fastfetch/config.jsonc \
     etc/xdg/kcm-about-distrorc; do
     [ -s "packaging/clover-base-config/$asset" ] && ok "visual asset: $asset" || fail "visual asset missing: $asset"
@@ -537,9 +535,9 @@ for lf in org.clover.breath.desktop org.clover.breath-dark.desktop; do
 done
 if [ "$LOGO_OK" -eq 1 ] \
     && ! grep -REqs 'pamac' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts; then
-    ok "Clover Breath assets: Bamboo splash backgrounds with bigger Clover logo, Clover logo in Plasma style, layouts use KDE Discover instead of Pamac"
+    ok "Clover Breath assets: Bamboo splash backgrounds with bigger Clover logo, Clover logo in Plasma style, layouts use Clover Store (Yogurt) instead of Pamac"
 else
-    THEME_OK=0; fail "Clover Breath logo/splash or Discover launcher missing"
+    THEME_OK=0; fail "Clover Breath logo/splash or Clover Store launcher missing"
 fi
 for it in breeze breeze-dark; do
     [ -d "packaging/clover-base-config/usr/share/icons/$it" ] || { THEME_OK=0; fail "icon theme directory missing: $it"; }
@@ -592,7 +590,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.13$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.14$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -613,7 +611,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.13, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.14, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -711,7 +709,7 @@ for t in "$IT" "$ITD"; do
         [ "$(readlink "$t/applets/256/org.kde.plasma.$n.png" 2>/dev/null)" = "$PNG_LOGO" ] \
             || { BREEZE_OK=0; fail "Breeze: org.kde.plasma.$n.png wrong or missing ($t applets/256)"; }
     done
-    for n in clover-logo clover-logo-symbolic clover-tux distributor-logo distributor-logo-symbolic; do
+    for n in clover-logo clover-tux distributor-logo; do
         [ "$(readlink "$t/apps/48/$n.svg" 2>/dev/null)" = "/usr/share/icons/hicolor/scalable/apps/$n.svg" ] \
             || { BREEZE_OK=0; fail "Breeze: $n.svg wrong or missing ($t apps/48)"; }
     done
@@ -790,7 +788,7 @@ for base in ('usr/share/icons/hicolor/scalable/apps',):
     check_embedded(f'{base}/clover-tux.svg', 'usr/share/icons/hicolor/512x512/apps/clover-tux.png')
 for n in ('clover-logo-symbolic.svg','distributor-logo-symbolic.svg'):
     for base in ('usr/share/icons/hicolor/scalable/apps','usr/share/pixmaps'):
-        check_plain(f'{base}/{n}', 'light')
+        assert not (root/f'{base}/{n}').exists(), f'symbolic logo left: {base}/{n}'
 dk=(root/'etc/skel/Desktop/central-clover.desktop').read_text()
 assert 'Icon=preferences-system' in dk
 for icon in ('clover-help','clover-rescue','clover-install','clover-doctor','clover-services'):
@@ -800,9 +798,9 @@ for icon in ('clover-help','clover-rescue','clover-install','clover-doctor','clo
         assert (root/f'usr/share/icons/hicolor/{s}x{s}/apps/{icon}.png').is_file(), (icon, s)
 PYS
 then
-    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; symbolic SVGs stay dynamic (currentColor); 5 distinct tool icons (clover-center removed)"
+    ok "SVG logos: clover-logo/distributor-logo embed clover-logo.png, clover-tux embeds clover-tux.png; no symbolic logo variant (color PNG/SVG only, symbolic start-here names use the color logo); 5 distinct tool icons (clover-center removed)"
 else
-    fail "SVG logos missing or wrong (embedded PNG or dynamic symbolic)"
+    fail "SVG logos missing or wrong (embedded PNG, or symbolic logo variant left)"
 fi
 
 # ===========================================================================
@@ -815,7 +813,7 @@ if python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run >"$TMP/
     else
         ok "central-clover --dry-run without forbidden commands"
     fi
-    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo; do
+    for a in init update nvidia broadcom graphics firmware codecs zram store am loja-catalogo work flatpak flatpak-update jogos gaming office kernel lts extras dev design multimedia vscode vscodium trim battery webcam apps-extras theme-breath theme-breath-dark theme-breeze theme-breeze-dark everyone-student everyone-office everyone-musician everyone-gamer everyone-infra sddm-wallpaper migrar aptfix repo grub timeshift backup seguranca clean doctor services rescue help install logs about language keyboard mouse display sound network-settings bluetooth printers firewall firewall-status users clock power update-settings gamma accessibility default-apps look fonts tipografia hardwareinfo repositories backup-center network-center accounts updates hardening; do
         if grep -qE "^${a}[[:space:]]" "$TMP/dry"; then ok "dry-run action present: $a"; else fail "dry-run action missing: $a"; fi
     done
     python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run office 2>/dev/null | grep -q 'libreoffice-writer' \
@@ -889,9 +887,9 @@ fi
 if HOME="$TMP/home" bash packaging/clover-magic/usr/local/bin/clover-doctor --text >"$TMP/doc" 2>&1; then :; fi
 if grep -q 'Clover Doctor' "$TMP/doc" && grep -qE '\[ (OK|WARN|FAIL) \]' "$TMP/doc" \
     && grep -q 'clover-migrate' "$TMP/doc" \
-    && grep -q 'Discover catalog' "$TMP/doc" \
+    && grep -q 'App catalog' "$TMP/doc" \
     && grep -qE 'Kernel: running|Newer kernel installed' "$TMP/doc"; then
-    ok "clover-doctor --text produces a report (tools, Discover catalog, session and kernel reboot check)"
+    ok "clover-doctor --text produces a report (tools, App catalog, session and kernel reboot check)"
 else
     fail "clover-doctor --text did not produce a valid report: $(head -2 "$TMP/doc" | tr '\n' ' ')"
 fi
@@ -971,9 +969,14 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'def resolve_icon' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def do_browse' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def list_available' "$YOG_CORE" \
+    && grep -q 'def list_upgradable' "$YOG_CORE" \
+    && grep -q 'def validate_name' "$YOG_CORE" \
+    && grep -q 'def _apt_regex' "$YOG_CORE" \
+    && grep -q 'def appstream_icons' packaging/yogurt/usr/local/bin/yogurt-gui \
+    && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.13' "$TMP/yogver" \
+    && grep -q '26.12.14' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1081,6 +1084,46 @@ else
     fail "Yogurt unified parser failed for APT/Flatpak/Homebrew/AM"
 fi
 
+# Yogurt fixes: literal APT search, input validation, URL safety and wrapper quoting.
+if python3 - <<'PYFIX'
+import sys
+sys.path.insert(0, 'packaging/yogurt/usr/lib/clover/yogurt')
+import yogurt_core as y
+assert y._apt_regex('g++') == r'g\+\+', y._apt_regex('g++')
+assert y._apt_regex('libgtk-3') == 'libgtk-3'
+assert y._apt_regex('c++') == r'c\+\+'
+assert y.validate_terms(['video', 'player']) == ['video', 'player']
+assert y.validate_name('libgtk-3') == 'libgtk-3'
+for bad in ('-y', 'foo;rm', 'a b', '', '--allow=1'):
+    try:
+        y.validate_name(bad)
+    except y.YogurtError:
+        pass
+    else:
+        raise AssertionError(bad)
+for bad in (['-o'], ['x;y'], ['['], []):
+    try:
+        y.validate_terms(bad)
+    except y.YogurtError:
+        pass
+    else:
+        raise AssertionError(bad)
+try:
+    y._safe_url('file:///etc/passwd')
+except y.YogurtError:
+    pass
+else:
+    raise AssertionError('file URL accepted')
+assert y._safe_url('https://example.org/x.deb') == 'https://example.org/x.deb'
+assert y._sh_dq('a$b"c') == 'a\\$b\\"c', y._sh_dq('a$b"c')
+print('yogurt fixes ok')
+PYFIX
+then
+    ok "Yogurt fixes: apt-cache search escapes regex (g++, c++), package/term validation blocks options and shell chars, downloads only http(s) with size limit, safe wrapper quoting"
+else
+    fail "Yogurt search/validation/security fixes failed"
+fi
+
 # GitHub/GitLab release -> binary .deb builder test (offline, no network).
 if python3 - <<'PYGH'
 import os, shutil, subprocess, sys, tarfile, tempfile
@@ -1178,7 +1221,7 @@ with tempfile.TemporaryDirectory(prefix='yogurt-test-') as td:
 
     # Local .deb install command goes through APT.
     cmds = y.build_commands('install', [str(deb)])
-    assert cmds and cmds[0][0][:3] == ['apt-get', 'install', '-y'] and str(deb) in cmds[0][0], cmds
+    assert cmds and os.path.basename(cmds[0][0][0]) == 'apt-get' and cmds[0][0][1:3] == ['install', '-y'] and str(deb) in cmds[0][0], cmds
 print('github/gitlab packaging ok')
 PYGH
 then
@@ -1712,19 +1755,21 @@ else
 fi
 if grep -qx 'plasma-discover' config/packages.list \
     && grep -q '"id": "store"' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/central-clover \
-    && grep -q 'plasma-discover-backend-flatpak' packaging/clover-magic/usr/local/bin/central-clover \
-    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store 2>/dev/null | grep -qx 'plasma-discover' \
+    && grep -q 'Clover Store (Yogurt)' packaging/clover-magic/usr/local/bin/central-clover \
+    && python3 packaging/clover-magic/usr/local/bin/central-clover --dry-run store 2>/dev/null | grep -qx '/usr/local/bin/yogurt-gui' \
     && [ -x packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop ] \
-    && grep -q '^Exec=plasma-discover$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
+    && grep -q '^Exec=/usr/local/bin/yogurt-gui$' packaging/clover-base-config/etc/skel/Desktop/clover-store.desktop \
     && grep -q 'clover-store.desktop' packaging/clover-magic/usr/local/bin/clover-desktop-sync \
     && grep -q 'clover-store.desktop' packaging/clover-base-config/DEBIAN/conffiles \
-    && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/clover-welcome \
-    && grep -q 'Discover' packaging/clover-magic/usr/local/bin/clover-help \
-    && grep -q 'Store: KDE Discover' packaging/clover-magic/usr/local/bin/clover-doctor; then
-    ok "store: KDE Discover (APT) in ISO, desktop shortcut, Control Center, Welcome, Help and Doctor; Flatpak backend optional"
+    && grep -q 'yogurt-gui' packaging/clover-magic/usr/local/bin/clover-welcome \
+    && grep -q 'Clover Store is Yogurt' packaging/clover-magic/usr/local/bin/clover-help \
+    && grep -q 'yogurt' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && grep -q 'yogurt-gui.desktop' packaging/clover-base-config/usr/share/plasma/look-and-feel/org.clover.breath.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
+    && grep -q 'plasma-discover' packaging/clover-magic/usr/local/bin/clover-doctor \
+    && ! grep -q 'plasma-discover-backend-flatpak' packaging/clover-magic/usr/local/bin/central-clover; then
+    ok "store: Clover Store is Yogurt (APT, .deb, Flatpak and updates) in desktop shortcut, kickoff/taskbar layouts, Control Center, Welcome, Help and Doctor; KDE Discover kept as optional legacy fallback"
 else
-    fail "store (KDE Discover) incomplete in packages, shortcuts or tools"
+    fail "Clover Store (Yogurt) missing in packages, shortcuts or tools"
 fi
 bash packaging/clover-magic/usr/local/bin/clover-store-catalog --dry-run >"$TMP/catdry" 2>/dev/null
 bash packaging/clover-magic/usr/local/bin/clover-store-catalog --help >"$TMP/cathelp" 2>/dev/null
@@ -1873,7 +1918,7 @@ else
     fail "xdg-user-dirs missing (package or post-install)"
 fi
 
-# --- Edition identity, release readiness and UI fixes (26.12.13) ---
+# --- Edition identity, release readiness and UI fixes (26.12.14) ---
 if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
     && grep -q 'apply-edition' packaging/clover-edition/DEBIAN/postinst \
     && grep -q 'apply-edition' packaging/clover-base-config/DEBIAN/postinst \
@@ -1953,7 +1998,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.13$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.14$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -1971,6 +2016,7 @@ for need in ('TOKENS', 'ICON_ALIASES', 'LOCAL_ICONS', 'SEMANTIC_PNG', 'IconResol
 r = ui.IconResolver(None)
 tok = r.resolve('applications-office')
 assert tok and tok != '?', tok
+assert hasattr(ui.IconResolver, 'has_icon')
 
 class FakeTheme:
     # Mimics a theme where has_icon() lies but GTK cannot decode the icon.
@@ -2011,6 +2057,28 @@ then
     ok "clover-ui: shared tokens, deterministic icon resolver, guarded metrics (no '?' fallback), Summit/Server profile flags, packaged dependency"
 else
     fail "clover-ui module, package, dependencies or profile checks failed"
+fi
+
+# --- Central Clover: YaST-like modules, normalized search, accessibility and service validation ---
+CC="packaging/clover-magic/usr/local/bin/central-clover"
+if grep -q 'def page_repositories' "$CC" \
+    && grep -q 'def page_network' "$CC" \
+    && grep -q 'def page_users' "$CC" \
+    && grep -q 'def page_backup' "$CC" \
+    && grep -q 'def norm_text' "$CC" \
+    && grep -q 'def upgradable_rows' "$CC" \
+    && grep -q 'def yogurt_module' "$CC" \
+    && grep -q 'get_accessible' "$CC" \
+    && grep -q 'clover-custom-' "$CC" \
+    && python3 "$CC" --dry-run repositories 2>/dev/null | grep -q 'show repositories page' \
+    && python3 "$CC" --dry-run network-center 2>/dev/null | grep -q 'show network page' \
+    && python3 "$CC" --dry-run accounts 2>/dev/null | grep -q 'show users page' \
+    && python3 "$CC" --dry-run backup-center 2>/dev/null | grep -q 'show backup page' \
+    && grep -q 'A-Za-z0-9._-' packaging/clover-magic/usr/local/bin/clover-services \
+    && grep -q 'A-Za-z0-9._-' "$CC"; then
+    ok "Central Clover modules: APT repositories (add/remove with validation), network overview, users/groups, backups, updates with Yogurt list; accent-insensitive search, F1//Ctrl+Q shortcuts and ATK accessible names"
+else
+    fail "Central Clover modules, search, accessibility or validation incomplete"
 fi
 
 # --- Hub pages: integrated utilities reuse the shared backends ---
@@ -2125,12 +2193,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.13"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.14"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.14"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.15"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.13 current and 26.12.14 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.14 current and 26.12.15 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.13 / 26.12.14 numeric plan"
+    fail "VERSION missing or not in the 26.12.14 / 26.12.15 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2407,11 +2475,12 @@ PYSITE
 else
     fail "website missing or not wired into build-repo.sh/build-repo.yml"
 fi
-ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' -print -quit 2>/dev/null || true)"
-if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -z "$ROOT_IMAGES" ]; then
-    ok "project root clean: clover-logo.png is the logo source and clover-logo.txt the ASCII art; no other stray png/svg/jpg files"
+ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' -print -quit 2>/dev/null || true)"
+if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -z "$ROOT_IMAGES" ]; then
+    ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources and clover-logo.txt the ASCII art; no other stray png/svg/jpg files"
 else
     if [ ! -s "$REPO_ROOT/clover-logo.png" ]; then fail "missing logo source in project root: clover-logo.png"; fi
+    if [ ! -s "$REPO_ROOT/clover-logo.svg" ]; then fail "missing logo source in project root: clover-logo.svg"; fi
     if [ -n "$ROOT_IMAGES" ]; then fail "stray image file in project root: $(basename "$ROOT_IMAGES")"; fi
 fi
 
