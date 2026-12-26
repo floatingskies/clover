@@ -53,7 +53,7 @@ except Exception:  # pragma: no cover - clover-ui is a hard dependency
     clover_ui = None
 
 APP_NAME = "Clover Rescue"
-APP_VERSION = "26.12.14"
+APP_VERSION = "26.12.15"
 DOCTOR = "/usr/local/bin/clover-doctor"
 
 TOOLS = [

@@ -107,7 +107,8 @@ O tema padrão é o **Clover Breath**, construído sobre o Manjaro Breath (CC-BY
 
 - `clover-desktop`, `yogurt`, `clover-extras`, `clover-gaming`, `clover-devel`, `clover-design`, `clover-multimedia`, `clover-vscode`, `clover-vscodium`, `clover-rescue`.
 - `clover-vscode` e `clover-vscodium` trazem só a chave e a fonte APT assinada (deb822, `Signed-By`) do repositório oficial da Microsoft e do VSCodium; o `postinst` roda `apt-get update` e depois `apt install code` ou `apt install codium` instala o editor direto do repositório oficial, sem snap, sem instaladores soltos e sem `.deb` grande no repositório do Clover.
-- Repositório APT assinado em `https://floatingskies.github.io/clover/debian` (já configurado na ISO e no sistema instalado, com chave, pin 600 e `Acquire-By-Hash`).
+- Repositório APT assinado em `https://clover-devel.github.io/clover/debian` (já configurado na ISO e no sistema instalado, com chave, pin 600 e `Acquire-By-Hash`).
+- Projeto na organização `clover-devel`: código e releases em `https://github.com/clover-devel/clover`; site oficial em repositório separado (`https://github.com/clover-devel/site`, publicado em `https://clover-devel.github.io/site/`); perfil da organização em `https://github.com/clover-devel/.github`.
 - Rebuilds de pacotes do upstream com patches (`+cloverN`), como `nano`, `fastfetch`, `htop`, `tmux` e `tree`.
 - `clover-apt-guard` bloqueia `systemd`, `systemd-sysv`, `systemd-resolved`, `libpam-systemd`, `snapd` e `kde-full`, e protege os pacotes da base (para permitir, use `CLOVER_ALLOW_BREAK=1`).
 

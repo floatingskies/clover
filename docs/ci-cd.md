@@ -29,7 +29,7 @@ Jobs:
 
 ## `.github/workflows/build-repo.yml`
 
-Roda em `push` em `main` que mexe em packaging, `site`, repo, upstream, config, `clover-logo.txt`, scripts do repositório ou no workflow, e por `workflow_dispatch`. Environment: `curl`, `apt-ftparchive`, `gnupg`.
+Roda em `push` em `main` que mexe em packaging, repo, upstream, config, `clover-logo.txt`, scripts do repositório ou no workflow, e por `workflow_dispatch`. Environment: `curl`, `apt-ftparchive`, `gnupg`. O site (`site/`) fica em repositório separado e não dispara este workflow.
 
 Jobs:
 
@@ -40,7 +40,7 @@ Jobs:
    - roda `scripts/build-repo.sh --out public --pool-extra upstream-pool --gpg-key "$KEYID"` (gera `packages.manifest`, `backports.policy`, `99-clover-repo` e `SHA256SUMS`);
    - roda `scripts/verify-repo.sh --no-iso --repo public`;
    - o `build-repo.sh` recusa `.deb` de editor (`code`/`codium`) e arquivos acima de 90 MB antes de publicar;
-   - publica `public/` na branch `gh-pages` com `peaceiris/actions-gh-pages@v4`.
+   - publica `public/` (somente o repositório APT, `apt.html` e um `index.html` curto) na branch `gh-pages` com `peaceiris/actions-gh-pages@v4`.
 
 Concorrência: grupo `clover-apt-repo`, sem cancelar builds em andamento.
 
@@ -59,15 +59,31 @@ Não há outros segredos. O `GITHUB_TOKEN` (com permissão `contents: write`) é
 3. Atualize o secret `CLOVER_GPG_PRIVATE_KEY`.
 4. Faça push. O workflow recompila o repositório, assina com a chave nova e confere com a pública do git.
 
-## GitHub Pages
+## GitHub Pages (APT e site em repositórios separados)
 
-A branch `gh-pages` é a fonte do Pages do repositório (`/clover/`). O `index.html` publicado é o site da distro (edições, downloads das ISOs na release mais recente, recursos, tema e instruções do repositório APT). O `apt.html` mantém a lista completa de pacotes e os links do repositório, e os arquivos do APT (`/debian`, `clover.list`, chave, `InRelease`, `SHA256SUMS`) continuam na raiz do `gh-pages`. O `build-repo.sh` copia `site/assets/` e gera `index.html` a partir de `site/index.html`, substituindo a versão e o total de pacotes.
+A organização `clover-devel` publica duas páginas independentes:
+
+1. **Repositório APT (`clover-devel/clover`)**: a branch `gh-pages` publica `/clover/` (`https://clover-devel.github.io/clover/`). Continuam nela os arquivos do APT (`debian/`, `clover.list`, `clover-archive-keyring.gpg`, `InRelease`, `SHA256SUMS`, `packages.manifest`, `backports.policy`, `99-clover-repo`), a lista completa de pacotes em `apt.html` e um `index.html` curto que aponta para o site e para `apt.html`. O `build-repo.sh` não copia mais `site/` para o `gh-pages`.
+2. **Site (`clover-devel/site`)**: repositório separado (`https://github.com/clover-devel/site`) com `index.html`, `assets/`, `build.py` e `.github/workflows/pages.yml`; publica em `https://clover-devel.github.io/site/`. O workflow busca `VERSION` no `clover-devel/clover`, conta as linhas de `https://clover-devel.github.io/clover/packages.manifest`, roda `build.py` (substitui `{{CLOVER_VERSION}}` e `{{REPO_PACKAGE_COUNT}}`) e publica o Pages. A fonte continua em `site/` no repositório principal e é exportada com `bash scripts/publish-site.sh --apply` (ou pelo script de migração).
+
+## Migração de `floatingskies` para `clover-devel`
+
+O script de manutenção `scripts/migrate-to-clover-devel.sh` roda em dry-run por padrão; com `--apply` ele:
+
+- reescreve referências antigas (`floatingskies/clover` e `floatingskies.github.io/clover`) nos arquivos rastreados;
+- transfere `floatingskies/clover` para `clover-devel/clover` via `gh api` (ou só atualiza o `origin` se o repositório novo já existir);
+- envia `main` e tags para o repositório novo;
+- publica o site em `clover-devel/site` (`scripts/publish-site.sh`) e configura o Pages;
+- publica o perfil da organização em `clover-devel/.github` (fonte em `org-profile/`);
+- com `--apt`, roda `scripts/fix-old-repo-url.sh` para migrar `clover.list` e o pin `99-clover-repo` de instalações existentes.
+
+O `fix-old-repo-url.sh` também está disponível separadamente para atualizar instalações antigas (`sudo bash scripts/fix-old-repo-url.sh`), e o `clover-migrate` faz a mesma troca de endereço antes do `apt-get update`.
 
 ## Rodando os workflows na mão
 
 ```bash
-gh workflow run build-iso.yml  -f squash_comp=zstd -f zstd_level=19 --repo floatingskies/clover
-gh workflow run build-repo.yml --repo floatingskies/clover
-gh run list --repo floatingskies/clover
-gh run watch <run-id> --repo floatingskies/clover
+gh workflow run build-iso.yml  -f squash_comp=zstd -f zstd_level=19 --repo clover-devel/clover
+gh workflow run build-repo.yml --repo clover-devel/clover
+gh run list --repo clover-devel/clover
+gh run watch <run-id> --repo clover-devel/clover
 ```

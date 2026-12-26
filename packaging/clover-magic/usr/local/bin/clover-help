@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from clover_i18n import tr, tr_help
 
 APP_NAME = "Clover Help"
-APP_VERSION = "26.12.14"
+APP_VERSION = "26.12.15"
 RELEASE = "26.12"
 
 TOPICS = [

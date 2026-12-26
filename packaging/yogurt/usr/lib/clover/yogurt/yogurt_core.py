@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.14"
+APP_VERSION = "26.12.15"
 SOURCES = ("apt", "flatpak", "brew", "am")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.

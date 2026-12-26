@@ -1,3 +1,3 @@
 # Clover (clover) - repositório APT oficial (GitHub Pages, assinado)
 # Chave: /usr/share/keyrings/clover-archive-keyring.gpg (pacote clover-archive-keyring)
-deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://floatingskies.github.io/clover/debian excalibur main
+deb [signed-by=/usr/share/keyrings/clover-archive-keyring.gpg] https://clover-devel.github.io/clover/debian excalibur main

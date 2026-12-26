@@ -6,7 +6,14 @@
 .
 ├── .github/workflows/
 │   ├── build-iso.yml                   # verify, build da ISO, smoke em QEMU, release
-│   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages
+│   └── build-repo.yml                  # verify, rebuild upstream, publica APT assinado no Pages (clover-devel/clover)
+├── org-profile/
+│   └── profile/README.md               # perfil da organização clover-devel (publicado em clover-devel/.github)
+├── site/
+│   ├── index.html                      # site oficial (fonte do repositório separado clover-devel/site)
+│   ├── assets/                         # CSS, JS, logo, capturas e wallpapers do site
+│   ├── build.py                        # gera public/ com placeholders preenchidos
+│   └── .github/workflows/pages.yml     # workflow do site no repositório clover-devel/site
 ├── config/
 │   ├── editions/{desktop,summit,server}.env  # edições: nome, ISO, kernel, lista de pacotes
 │   ├── packages.list                   # lista enxuta de pacotes APT do Desktop/Summit (sem systemd, snap ou PIM)
@@ -38,6 +45,9 @@
 │   ├── edition.sh                      # carrega config/editions/<edição>.env
 │   ├── build.sh                        # orquestrador (root, trap de umount seguro; CLOVER_EDITION=desktop|summit|server)
 │   ├── verify-repo.sh                  # lint, empacotamento, políticas, dry-run, ISO e repo APT
+│   ├── publish-site.sh                 # exporta site/ para clover-devel/site
+│   ├── migrate-to-clover-devel.sh      # migração floatingskies -> clover-devel (dry-run/--apply)
+│   ├── fix-old-repo-url.sh             # migra clover.list/pin antigos para clover-devel.github.io
 │   ├── smoke-iso.sh                    # boot da ISO em QEMU até o marcador (SysVinit)
 │   ├── build-repo.sh                   # monta e assina o repositório APT
 │   └── rebuild-upstream.sh             # recompila upstream com patches (+cloverN)
@@ -107,7 +117,7 @@ Construídos por `scripts/make-local-pkgs.sh` com `dpkg-deb --root-owner-group`,
 ### `clover-repo`
 
 - `/etc/apt/sources.list.d/clover.list` com `signed-by=/usr/share/keyrings/clover-archive-keyring.gpg`.
-- `/etc/apt/preferences.d/99-clover-repo`: `Pin: origin floatingskies.github.io`, `Pin-Priority: 600`.
+- `/etc/apt/preferences.d/99-clover-repo`: `Pin: origin clover-devel.github.io`, `Pin-Priority: 600`.
 
 ### `clover-apt-guard`
 
@@ -148,7 +158,8 @@ Antes do `mksquashfs` (etapas 02 e 03):
 | `SHA256SUMS` | `dist/` | a ISO, `packages.manifest` e `backports.policy` |
 | `packages.manifest` | `dist/` e `/.disk/packages.manifest` na ISO | pacotes instalados, versões e arquitetura |
 | `backports.policy` | `dist/` e `/.disk/backports.policy` na ISO | fontes, pinning 100 e regras |
-| repositório APT | branch `gh-pages` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `index.html` |
+| repositório APT | branch `gh-pages` de `clover-devel/clover` | `debian/dists/excalibur`, `debian/pool/main`, chave, `clover.list`, `apt.html`, `index.html` curto |
+| site oficial | repositório separado `clover-devel/site` (Pages) | `https://clover-devel.github.io/site/` (`index.html` + `assets/`) |
 
 ## Identidade visual
 

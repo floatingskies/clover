@@ -10,16 +10,16 @@ windowPlacement: center
 strings:
     productName:         Clover GNU/Linux
     shortProductName:    Clover
-    version:             26.12.14
-    shortVersion:        26.12.14
+    version:             26.12.15
+    shortVersion:        26.12.15
     versionedName:       Clover GNU/Linux 26.12
     shortVersionedName:  Clover 26.12
     bootloaderEntryName: Clover GNU/Linux
-    productUrl:          https://github.com/floatingskies/clover
-    supportUrl:          https://github.com/floatingskies/clover/issues
-    knownIssuesUrl:      https://github.com/floatingskies/clover/issues
-    releaseNotesUrl:     https://github.com/floatingskies/clover/releases
-    donateUrl:           https://github.com/floatingskies/clover
+    productUrl:          https://github.com/clover-devel/clover
+    supportUrl:          https://github.com/clover-devel/clover/issues
+    knownIssuesUrl:      https://github.com/clover-devel/clover/issues
+    releaseNotesUrl:     https://github.com/clover-devel/clover/releases
+    donateUrl:           https://github.com/clover-devel/clover
 
 sidebar: widget
 navigation: widget

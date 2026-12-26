@@ -35,7 +35,7 @@ except Exception:  # pragma: no cover - clover_i18n is always shipped with this 
     BOLD = CYAN = DIM = GREEN = RED = YELLOW = ""
 
 APP_NAME = "Clover For Everyone"
-APP_VERSION = "26.12.14"
+APP_VERSION = "26.12.15"
 
 PROFILES = {
     "student": {

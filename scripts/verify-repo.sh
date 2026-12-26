@@ -132,7 +132,7 @@ for pkgdir in packaging/*/; do
         [ -z "$missing" ] && ok "$pkg: DEBIAN/control has required fields" || fail "$pkg: missing fields in control:$missing"
         pname="$(sed -n 's/^Package:[[:space:]]*//p' "$ctl" | head -1)"
         [ "$pname" = "$pkg" ] && ok "$pkg: Package matches directory" || fail "$pkg: Package '$pname' differs from directory"
-        grep -q '^Version: 26.12.14$' "$ctl" && ok "$pkg: Version 26.12.14" || fail "$pkg: Version is not 26.12.14"
+        grep -q '^Version: 26.12.15$' "$ctl" && ok "$pkg: Version 26.12.15" || fail "$pkg: Version is not 26.12.15"
     else
         fail "$pkg: DEBIAN/control missing"
     fi
@@ -263,10 +263,10 @@ OSR="packaging/clover-base-config/etc/os-release"
 if grep -q '^ID=clover$' "$OSR" && grep -q '^INIT=sysvinit$' "$OSR" \
     && grep -q '^PRETTY_NAME="Clover GNU/Linux 26.12"$' "$OSR" \
     && grep -q '^VERSION_ID="26.12"$' "$OSR" \
-    && grep -q '^BUILD_ID="26.12.14"$' "$OSR" \
+    && grep -q '^BUILD_ID="26.12.15"$' "$OSR" \
     && ! grep -qi 'alfredo' "$OSR" \
     && grep -q '^INIT_FREEDOM="sysvinit runit"' "$OSR"; then
-    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.14) and init freedom"
+    ok "branding: os-release with ID=clover, Clover GNU/Linux 26.12 (no codename, build 26.12.15) and init freedom"
 else
     fail "branding: os-release without ID=clover/INIT_FREEDOM/PRETTY_NAME"
 fi
@@ -590,7 +590,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && grep -q '^    versionedName:       Clover GNU/Linux 26.12$' "$BE/branding.desc" \
     && grep -q '^    shortVersionedName:  Clover 26.12$' "$BE/branding.desc" \
     && ! grep -qi 'alfredo' "$BE/branding.desc" \
-    && grep -qE '^    version:[[:space:]]+26.12.14$' "$BE/branding.desc" \
+    && grep -qE '^    version:[[:space:]]+26.12.15$' "$BE/branding.desc" \
     && grep -q '^slideshow:[[:space:]]*"show.qml"$' "$BE/branding.desc" \
     && grep -q '^slideshowAPI:[[:space:]]*2$' "$BE/branding.desc" \
     && [ -s "$BE/show.qml" ] && grep -q 'clover-wordmark.png' "$BE/show.qml" \
@@ -611,7 +611,7 @@ if [ -s "$BE/stylesheet.qss" ] && [ -s "$BE/branding.desc" ] \
     && [ ! -e "$BE/clover-banner.jpg" ] \
     && grep -q '#f4f7fb' "$BE/stylesheet.qss" && grep -q '#16242f' "$BE/stylesheet.qss" && grep -q '#b3261e' "$BE/stylesheet.qss" \
     && grep -q '#35bfa4' "$BE/stylesheet.qss" && ! grep -q '#2f7d3a' "$BE/stylesheet.qss"; then
-    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.14, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
+    ok "Calamares: Clover GNU/Linux 26.12 (build 26.12.15, no codename) branding, Breath teal stylesheet, slideshow show.qml with clover-wordmark.png, Zilla Slab fonts and 6 feature slides"
 else
     fail "Calamares without 26.12 branding, contrast stylesheet.qss or slideshow with logo/Zilla Slab"
 fi
@@ -976,7 +976,7 @@ if [ -x packaging/yogurt/usr/local/bin/yogurt ] \
     && grep -q 'search-changed' packaging/yogurt/usr/local/bin/yogurt-gui \
     && grep -q 'def category_for_package' "$YOG_CORE" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --version >"$TMP/yogver" 2>&1 \
-    && grep -q '26.12.14' "$TMP/yogver" \
+    && grep -q '26.12.15' "$TMP/yogver" \
     && python3 packaging/yogurt/usr/local/bin/yogurt --text >"$TMP/yogtxt" 2>&1 \
     && grep -q 'yogurt install' "$TMP/yogtxt" \
     && grep -q 'yogurt build' "$TMP/yogtxt" \
@@ -1817,7 +1817,8 @@ if grep -q 'clover-archive-keyring_\*\.deb /tmp/clover-repo_\*\.deb' scripts/02-
     && grep -q 'LOCAL_PKGS="clover-archive-keyring clover-repo clover-base-config clover-edition clover-calamares"' scripts/02-chroot-setup.sh \
     && grep -q '/etc/apt/sources.list.d/clover.list' scripts/02-chroot-setup.sh \
     && grep -q 'signed-by=/usr/share/keyrings/clover-archive-keyring.gpg' scripts/02-chroot-setup.sh \
-    && grep -q 'floatingskies.github.io/clover/debian' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
+    && grep -q 'clover-devel.github.io/clover/debian' packaging/clover-repo/etc/apt/sources.list.d/clover.list \
+    && grep -q '^Pin: origin clover-devel.github.io$' packaging/clover-repo/etc/apt/preferences.d/99-clover-repo \
     && [ -s packaging/clover-archive-keyring/usr/share/keyrings/clover-archive-keyring.gpg ] \
     && [ -x packaging/clover-repo/DEBIAN/postinst ] && grep -q 'apt-get update' packaging/clover-repo/DEBIAN/postinst \
     && [ -s packaging/clover-repo/DEBIAN/conffiles ] && grep -q '^/etc/apt/sources.list.d/clover.list$' packaging/clover-repo/DEBIAN/conffiles; then
@@ -1882,15 +1883,19 @@ else
 fi
 FIX_OLD="scripts/fix-old-repo-url.sh"
 if [ -x "$FIX_OLD" ] && bash -n "$FIX_OLD" \
-    && printf 'deb [signed-by=/x] https://floatingskies.github.io/kurani-next/debian excalibur main\n' > "$TMP/old-clover.list" \
-    && CLOVER_REPO_LIST="$TMP/old-clover.list" bash "$FIX_OLD" --dry-run | grep -q 'would fix' \
+    && printf 'deb [signed-by=/x] https://floatingskies.github.io/kurani-next/debian excalibur main\ndeb [signed-by=/x] https://floatingskies.github.io/clover/debian excalibur main\n' > "$TMP/old-clover.list" \
+    && printf 'Package: *\nPin: origin floatingskies.github.io\nPin-Priority: 600\n' > "$TMP/old-clover.prefs" \
+    && CLOVER_REPO_LIST="$TMP/old-clover.list" CLOVER_REPO_PREFS="$TMP/old-clover.prefs" bash "$FIX_OLD" --dry-run > "$TMP/fix-old.dry" \
+    && grep -q 'would fix:' "$TMP/fix-old.dry" \
+    && grep -q 'would fix pin:' "$TMP/fix-old.dry" \
     && grep -q 'kurani-next/debian' "$TMP/old-clover.list" \
-    && CLOVER_REPO_LIST="$TMP/old-clover.list" bash "$FIX_OLD" --no-update >/dev/null \
-    && grep -qx 'deb \[signed-by=/x\] https://floatingskies.github.io/clover/debian excalibur main' "$TMP/old-clover.list" \
-    && ! grep -q 'kurani-next' "$TMP/old-clover.list"; then
-    ok "fix-old-repo-url: corrects old Clover APT source (kurani-next/clover-*) to /clover/debian"
+    && CLOVER_REPO_LIST="$TMP/old-clover.list" CLOVER_REPO_PREFS="$TMP/old-clover.prefs" bash "$FIX_OLD" --no-update >/dev/null \
+    && [ "$(grep -c 'https://clover-devel.github.io/clover/debian excalibur main' "$TMP/old-clover.list")" -eq 2 ] \
+    && ! grep -q 'floatingskies' "$TMP/old-clover.list" \
+    && grep -qx 'Pin: origin clover-devel.github.io' "$TMP/old-clover.prefs"; then
+    ok "fix-old-repo-url: migrates old floatingskies URLs (kurani-next/clover-*) and the pin to clover-devel.github.io/clover/debian"
 else
-    fail "fix-old-repo-url missing or does not migrate the old Clover URL"
+    fail "fix-old-repo-url missing or does not migrate the old Clover URL/pin"
 fi
 
 # --- Universal defaults (any user, any language) ---
@@ -1918,7 +1923,7 @@ else
     fail "xdg-user-dirs missing (package or post-install)"
 fi
 
-# --- Edition identity, release readiness and UI fixes (26.12.14) ---
+# --- Edition identity, release readiness and UI fixes (26.12.15) ---
 if [ -x packaging/clover-edition/usr/lib/clover/apply-edition ] \
     && grep -q 'apply-edition' packaging/clover-edition/DEBIAN/postinst \
     && grep -q 'apply-edition' packaging/clover-base-config/DEBIAN/postinst \
@@ -1998,7 +2003,7 @@ fi
 UI_MOD="packaging/clover-ui/usr/lib/clover/ui/clover_ui.py"
 if [ -s "$UI_MOD" ] \
     && grep -q '^Package: clover-ui$' packaging/clover-ui/DEBIAN/control \
-    && grep -q '^Version: 26.12.14$' packaging/clover-ui/DEBIAN/control \
+    && grep -q '^Version: 26.12.15$' packaging/clover-ui/DEBIAN/control \
     && grep -q 'clover-ui' packaging/clover-magic/DEBIAN/control \
     && grep -q 'clover-ui' packaging/yogurt/DEBIAN/control \
     && grep -q 'clover-ui' scripts/02-chroot-setup.sh \
@@ -2193,12 +2198,12 @@ else
 fi
 
 # --- Version and branding ---
-if grep -q '^CLOVER_VERSION="26.12.14"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
-    && grep -q '^CLOVER_NEXT_VERSION="26.12.15"$' VERSION \
+if grep -q '^CLOVER_VERSION="26.12.15"$' VERSION && grep -q '^CLOVER_SERIES="26.12"$' VERSION \
+    && grep -q '^CLOVER_NEXT_VERSION="26.12.16"$' VERSION \
     && ! grep -qE 'CODENAME|RELEASE_NAME' VERSION; then
-    ok "VERSION: 26.12.14 current and 26.12.15 hotpatch next, numeric date scheme without codename"
+    ok "VERSION: 26.12.15 current and 26.12.16 hotpatch next, numeric date scheme without codename"
 else
-    fail "VERSION missing or not in the 26.12.14 / 26.12.15 numeric plan"
+    fail "VERSION missing or not in the 26.12.15 / 26.12.16 numeric plan"
 fi
 grep -q 'Clover GNU/Linux 26.12$' packaging/clover-base-config/etc/motd \
     && grep -q '▄▄▄▄▄' packaging/clover-base-config/etc/motd \
@@ -2439,14 +2444,26 @@ if grep -q 'zswap.enabled=0 nowatchdog' packaging/clover-base-config/etc/default
 else
     fail "kernel parameter tuning missing (zswap.enabled=0 nowatchdog)"
 fi
-# --- Distro website on GitHub Pages (published with the APT repository) ---
+# --- Distro website in its own repository (clover-devel/site) ---
+SITE_VER="$(sed -n 's/^CLOVER_VERSION="\(.*\)"$/\1/p' VERSION | head -n 1)"
+[ -n "$SITE_VER" ] || SITE_VER="dev"
 if [ -s site/index.html ] && [ -s site/assets/style.css ] && [ -s site/assets/site.js ] \
     && [ -s site/assets/clover-logo.png ] && [ -s site/assets/screenshot-central.jpg ] \
     && [ -s site/assets/screenshot-yogurt.jpg ] && [ -s site/assets/screenshot-writer.jpg ] \
-    && grep -q 'SITE_DIR=' scripts/build-repo.sh \
+    && [ -s site/build.py ] && [ -s site/README.md ] && [ -s site/.github/workflows/pages.yml ] \
+    && grep -q 'build.py' site/.github/workflows/pages.yml \
+    && grep -q 'actions/deploy-pages' site/.github/workflows/pages.yml \
+    && grep -q 'clover-devel.github.io/clover/packages.manifest' site/.github/workflows/pages.yml \
     && grep -q 'apt.html' scripts/build-repo.sh \
-    && grep -q '{{CLOVER_VERSION}}' scripts/build-repo.sh \
-    && grep -q '"site/\*\*"' .github/workflows/build-repo.yml \
+    && grep -q 'clover-devel.github.io/site' scripts/build-repo.sh \
+    && ! grep -q 'SITE_DIR=' scripts/build-repo.sh \
+    && ! grep -q '"site/\*\*"' .github/workflows/build-repo.yml \
+    && [ -x scripts/publish-site.sh ] && [ -x scripts/migrate-to-clover-devel.sh ] \
+    && python3 site/build.py --out "$TMP/site-public" --version "$SITE_VER" --count 22 >/dev/null \
+    && grep -q "$SITE_VER" "$TMP/site-public/index.html" \
+    && grep -q '22' "$TMP/site-public/index.html" \
+    && ! grep -q '{{' "$TMP/site-public/index.html" \
+    && [ -s "$TMP/site-public/assets/style.css" ] \
     && python3 - <<'PYSITE'
 import re
 from pathlib import Path
@@ -2460,7 +2477,13 @@ for iso in ('clover-amd64.iso', 'clover-summit-amd64.iso', 'clover-server-amd64.
     assert f'releases/latest/download/{iso}' in html, iso
 for name in ('SHA256SUMS-desktop', 'SHA256SUMS-summit', 'SHA256SUMS-server', 'SHA256SUMS-netinstall'):
     assert f'releases/latest/download/{name}' in html, name
-assert 'https://floatingskies.github.io/clover/debian' in html
+assert 'https://clover-devel.github.io/clover/debian' in html
+assert 'https://clover-devel.github.io/site/assets/screenshot-central.jpg' in html
+assert 'https://clover-devel.github.io/clover/apt.html' in html
+assert 'clover-devel.github.io/clover/clover-archive-keyring.gpg' in html
+assert 'https://github.com/clover-devel/clover/releases/latest/download/clover-amd64.iso' in html
+assert 'https://github.com/clover-devel/site' in html
+assert 'floatingskies' not in html
 assert 'clover-archive-keyring.gpg' in html and 'clover.list' in html and 'apt.html' in html
 for shot in ('assets/screenshot-central.jpg', 'assets/screenshot-yogurt.jpg', 'assets/screenshot-writer.jpg'):
     assert shot in html, shot
@@ -2471,10 +2494,38 @@ for reserved in ('debian', 'InRelease', 'SHA256SUMS', 'packages.manifest', 'back
 print('site ok')
 PYSITE
     then
-    ok "website: site/ wired into build-repo.sh and GitHub Pages workflow (editions, ISO downloads, assets, APT instructions; reserved APT names untouched)"
+    ok "website: separate repository clover-devel/site (site/ + build.py + pages.yml), APT URL clover-devel; site no longer published in the APT gh-pages"
 else
-    fail "website missing or not wired into build-repo.sh/build-repo.yml"
+    fail "website/site repository setup missing or broken"
 fi
+# --- Organisation clover-devel: profile and migration/maintenance scripts ---
+MIG="scripts/migrate-to-clover-devel.sh"
+PUB="scripts/publish-site.sh"
+if [ -x "$MIG" ] && [ -x "$PUB" ] && bash -n "$MIG" && bash -n "$PUB" \
+    && [ -s org-profile/profile/README.md ] && [ -s org-profile/README.md ] \
+    && grep -q '^## Propósito' org-profile/profile/README.md \
+    && grep -q '^## Objetivo' org-profile/profile/README.md \
+    && grep -q '^## O que mantemos' org-profile/profile/README.md \
+    && grep -q 'clover-devel/clover' org-profile/profile/README.md \
+    && grep -q 'clover-devel/site' org-profile/profile/README.md \
+    && grep -q 'clover-devel/.github' org-profile/profile/README.md \
+    && grep -q 'clover-devel.github.io/clover/debian' org-profile/profile/README.md \
+    && bash "$MIG" --dry-run >"$TMP/migrate-plan" 2>&1 \
+    && grep -q 'MODO DRY-RUN' "$TMP/migrate-plan" \
+    && grep -q 'clover-devel/clover' "$TMP/migrate-plan" \
+    && grep -q 'clover-devel/site' "$TMP/migrate-plan" \
+    && grep -q 'org-profile' "$TMP/migrate-plan" \
+    && bash "$PUB" --dry-run >"$TMP/site-plan" 2>&1 \
+    && grep -q 'clover-devel/site' "$TMP/site-plan" \
+    && grep -q 'dry-run' "$TMP/site-plan" \
+    && grep -q 'clover-devel.github.io/clover/debian' scripts/fix-old-repo-url.sh \
+    && grep -q 'migrate_repo_urls' packaging/clover-magic/usr/local/bin/clover-migrate \
+    && ! grep -q 'floatingskies' repo/clover.list packaging/clover-repo/etc/apt/sources.list.d/clover.list packaging/clover-repo/etc/apt/preferences.d/99-clover-repo site/index.html packaging/clover-base-config/etc/os-release packaging/clover-base-config/usr/lib/os-release packaging/clover-calamares/etc/calamares/branding/clover/branding.desc packaging/clover-magic/usr/local/bin/clover-doctor; then
+    ok "clover-devel: new org URLs/pin/list, migration script (dry-run rewrite/transfer/site/profile), site publisher and org profile (purpose/objective/maintained repos)"
+else
+    fail "clover-devel URLs, migration helpers or org profile incomplete"
+fi
+
 ROOT_IMAGES="$(find "$REPO_ROOT" -maxdepth 1 -type f \( -iname '*.png' -o -iname '*.svg' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) ! -name 'clover-logo.png' ! -name 'clover-logo.svg' -print -quit 2>/dev/null || true)"
 if [ -s "$REPO_ROOT/clover-logo.png" ] && [ -s "$REPO_ROOT/clover-logo.svg" ] && [ -z "$ROOT_IMAGES" ]; then
     ok "project root clean: clover-logo.png and clover-logo.svg are the logo sources and clover-logo.txt the ASCII art; no other stray png/svg/jpg files"
@@ -2537,21 +2588,23 @@ if [ -n "$REPO_DIR" ]; then
     RPACK="$RDIST/main/binary-amd64/Packages"
     for f in "$RDIST/Release" "$RDIST/InRelease" "$RDIST/Release.gpg" "$RPACK" "$RPACK.gz" \
              "$REPO_DIR/clover-archive-keyring.gpg" "$REPO_DIR/clover.list" "$REPO_DIR/index.html" \
-             "$REPO_DIR/apt.html" "$REPO_DIR/assets/style.css" "$REPO_DIR/assets/site.js" \
-             "$REPO_DIR/assets/clover-logo.png" \
+             "$REPO_DIR/apt.html" \
              "$REPO_DIR/packages.manifest" "$REPO_DIR/backports.policy" "$REPO_DIR/99-clover-repo" "$REPO_DIR/SHA256SUMS"; do
         [ -s "$f" ] && ok "repository: $(basename "$f")" || fail "repository without $f"
     done
     if [ -s "$REPO_DIR/index.html" ] && [ -s "$REPO_DIR/apt.html" ] \
         && grep -q 'Clover GNU/Linux' "$REPO_DIR/index.html" \
-        && grep -q 'releases/latest/download/clover-amd64.iso' "$REPO_DIR/index.html" \
-        && grep -q 'https://floatingskies.github.io/clover/debian' "$REPO_DIR/index.html" \
+        && grep -q 'https://clover-devel.github.io/site/' "$REPO_DIR/index.html" \
+        && grep -q 'https://clover-devel.github.io/clover/debian' "$REPO_DIR/index.html" \
         && ! grep -q '{{' "$REPO_DIR/index.html" \
-        && grep -q 'href="index.html"' "$REPO_DIR/apt.html" \
-        && grep -q 'Repositório APT do Clover' "$REPO_DIR/apt.html"; then
-        ok "repository: distro website at index.html with ISO downloads and APT instructions; apt.html keeps the package list"
+        && grep -q 'https://clover-devel.github.io/site/' "$REPO_DIR/apt.html" \
+        && grep -q 'https://clover-devel.github.io/clover/debian' "$REPO_DIR/apt.html" \
+        && grep -q 'Repositório APT do Clover' "$REPO_DIR/apt.html" \
+        && [ ! -e "$REPO_DIR/assets" ] \
+        && ! grep -q 'floatingskies' "$REPO_DIR/index.html" "$REPO_DIR/apt.html" "$REPO_DIR/clover.list" "$REPO_DIR/99-clover-repo"; then
+        ok "repository: gh-pages holds only the APT repository (index.html landing + apt.html package list + metadata); site is in clover-devel/site"
     else
-        fail "repository: website missing, placeholders left or APT page broken"
+        fail "repository: APT landing/apt.html broken, old org URL left or site assets still in gh-pages"
     fi
     if [ -s "$RDIST/InRelease" ]; then
         if command -v gpgv >/dev/null 2>&1 && gpgv --keyring "$REPO_ROOT/repo/clover-archive-keyring.gpg" "$RDIST/InRelease" >/dev/null 2>&1; then

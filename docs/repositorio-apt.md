@@ -2,11 +2,14 @@
 
 O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 
-- **Endereço:** `https://floatingskies.github.io/clover/debian`
+- **Endereço:** `https://clover-devel.github.io/clover/debian`
 - **Suíte:** `excalibur` (base Trixie). **Componente:** `main`. **Arquitetura:** `amd64`
-- **Branch:** `gh-pages`, publicada pelo workflow `.github/workflows/build-repo.yml`
-- **Página (site da distro):** `https://floatingskies.github.io/clover/`
-- **Lista de pacotes:** `https://floatingskies.github.io/clover/apt.html`
+- **Repositório principal:** `https://github.com/clover-devel/clover` (ISOs, releases, código e pacotes)
+- **Branch do APT:** `gh-pages`, publicada pelo workflow `.github/workflows/build-repo.yml`
+- **Página do repositório:** `https://clover-devel.github.io/clover/` (`index.html` curto + `apt.html`)
+- **Lista de pacotes:** `https://clover-devel.github.io/clover/apt.html`
+- **Site oficial (repositório separado):** `https://clover-devel.github.io/site/` (`https://github.com/clover-devel/site`)
+- **Endereço antigo:** quem ainda usa `https://floatingskies.github.io/clover/debian` migra com `sudo bash scripts/fix-old-repo-url.sh` (ou `sudo clover-migrate`); o `clover.list` e o pin `99-clover-repo` passam a apontar para `clover-devel.github.io`.
 
 ## O que tem no repositório
 
@@ -33,11 +36,11 @@ O Clover tem um repositório APT próprio, assinado, publicado no GitHub Pages:
 ```bash
 # 1. chave pública
 sudo wget -O /usr/share/keyrings/clover-archive-keyring.gpg \
-  https://floatingskies.github.io/clover/clover-archive-keyring.gpg
+  https://clover-devel.github.io/clover/clover-archive-keyring.gpg
 
 # 2. fonte APT (signed-by obrigatório)
 sudo wget -O /etc/apt/sources.list.d/clover.list \
-  https://floatingskies.github.io/clover/clover.list
+  https://clover-devel.github.io/clover/clover.list
 
 # 3. atualizar e instalar
 sudo apt update
@@ -46,7 +49,7 @@ sudo apt install clover-repo clover-apt-guard
 
 No Clover ou no Devuan, também dá para instalar os pacotes `clover-archive-keyring` e `clover-repo`, que já configuram tudo.
 
-O `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin floatingskies.github.io` e `Pin-Priority: 600`. Assim os pacotes do Clover e os rebuilds `+cloverN` entram como atualização, sem misturar com `testing` ou `sid`. Os backports continuam com prioridade 100, só quando você pedir.
+O `clover-repo` também instala `/etc/apt/preferences.d/99-clover-repo` com `Pin: origin clover-devel.github.io` e `Pin-Priority: 600`. Assim os pacotes do Clover e os rebuilds `+cloverN` entram como atualização, sem misturar com `testing` ou `sid`. Os backports continuam com prioridade 100, só quando você pedir.
 
 Numa instalação existente, `sudo clover-migrate` garante a chave e a lista do repositório, atualiza os pacotes e sincroniza o desktop sem reinstalar.
 
@@ -123,4 +126,4 @@ O que o `scripts/rebuild-upstream.sh` faz:
 
 1. **verify:** roda `verify-repo.sh --no-iso` (lint, `.deb`, políticas).
 2. **upstream:** instala `build-essential`, `dpkg-dev`, `devscripts`, `fakeroot`, `patch` e `quilt`; recompila cada linha de `upstream/rebuild.conf`; salva o artefato `upstream-debs`.
-3. **publish:** importa `CLOVER_GPG_PRIVATE_KEY`, roda `build-repo.sh --out public --pool-extra upstream-pool --gpg-key <KEYID>`, valida com `verify-repo.sh --no-iso --repo public` e publica `public/` na branch `gh-pages`.
+3. **publish:** importa `CLOVER_GPG_PRIVATE_KEY`, roda `build-repo.sh --out public --pool-extra upstream-pool --gpg-key <KEYID>`, valida com `verify-repo.sh --no-iso --repo public` e publica `public/` na branch `gh-pages` (somente APT, `apt.html` e `index.html` curto; o site é publicado pelo repositório separado `clover-devel/site`).
