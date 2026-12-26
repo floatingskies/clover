@@ -18,6 +18,7 @@ Usage:
   yogurt search <term> [--source apt|flatpak|brew|am]
   yogurt info <package|source:package|URL>
   yogurt list [--source SOURCE]
+  yogurt updates [--source SOURCE]
   yogurt update [--source SOURCE]
   yogurt upgrade [--source SOURCE]
   yogurt install <package|source:package|URL|gh:owner/repo|file.deb>...
@@ -114,6 +115,12 @@ def parse_options(argv):
             pass
         elif arg in ("-h", "--help"):
             opts["help"] = True
+        elif arg == "--":
+            rest.extend(argv[i + 1:])
+            break
+        elif arg.startswith("-") and arg != "-":
+            raise YogurtError(tr("Unknown option: ", "Opção desconhecida: ") + arg +
+                             tr(" (use --help)", " (use --help)"))
         else:
             rest.append(arg)
         i += 1
@@ -139,6 +146,7 @@ def cmd_text():
         ("search <term>", "search all sources (or --source)", "buscar em todas as fontes (ou --source)"),
         ("info <package>", "show package details (source:name supported)", "mostrar detalhes (aceita fonte:nome)"),
         ("list", "list installed packages from all sources", "listar pacotes instalados de todas as fontes"),
+        ("updates", "list packages with an update available", "listar pacotes com atualização disponível"),
         ("update", "refresh package lists / metadata", "atualizar listas / metadados"),
         ("upgrade", "upgrade packages from all sources", "atualizar pacotes de todas as fontes"),
         ("install <package>", "install from any source or local .deb", "instalar de qualquer fonte ou .deb local"),
@@ -221,6 +229,16 @@ def cmd_info(ref):
         print()
         print(paint(desc, DIM))
     return 0
+
+
+def cmd_updates(opts):
+    rows = core.list_upgradable(opts["sources"] or None)
+    if not rows:
+        print(paint(tr("Everything is up to date.", "Tudo está atualizado."), GREEN))
+        return 0
+    rc = print_rows(rows)
+    print(paint(tr("Updates available: ", "Atualizações disponíveis: ") + str(len(rows)), BOLD, YELLOW))
+    return rc
 
 
 def cmd_list(opts):
@@ -360,6 +378,10 @@ def main(argv=None):
             if tail and not opts["sources"] and tail[0] in core.SOURCES:
                 opts["sources"] = [tail[0]]
             return cmd_list(opts)
+        if action in ("updates", "upgradable", "check-updates"):
+            if tail and not opts["sources"] and tail[0] in core.SOURCES:
+                opts["sources"] = [tail[0]]
+            return cmd_updates(opts)
         if action in ("update", "upgrade", "clean", "autoremove", "install", "remove", "purge"):
             return cmd_action(action, tail, opts)
         if action == "build":

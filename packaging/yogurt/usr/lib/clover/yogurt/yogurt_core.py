@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Callable, Iterable, Optional
 
 APP_NAME = "Yogurt"
-APP_VERSION = "26.12.13"
+APP_VERSION = "26.12.14"
 SOURCES = ("apt", "flatpak", "brew", "am")
 
 # ANSI colours: used only in a terminal (or CLOVER_COLOR=1). --no-color disables.
@@ -199,10 +199,70 @@ def _clean_text(value: str) -> str:
 def _run_quiet(args: list, timeout: int = 20, env: Optional[dict] = None) -> tuple:
     try:
         res = subprocess.run(args, capture_output=True, text=True, timeout=timeout,
-                             check=False, env=env)
+                             check=False, env=env, stdin=subprocess.DEVNULL)
         return res.stdout or "", res.returncode
     except (OSError, subprocess.SubprocessError):
         return "", 1
+
+
+_SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@+._:/~-]*$")
+_TERM_RE = re.compile(r"^[A-Za-z0-9@+._:/~-]+$")
+
+
+def validate_name(name, kind="package") -> str:
+    """Reject empty names, options and shell/package special characters."""
+    value = str(name or "").strip()
+    kind_pt = {"package": "pacote"}.get(kind, kind)
+    if not value:
+        raise YogurtError(tr("Empty " + kind + " name.", "Nome de " + kind_pt + " vazio."))
+    if value.startswith("-") or not _SAFE_NAME_RE.match(value):
+        raise YogurtError(tr("Invalid " + kind + " name: ", "Nome de " + kind_pt + " inválido: ") + str(name))
+    return value
+
+
+def validate_terms(terms) -> list:
+    """Validate search terms; each term is non-empty and has no option/regex junk."""
+    result = []
+    for raw in terms or []:
+        value = str(raw or "").strip()
+        if not value:
+            continue
+        if value.startswith("-") or not _TERM_RE.match(value):
+            raise YogurtError(tr("Invalid search term: ", "Termo de busca inválido: ") + str(raw))
+        if value not in result:
+            result.append(value)
+    if not result:
+        raise YogurtError(tr("Usage: yogurt search <term>", "Uso: yogurt search <termo>"))
+    return result
+
+
+def _apt_regex(term: str) -> str:
+    """Escape a search term so apt-cache searches it as literal text."""
+    return re.sub(r"([][(){}.*+?^$|\\])", r"\\\1", term)
+
+
+def _warn(message, echo=None):
+    """Write a message to stderr without breaking custom echo callbacks."""
+    echo = echo or print
+    try:
+        echo(message, file=sys.stderr)
+    except TypeError:
+        echo(message)
+
+
+def _safe_url(url: str) -> str:
+    parsed = urllib.parse.urlparse(str(url or ""))
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise YogurtError(tr("Unsupported URL: ", "URL não suportado: ") + str(url))
+    return str(url)
+
+
+def _max_download_bytes() -> int:
+    try:
+        mb = int(os.environ.get("YOGURT_MAX_DOWNLOAD_MB", "2048"))
+    except ValueError:
+        mb = 2048
+    return max(1, mb) * 1024 * 1024
 
 
 @dataclass
@@ -277,6 +337,10 @@ class Backend:
     def upgrade_command(self) -> Optional[tuple]:
         return None
 
+    def upgradable(self) -> list:
+        """Packages with an update available in this source."""
+        return []
+
 
 class AptBackend(Backend):
     id = "apt"
@@ -302,20 +366,65 @@ class AptBackend(Backend):
         rows.sort(key=lambda p: p.name.lower())
         return rows
 
-    def search(self, terms: list, installed: set) -> list:
-        out, rc = _run_quiet([self._bin("apt-cache"), "search", " ".join(terms)], timeout=25)
+    def _parse_search(self, out: str, installed: set) -> list:
         rows = []
+        seen = set()
         for line in out.splitlines():
             if " - " not in line:
                 continue
             name, desc = line.split(" - ", 1)
             name = name.strip().split(",")[0].strip()
-            if not name:
+            if not name or name in seen or not _SAFE_NAME_RE.match(name):
                 continue
+            seen.add(name)
             rows.append(Package("apt", name, "", desc.strip(), name in installed))
         return rows
 
+    def _raw_search(self, pattern: str, installed: set, timeout: int = 25) -> list:
+        out, rc = _run_quiet([self._bin("apt-cache"), "search", pattern], timeout=timeout)
+        if rc != 0:
+            return []
+        return self._parse_search(out, installed)
+
+    def search(self, terms: list, installed: set) -> list:
+        terms = validate_terms(terms)
+        patterns = [_apt_regex(t) for t in terms]
+        low_terms = [t.lower() for t in terms]
+        rows = self._raw_search(" ".join(patterns), installed)
+        if not rows and len(patterns) > 1:
+            # "apt-cache search" needs every term; retry with any term and
+            # keep packages that match all terms first.
+            merged = {}
+            for pattern in patterns:
+                for row in self._raw_search(pattern, installed):
+                    merged.setdefault(row.name, row)
+            rows = list(merged.values())
+
+        def rank(row):
+            name = row.name.lower()
+            text = name + " " + (row.summary or "").lower()
+            full = " ".join(low_terms)
+            if name == full:
+                score = 0
+            elif name.startswith(full):
+                score = 1
+            elif full in name:
+                score = 2
+            elif all(t in name for t in low_terms):
+                score = 3
+            elif all(t in text for t in low_terms):
+                score = 4
+            else:
+                score = 5
+            if name.endswith("-dbgsym") or name.endswith("-dev"):
+                score += 1
+            return (score, name)
+
+        rows.sort(key=rank)
+        return rows
+
     def info(self, name: str) -> Optional[dict]:
+        name = validate_name(name)
         out, rc = _run_quiet([self._bin("apt-cache"), "show", name], timeout=15)
         if rc != 0 or not out.strip():
             return None
@@ -368,6 +477,24 @@ class AptBackend(Backend):
     def clean_command(self) -> Optional[tuple]:
         return [self._bin("apt-get"), "clean"], False
 
+    def upgradable(self) -> list:
+        env = os.environ.copy()
+        env["LC_ALL"] = "C"
+        out, rc = _run_quiet([self._bin("apt"), "list", "--upgradable"], timeout=25, env=env)
+        if rc != 0:
+            return []
+        rows = []
+        for line in out.splitlines():
+            m = re.match(r"^([A-Za-z0-9][A-Za-z0-9@+._:/~-]*)/(\S+)\s+(\S+)\s+(\S+)\s+\[upgradable from:\s*([^\]]+)\]", line.strip())
+            if not m:
+                continue
+            name, suite, newver, arch, oldver = m.groups()
+            rows.append(Package("apt", name, newver, tr("Update available", "Atualização disponível"), True,
+                                {"available": newver, "installed_version": oldver,
+                                 "suite": suite, "arch": arch}))
+        rows.sort(key=lambda p: p.name.lower())
+        return rows
+
 
 class FlatpakBackend(Backend):
     id = "flatpak"
@@ -405,10 +532,11 @@ class FlatpakBackend(Backend):
         return rows
 
     def search(self, terms: list, installed: set) -> list:
+        terms = validate_terms(terms)
         term = " ".join(terms)
         out, rc = _run_quiet([self._bin(), "search", "--columns=application,name,description,version,remotes", term],
                              timeout=30)
-        if rc != 0 and not out.strip():
+        if rc != 0:
             out, rc = _run_quiet([self._bin(), "search", term], timeout=30)
             rows = []
             if rc != 0:
@@ -418,7 +546,10 @@ class FlatpakBackend(Backend):
                 if not line or " - " not in line:
                     continue
                 name, desc = line.split(" - ", 1)
-                rows.append(Package("flatpak", name.strip(), "", desc.strip(), name.strip() in installed))
+                name = name.strip()
+                if not name or not _SAFE_NAME_RE.match(name):
+                    continue
+                rows.append(Package("flatpak", name, "", desc.strip(), name in installed))
             return rows
         rows = []
         for line in out.splitlines():
@@ -432,31 +563,48 @@ class FlatpakBackend(Backend):
                 desc = parts[2].strip()
                 ver = parts[3].strip() if len(parts) > 3 else ""
                 remote = parts[4].strip() if len(parts) > 4 else ""
-                if not app_id:
+                if not app_id or not _SAFE_NAME_RE.match(app_id):
                     continue
                 summary = desc or title
                 rows.append(Package("flatpak", app_id, ver, summary, app_id in installed,
                                     {"title": title, "remote": remote}))
             elif " - " in line:
                 name, desc = line.split(" - ", 1)
-                rows.append(Package("flatpak", name.strip(), "", desc.strip(), name.strip() in installed))
+                name = name.strip()
+                if name and _SAFE_NAME_RE.match(name):
+                    rows.append(Package("flatpak", name, "", desc.strip(), name in installed))
         return rows
 
-    def info(self, name: str) -> Optional[dict]:
-        out, rc = _run_quiet([self._bin(), "info", name], timeout=15)
-        if rc != 0 or not out.strip():
-            return None
+    def _parse_fields(self, out: str) -> dict:
         fields = {}
         for line in out.splitlines():
             if ":" in line:
                 k, v = line.split(":", 1)
                 fields[k.strip()] = v.strip()
+        return fields
+
+    def info(self, name: str) -> Optional[dict]:
+        name = validate_name(name)
         installed = name in {p.name for p in self.installed()}
-        summary = fields.get("Description", "") or fields.get("Name", "") or "Flatpak application"
+        fields = {}
+        out, rc = _run_quiet([self._bin(), "info", name], timeout=15)
+        if rc == 0 and out.strip():
+            fields = self._parse_fields(out)
+        else:
+            # Not installed yet: read the remote metadata for version and summary.
+            for remote in (self._remotes() or ["flathub"]):
+                out, rc = _run_quiet([self._bin(), "remote-info", remote, name], timeout=20)
+                if rc == 0 and out.strip():
+                    fields = self._parse_fields(out)
+                    break
+            if not fields:
+                return None
+        summary = (fields.get("Subject") or fields.get("Description") or
+                   fields.get("Name") or "Flatpak application")
         return {
             "source": "flatpak",
             "name": fields.get("ID", fields.get("Ref", name)) or name,
-            "version": fields.get("Version", "?"),
+            "version": fields.get("Version") or fields.get("Branch") or "?",
             "summary": summary.splitlines()[0],
             "installed": installed,
             "fields": fields,
@@ -492,6 +640,25 @@ class FlatpakBackend(Backend):
 
     def clean_command(self) -> Optional[tuple]:
         return [self._bin(), "uninstall", "--unused", "-y"], False
+
+    def upgradable(self) -> list:
+        out, rc = _run_quiet([self._bin(), "remote-ls", "--updates",
+                              "--columns=application,name,version"], timeout=30)
+        if rc != 0:
+            return []
+        rows = []
+        for line in out.splitlines():
+            parts = _clean_text(line).split("\t")
+            if len(parts) < 3 or not parts[0].strip():
+                continue
+            app_id = parts[0].strip()
+            if not _SAFE_NAME_RE.match(app_id):
+                continue
+            rows.append(Package("flatpak", app_id, parts[2].strip(),
+                                parts[1].strip() or tr("Update available", "Atualização disponível"), True,
+                                {"title": parts[1].strip()}))
+        rows.sort(key=lambda p: p.name.lower())
+        return rows
 
 
 class BrewBackend(Backend):
@@ -557,6 +724,7 @@ class BrewBackend(Backend):
         return rows
 
     def search(self, terms: list, installed: set) -> list:
+        terms = validate_terms(terms)
         out, rc = self._run(["search", " ".join(terms)], timeout=30)
         if rc != 0:
             return []
@@ -577,6 +745,7 @@ class BrewBackend(Backend):
         return rows
 
     def info(self, name: str) -> Optional[dict]:
+        name = validate_name(name)
         out, rc = self._run(["info", "--json=v2", name], timeout=25)
         if rc == 0 and out.strip():
             try:
@@ -732,12 +901,14 @@ class AmBackend(Backend):
         return self._parse_lines(out, set(), "AppImage app (AM)")
 
     def search(self, terms: list, installed: set) -> list:
+        terms = validate_terms(terms)
         out, rc = self._run(["-q", " ".join(terms)], timeout=35)
         if rc != 0 or not out.strip():
             return []
         return self._parse_lines(out, installed, "AppImage app (AM)")
 
     def info(self, name: str) -> Optional[dict]:
+        name = validate_name(name)
         out, rc = self._run(["-q", name], timeout=25)
         rows = self._parse_lines(out, {p.name for p in self.installed()}, "AppImage app (AM)") if rc == 0 else []
         for row in rows:
@@ -824,7 +995,7 @@ def parse_ref(ref: str) -> tuple:
         if source in SOURCES:
             if not name.strip():
                 raise YogurtError("Empty package name in: " + ref)
-            return source, name.strip(), None
+            return source, validate_name(name), None
     return "", raw, None
 
 
@@ -833,6 +1004,7 @@ def resolve_package(ref: str, allow_default_apt: bool = True) -> tuple:
     source, name, local = parse_ref(ref)
     if local:
         return BACKENDS["apt"], local, local
+    name = validate_name(name)
     if source:
         backend = backend_for(source)
         if not backend.available():
@@ -867,10 +1039,10 @@ def resolve_package(ref: str, allow_default_apt: bool = True) -> tuple:
 
 
 def search_packages(terms: list, sources: Optional[Iterable[str]] = None) -> list:
-    if not terms:
-        raise YogurtError(tr("Usage: yogurt search <term>", "Uso: yogurt search <termo>"))
+    terms = validate_terms(terms)
     backends = available_backends(sources)
     result = []
+    seen = set()
     for backend in backends:
         try:
             installed = {p.name for p in backend.installed()}
@@ -880,7 +1052,11 @@ def search_packages(terms: list, sources: Optional[Iterable[str]] = None) -> lis
             rows = backend.search(terms, installed)
         except Exception:
             rows = []
-        result.extend(rows)
+        for row in rows:
+            if row.ref in seen:
+                continue
+            seen.add(row.ref)
+            result.append(row)
     return result
 
 
@@ -941,6 +1117,22 @@ def list_available(sources: Optional[Iterable[str]] = None) -> list:
     return rows
 
 
+def list_upgradable(sources: Optional[Iterable[str]] = None) -> list:
+    """List installed packages that have an update (APT and Flatpak)."""
+    ids = list(sources) if sources is not None else ["apt", "flatpak"]
+    rows = []
+    for sid in ids:
+        backend = BACKENDS.get(sid)
+        if backend is None or not backend.available():
+            continue
+        try:
+            rows.extend(backend.upgradable())
+        except Exception:
+            continue
+    rows.sort(key=lambda p: (p.source, p.name.lower()))
+    return rows
+
+
 def build_commands(action: str, refs: list, sources: Optional[Iterable[str]] = None,
                    purge: bool = False) -> list:
     """Return list of (argv, elevate) for a unified action."""
@@ -972,8 +1164,7 @@ def build_commands(action: str, refs: list, sources: Optional[Iterable[str]] = N
     for ref in refs:
         backend, name, local = resolve_package(ref)
         if local:
-            key = ("apt", True)
-            cmd = (["apt-get", "install", "-y", local], True)
+            cmd = ([BACKENDS["apt"]._bin("apt-get"), "install", "-y", local], True)
             commands.append(cmd)
             continue
         key = (backend.id, False)
@@ -995,13 +1186,13 @@ def run_commands(commands: list, dry_run: bool = False, echo: Callable[[str], No
             echo(paint(" ".join(cmd), YELLOW))
             continue
         if elevate and os.geteuid() != 0 and not root_prefix():
-            echo(paint(tr("Error: root is required. Run with sudo.", "Erro: precisa de root. Rode com sudo."), RED), file=sys.stderr)
+            _warn(paint(tr("Error: root is required. Run with sudo.", "Erro: precisa de root. Rode com sudo."), RED), echo)
             return 1
         echo(paint("$ ", DIM) + paint(" ".join(cmd), CYAN))
         try:
             rc = subprocess.call(cmd)
         except OSError as exc:
-            echo(paint(tr("Error running command: ", "Erro ao rodar comando: ") + str(exc), RED), file=sys.stderr)
+            _warn(paint(tr("Error running command: ", "Erro ao rodar comando: ") + str(exc), RED), echo)
             return 1
         if rc != 0:
             status = rc
@@ -1114,6 +1305,7 @@ def detect_repo(url: str) -> dict:
 
 
 def _http_json(url: str, headers: dict, timeout: int = 30):
+    url = _safe_url(url)
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -1336,21 +1528,29 @@ def sanitize_version(tag: str) -> str:
 
 def _download(url: str, dest: Path, headers: Optional[dict] = None, timeout: int = 120,
               log: Optional[Callable[[str], None]] = None) -> Path:
+    url = _safe_url(url)
     headers = headers or {}
     headers.setdefault("User-Agent", f"{APP_NAME}/{APP_VERSION} (Clover GNU/Linux)")
     req = urllib.request.Request(url, headers=headers)
     dest.parent.mkdir(parents=True, exist_ok=True)
+    limit = _max_download_bytes()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp, open(dest, "wb") as fh:
             total = int(resp.headers.get("Content-Length") or 0)
+            if total > limit:
+                raise YogurtError(tr("Download is too large (limit: ", "Download muito grande (limite: ") +
+                                  f"{limit // (1024 * 1024)} MiB): {url}")
             done = 0
             last = 0
             while True:
                 chunk = resp.read(1024 * 256)
                 if not chunk:
                     break
-                fh.write(chunk)
                 done += len(chunk)
+                if done > limit:
+                    raise YogurtError(tr("Download is too large (limit: ", "Download muito grande (limite: ") +
+                                      f"{limit // (1024 * 1024)} MiB): {url}")
+                fh.write(chunk)
                 if log and time.time() - last > 2:
                     last = time.time()
                     if total:
@@ -1359,7 +1559,17 @@ def _download(url: str, dest: Path, headers: Optional[dict] = None, timeout: int
                         log(f"  {done // 1024} KiB")
     except urllib.error.HTTPError as exc:
         raise YogurtError(f"HTTP {exc.code} downloading {url}") from exc
+    except YogurtError:
+        try:
+            dest.unlink()
+        except OSError:
+            pass
+        raise
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        try:
+            dest.unlink()
+        except OSError:
+            pass
         raise YogurtError(tr("Download failed: ", "Falha no download: ") + str(exc)) from exc
     return dest
 
@@ -1411,20 +1621,24 @@ def _safe_extract(archive: Path, dest: Path) -> None:
                 if mode and out.is_file():
                     os.chmod(out, mode | 0o600)
         return
+    base = dest.resolve()
     with tarfile.open(archive) as tf:
         for member in tf.getmembers():
             out = (dest / member.name).resolve()
-            if not str(out).startswith(str(dest.resolve()) + os.sep) and out != dest.resolve():
+            if not str(out).startswith(str(base) + os.sep) and out != base:
                 raise YogurtError("Unsafe path in archive: " + member.name)
             if member.issym() or member.islnk():
                 # Avoid links that escape the extraction directory.
-                if member.issym():
-                    target = (out.parent / member.linkname).resolve()
-                    if not str(target).startswith(str(dest.resolve()) + os.sep):
-                        continue
-            if member.isdev():
+                link_base = out.parent if member.issym() else base
+                target = (link_base / member.linkname).resolve()
+                if not str(target).startswith(str(base) + os.sep) and target != base:
+                    continue
+            if member.isdev() or member.isfifo():
                 continue
-            tf.extract(member, dest, set_attrs=True)
+            try:
+                tf.extract(member, dest, set_attrs=True, filter="data")
+            except TypeError:
+                tf.extract(member, dest, set_attrs=True)
             if member.isfile():
                 try:
                     os.chmod(out, (member.mode & 0o777) | 0o600)
@@ -1484,7 +1698,7 @@ def _clean_summary(notes: str, fallback: str) -> str:
 def _write_control(stage: Path, pkg: str, version: str, arch: str, summary: str,
                    upstream_url: str, rel_host: str, rel_tag: str, asset_name: str) -> None:
     size = _installed_size_kb(stage)
-    desc = summary.replace("\n", " ").strip() or "Package built by Yogurt"
+    desc = re.sub(r"[\x00-\x1f\x7f]+", " ", summary or "").strip()[:120] or "Package built by Yogurt"
     lines = [
         f"Package: {pkg}",
         f"Version: {version}",
@@ -1513,13 +1727,20 @@ def _write_control(stage: Path, pkg: str, version: str, arch: str, summary: str,
         pass
 
 
+def _sh_dq(value: str) -> str:
+    """Escape text for a double-quoted shell string."""
+    return (str(value).replace("\\", "\\\\").replace('"', '\\"')
+            .replace("$", "\\$").replace("`", "\\`"))
+
+
 def _make_wrapper(wrapper_path: Path, target_path: str, lib_dirs: Optional[list] = None) -> None:
     wrapper_path.parent.mkdir(parents=True, exist_ok=True)
     lines = ["#!/bin/sh"]
     if lib_dirs:
-        lines.append('LD_LIBRARY_PATH="' + ":".join(lib_dirs) + '${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"')
+        libs = ":".join(_sh_dq(d) for d in lib_dirs)
+        lines.append('LD_LIBRARY_PATH="' + libs + '${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"')
         lines.append("export LD_LIBRARY_PATH")
-    lines.append(f'exec "{target_path}" "$@"')
+    lines.append(f'exec "{_sh_dq(target_path)}" "$@"')
     wrapper_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     os.chmod(wrapper_path, 0o755)
 
@@ -1629,7 +1850,7 @@ def build_deb_from_asset(asset_path: Path, asset_name: str, pkg: str, version: s
             if not (is_elf or is_script or is_appimage):
                 raise YogurtError(tr("Asset is not a Linux ELF/AppImage binary: ",
                                      "O arquivo não é um binário Linux ELF/AppImage: ") + asset_name)
-            filename = os.path.basename(asset_path.name)
+            filename = re.sub(r"[^A-Za-z0-9._+-]+", "_", os.path.basename(asset_path.name)).strip("._") or "app"
             dest = opt_pkg / filename
             shutil.copy2(asset_path, dest)
             os.chmod(dest, 0o755)
@@ -1713,8 +1934,9 @@ __all__ = [
     "APP_NAME", "APP_VERSION", "SOURCES", "SOURCE_LABELS", "SOURCE_ICONS",
     "YogurtError", "Package", "BACKENDS", "available_backends", "backend_for",
     "parse_ref", "resolve_package", "search_packages", "info_package",
-    "list_installed", "build_commands", "run_commands", "doctor_report",
+    "list_installed", "list_upgradable", "build_commands", "run_commands", "doctor_report",
     "detect_repo", "fetch_release", "select_asset", "asset_is_compatible",
     "current_deb_arch", "sanitize_pkg_name", "sanitize_version",
     "build_deb_from_asset", "build_from_repo", "tr", "root_prefix", "have",
+    "validate_name", "validate_terms",
 ]

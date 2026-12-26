@@ -23,7 +23,7 @@ import os
 import re
 from pathlib import Path
 
-VERSION = "26.12.13"
+VERSION = "26.12.14"
 UNAVAILABLE = "Unavailable"
 
 
@@ -116,7 +116,7 @@ ICON_ALIASES = {
     "multimedia-video-player": ("video-x-generic", "video-display", "applications-multimedia"),
     "input-keyboard": ("input-keyboard-symbolic", "preferences-desktop"),
     "input-mouse": ("input-mouse-symbolic", "preferences-desktop"),
-    "printer": ("printer-symbolic", "printer-symbolic", "system-print"),
+    "printer": ("printer-symbolic", "system-print"),
     "camera-web": ("camera-web-symbolic", "camera-photo"),
     "battery-good": ("battery-good-symbolic", "battery"),
     "bluetooth": ("bluetooth-symbolic", "preferences-system-bluetooth"),
@@ -345,6 +345,22 @@ class IconResolver:
         else:
             add(name + "-symbolic")
         return out
+
+    def has_icon(self, name):
+        """True when the theme can decode the icon or a local PNG file exists."""
+        if not name:
+            return False
+        if os.path.isabs(name):
+            return os.path.isfile(name)
+        for cand in self._candidates(name):
+            if self.theme_has(cand):
+                return True
+            if self._local_file(cand) or self._png_file(cand):
+                return True
+            for png_name in SEMANTIC_PNG.get(cand, ()):
+                if self._png_for_name(png_name):
+                    return True
+        return False
 
     def resolve(self, name):
         key = name or FALLBACK_ICON

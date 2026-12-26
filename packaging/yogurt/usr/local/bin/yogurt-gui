@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -204,8 +205,39 @@ def run_gui(initial_search=None):
         "org.gnome.nautilus": "org.gnome.Nautilus", "org.gnome.gedit": "org.gnome.TextEditor",
     }
     desktop_cache = {"map": None}
+    appstream_cache = {"map": None}
+
+    def _desktop_field(text, key):
+        """Read a key from the [Desktop Entry] section only."""
+        in_entry = False
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("[") and line.endswith("]"):
+                if in_entry:
+                    break
+                in_entry = line == "[Desktop Entry]"
+                continue
+            if in_entry and line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+        return ""
+
+    def _exec_basename(rest):
+        try:
+            tokens = shlex.split(rest, posix=True)
+        except ValueError:
+            tokens = rest.split()
+        wrappers = {"env", "sh", "bash", "dash", "flatpak", "gio", "runuser", "sudo", "pkexec"}
+        for tok in tokens:
+            base = os.path.basename(tok)
+            if not tok or tok.startswith("-") or "=" in tok or base in wrappers:
+                continue
+            return base
+        return ""
 
     def desktop_icons():
+        """Map package/app/exec names to the icon of installed .desktop entries."""
         if desktop_cache["map"] is not None:
             return desktop_cache["map"]
         mapping = {}
@@ -214,7 +246,6 @@ def run_gui(initial_search=None):
             os.path.expanduser("~/.local/share/applications"),
             "/var/lib/flatpak/exports/share/applications",
             os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
-            "/opt/am/desktop-directories",
         ]
         for d in dirs:
             try:
@@ -228,48 +259,126 @@ def run_gui(initial_search=None):
                     txt = Path(d, fn).read_text(encoding="utf-8", errors="replace")
                 except OSError:
                     continue
-                icon = exec_line = flatpak_id = ""
-                for line in txt.splitlines():
-                    if line.startswith("Icon="):
-                        icon = line.split("=", 1)[1].strip()
-                    elif line.startswith("Exec="):
-                        rest = line.split("=", 1)[1].strip()
-                        exec_line = rest.split()[0].strip('"') if rest else ""
-                    elif line.startswith("X-Flatpak="):
-                        flatpak_id = line.split("=", 1)[1].strip()
+                icon = _desktop_field(txt, "Icon")
                 if not icon:
                     continue
-                keys = [fn[:-8], fn[:-8].lower(), flatpak_id]
-                if exec_line:
-                    keys.append(os.path.basename(exec_line))
+                keys = [fn[:-8], fn[:-8].lower()]
+                flatpak_id = _desktop_field(txt, "X-Flatpak")
+                if flatpak_id:
+                    keys.append(flatpak_id)
+                for field in ("Exec", "TryExec"):
+                    value = _desktop_field(txt, field)
+                    exe = _exec_basename(value) if value else ""
+                    if exe:
+                        keys.append(exe)
+                        keys.append(exe.lower())
+                wmclass = _desktop_field(txt, "StartupWMClass")
+                if wmclass:
+                    keys.append(wmclass.lower())
+                base_icon = icon.rsplit("/", 1)[-1]
+                if "." in base_icon:
+                    keys.append(base_icon.rsplit(".", 1)[0])
                 for key in keys:
                     if key and key not in mapping:
                         mapping[key] = icon
         desktop_cache["map"] = mapping
         return mapping
 
+    def appstream_icons():
+        """Map Debian package names and app IDs to real icons from AppStream data."""
+        if appstream_cache["map"] is not None:
+            return appstream_cache["map"]
+        mapping = {}
+        dirs = [
+            "/usr/share/metainfo", "/usr/share/appdata",
+            "/usr/local/share/metainfo", "/usr/local/share/appdata",
+        ]
+        for d in dirs:
+            try:
+                entries = sorted(os.listdir(d))
+            except OSError:
+                continue
+            for fn in entries:
+                if not fn.endswith(".xml"):
+                    continue
+                try:
+                    root = ET.parse(os.path.join(d, fn)).getroot()
+                except Exception:
+                    continue
+                icon = ""
+                for el in root.iter():
+                    tag = el.tag.rsplit("}", 1)[-1]
+                    if tag == "icon" and (el.text or "").strip():
+                        raw_icon = (el.text or "").strip()
+                        if raw_icon.startswith("/") and os.path.isfile(raw_icon):
+                            icon = raw_icon
+                        else:
+                            icon = raw_icon.rsplit("/", 1)[-1]
+                            if "." in icon:
+                                icon = icon.rsplit(".", 1)[0]
+                        break
+                if not icon:
+                    continue
+                keys = []
+                comp_id = ""
+                for el in root.iter():
+                    tag = el.tag.rsplit("}", 1)[-1]
+                    text = (el.text or "").strip()
+                    if not text:
+                        continue
+                    if tag == "id" and not comp_id:
+                        comp_id = text
+                    elif tag in ("pkgname", "package"):
+                        keys.append(text.lower())
+                    elif tag == "launchable" and el.get("type", "desktop-id") == "desktop-id":
+                        keys.append(text[:-8] if text.endswith(".desktop") else text)
+                if comp_id:
+                    keys.append(comp_id[:-8] if comp_id.endswith(".desktop") else comp_id)
+                    keys.append((comp_id[:-8] if comp_id.endswith(".desktop") else comp_id).lower())
+                for key in keys:
+                    if key and key not in mapping:
+                        mapping[key] = icon
+        appstream_cache["map"] = mapping
+        return mapping
+
+    def valid_icon(cand):
+        if not cand:
+            return False
+        if os.path.isabs(cand):
+            return os.path.isfile(cand)
+        if theme_has(cand):
+            return True
+        if ICONS is not None:
+            return ICONS.has_icon(cand)
+        return False
+
     def resolve_icon(name, source="", summary="", fields=None):
         fields = fields or {}
         icon = str(fields.get("Icon") or "").strip()
-        if icon and ((os.path.isabs(icon) and os.path.isfile(icon)) or theme_has(icon)):
+        if icon and valid_icon(icon):
             return icon
         low = str(name or "").lower()
         dmap = desktop_icons()
+        amap = appstream_icons()
         keys = [name, low]
         if source == "flatpak" and "." in low:
             parts = low.split(".")
             keys += [".".join(parts[-2:]), parts[-1]]
         for key in keys:
-            cand = dmap.get(key) or dmap.get((key or "").lower())
-            if cand and (theme_has(cand) or os.path.isfile(cand)):
-                return cand
+            for table in (dmap, amap):
+                cand = table.get(key) or table.get((key or "").lower())
+                if cand and valid_icon(cand):
+                    return cand
+        for key in keys:
+            if key and valid_icon(key):
+                return key
         for key in keys:
             cand = known_icons.get(key) or flatpak_icons.get(key)
-            if cand and theme_has(cand):
+            if cand and valid_icon(cand):
                 return cand
         cat = core.category_for_package(name, source, summary, fields)
         cat_icon = {cid: ic for cid, _en, _pt, ic in core.CATEGORIES}.get(cat, "package-x-generic")
-        if theme_has(cat_icon):
+        if valid_icon(cat_icon):
             return cat_icon
         if ICONS is not None:
             return ICONS.resolve(cat_icon)
@@ -332,16 +441,21 @@ def run_gui(initial_search=None):
         "sources": {sid: True for sid in core.SOURCES},
         "seq": 0,
         "seq_inst": 0,
+        "seq_upd": 0,
         "seq_info": 0,
         "busy": 0,
         "installed_loaded": False,
-        "base_rows": {"explore": [], "installed": []},
+        "updates_loaded": False,
+        "base_rows": {"explore": [], "installed": [], "updates": []},
         "catalog_rows": [],
         "browse_loaded": False,
         "browse_loading": False,
         "seq_browse": 0,
         "syncing": False,
         "syncing_view": False,
+        "search_timer": 0,
+        "syncing_cat": False,
+        "clearing": False,
     }
 
     def lang_pt():
@@ -388,6 +502,7 @@ def run_gui(initial_search=None):
             "Escolha um pacote na grade ou na lista para ver ícone, versão, fonte, categoria e ações.\n\n"
             "Você pode buscar no APT, Flatpak, Homebrew e AM ao mesmo tempo."))
         set_detail_icon("package-x-generic")
+        install_btn.set_label(ctext("Install", "Instalar"))
         install_btn.set_sensitive(False)
         remove_btn.set_sensitive(False)
 
@@ -527,15 +642,17 @@ def run_gui(initial_search=None):
         if page_id == "installed":
             placeholder = ctext("No installed packages in this category/backend.",
                                 "Nenhum pacote instalado nesta categoria/backend.")
+        elif page_id == "updates":
+            placeholder = ctext("Everything is up to date.", "Tudo está atualizado.")
         visible_rows = rows[:MAX_BROWSER_ROWS]
         fill_browser(page_id, visible_rows, placeholder)
         update_category_counts()
         return rows
 
     def on_search_finished(seq, rows, error_text):
+        busy(False)
         if seq != state["seq"]:
             return False
-        busy(False)
         if error_text:
             set_status(error_text)
             return False
@@ -650,27 +767,54 @@ def run_gui(initial_search=None):
             lines.append("")
             lines.append(ctext("Local package file: ", "Arquivo local: ") + data["local"])
         detail_body.set_text("\n".join(lines) if lines else ctext("No description available.", "Sem descrição."))
-        if src == "apt" and data.get("local"):
+        if state["page"] == "updates":
+            install_btn.set_label(ctext("Upgrade", "Atualizar"))
+            install_btn.set_sensitive(True)
+            remove_btn.set_sensitive(False)
+        elif src == "apt" and data.get("local"):
+            install_btn.set_label(ctext("Install", "Instalar"))
             install_btn.set_sensitive(True)
             remove_btn.set_sensitive(False)
         else:
+            install_btn.set_label(ctext("Install", "Instalar"))
             install_btn.set_sensitive(not installed)
             remove_btn.set_sensitive(installed)
         return False
 
     def do_search(terms=None):
+        if state.get("search_timer"):
+            try:
+                GLib.source_remove(state["search_timer"])
+            except Exception:
+                pass
+            state["search_timer"] = 0
         if terms is None:
             terms = search_entry.get_text().strip().split()
-        if not terms:
-            set_status(ctext("Type a package name and press Enter.", "Digite o nome de um pacote e pressione Enter."))
+        try:
+            terms = core.validate_terms(terms)
+        except core.YogurtError as exc:
+            set_status(str(exc))
+            return
+        sources = selected_sources()
+        if not sources:
+            set_status(ctext("Select at least one source in the sidebar.",
+                             "Selecione pelo menos uma fonte na barra lateral."))
             return
         state["seq"] += 1
         seq = state["seq"]
-        sources = selected_sources()
+        # A category filter from browsing must not hide search results.
+        if state.get("category") != "all":
+            state["category"] = "all"
+            all_row = category_list.get_row_at_index(0)
+            if all_row is not None and category_list.get_selected_row() is not all_row:
+                state["syncing_cat"] = True
+                category_list.select_row(all_row)
+                state["syncing_cat"] = False
+                restyle_categories()
         if stack.get_visible_child_name() != "explore":
             stack.set_visible_child_name("explore")
         busy(True)
-        set_status(ctext("Searching all sources...", "Buscando em todas as fontes..."))
+        set_status(ctext("Searching...", "Buscando..."))
         detail_reset(ctext(
             "APT, Flatpak, Homebrew and AM are searched together. Each result shows its source badge and app icon.",
             "APT, Flatpak, Homebrew e AM são buscados juntos. Cada resultado mostra o selo da fonte e o ícone do app."))
@@ -685,12 +829,12 @@ def run_gui(initial_search=None):
         threading.Thread(target=worker, daemon=True).start()
 
     def on_browse_finished(seq, rows):
+        busy(False)
         if seq != state["seq_browse"]:
             return False
         state["browse_loading"] = False
         state["browse_loaded"] = True
         state["catalog_rows"] = rows
-        busy(False)
         if state["page"] == "explore" and not search_entry.get_text().strip():
             state["base_rows"]["explore"] = rows
             shown = apply_rows("explore")
@@ -726,10 +870,10 @@ def run_gui(initial_search=None):
         threading.Thread(target=worker, daemon=True).start()
 
     def on_installed_finished(seq, rows):
+        busy(False)
         if seq != state["seq_inst"]:
             return False
         state["installed_loaded"] = True
-        busy(False)
         state["base_rows"]["installed"] = rows
         shown = apply_rows("installed")
         if state["page"] == "installed":
@@ -752,6 +896,36 @@ def run_gui(initial_search=None):
             except Exception:
                 rows = []
             GLib.idle_add(on_installed_finished, seq, rows)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def on_updates_finished(seq, rows):
+        busy(False)
+        if seq != state["seq_upd"]:
+            return False
+        state["updates_loaded"] = True
+        state["base_rows"]["updates"] = rows
+        if state["page"] == "updates":
+            shown = apply_rows("updates")
+            if rows:
+                set_status(ctext("Updates available: ", "Atualizações disponíveis: ") + f"{len(shown)} / {len(rows)}")
+            else:
+                set_status(ctext("Everything is up to date.", "Tudo está atualizado."))
+        return False
+
+    def do_updates():
+        state["seq_upd"] += 1
+        seq = state["seq_upd"]
+        sources = selected_sources()
+        busy(True)
+        set_status(ctext("Checking for updates...", "Verificando atualizações..."))
+
+        def worker():
+            try:
+                rows = core.list_upgradable(sources or None)
+            except Exception:
+                rows = []
+            GLib.idle_add(on_updates_finished, seq, rows)
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -834,7 +1008,7 @@ def run_gui(initial_search=None):
                 ctx.add_class("dim-label")
 
     def on_category(_lb, row):
-        if row is None:
+        if row is None or state.get("syncing_cat"):
             return
         state["category"] = row.cat_id
         restyle_categories()
@@ -863,20 +1037,27 @@ def run_gui(initial_search=None):
         sync_source_checks(sid, active)
         if search_entry.get_text().strip():
             do_search()
-        elif state["page"] == "explore" and state.get("browse_loaded"):
-            if active and sid == "apt":
+        elif state["page"] == "explore" and sid == "apt":
+            if active and state.get("browse_loaded"):
                 state["base_rows"]["explore"] = state.get("catalog_rows") or []
-            apply_rows("explore")
+                apply_rows("explore")
+            elif not active:
+                state["base_rows"]["explore"] = []
+                apply_rows("explore")
+                set_status(ctext("APT catalog hidden. Enable APT or search another source.",
+                                 "Catálogo APT oculto. Ative o APT ou busque outra fonte."))
         if state["installed_loaded"]:
             do_installed()
 
     def on_page_changed(*_args):
         name = stack.get_visible_child_name() or "explore"
         state["page"] = name
-        is_pkg = name in ("explore", "installed")
+        is_pkg = name in ("explore", "installed", "updates")
         toolbar.set_visible(is_pkg)
         detail.set_visible(is_pkg)
-        if name == "installed":
+        if name == "updates":
+            do_updates()
+        elif name == "installed":
             if not state["installed_loaded"]:
                 do_installed()
             else:
@@ -1099,23 +1280,17 @@ def run_gui(initial_search=None):
     search_entry = Gtk.SearchEntry()
     search_entry.set_placeholder_text(ctext("Search packages in APT, Flatpak, Homebrew and AM...",
                                             "Buscar pacotes no APT, Flatpak, Homebrew e AM..."))
-    search_entry.connect("activate", lambda _e: do_search())
-    toolbar.pack_start(search_entry, True, True, 0)
-    search_btn = Gtk.Button(label=ctext("Search", "Buscar"))
-    search_btn.set_image(make_icon("system-search-symbolic" if theme_has("system-search-symbolic") else "system-search", 16))
-    search_btn.set_always_show_image(True)
-    search_btn.get_style_context().add_class("suggested-action")
-    search_btn.connect("clicked", lambda _b: do_search())
-    toolbar.pack_start(search_btn, False, False, 0)
-    clear_btn = Gtk.Button()
-    clear_btn.set_image(make_icon("edit-clear-symbolic" if theme_has("edit-clear-symbolic") else "edit-clear", 16))
-    clear_btn.set_tooltip_text(ctext("Clear search", "Limpar busca"))
-
-    def on_clear():
-        search_entry.set_text("")
+    def show_catalog():
+        if state.get("search_timer"):
+            try:
+                GLib.source_remove(state["search_timer"])
+            except Exception:
+                pass
+            state["search_timer"] = 0
+        state["seq"] += 1
         detail_reset()
         if state.get("catalog_rows"):
-            state["base_rows"]["explore"] = state["catalog_rows"]
+            state["base_rows"]["explore"] = state["catalog_rows"] if state["sources"].get("apt", True) else []
             shown = apply_rows("explore")
             msg = ctext("APT catalog: ", "Catálogo APT: ") + f"{len(shown)} / {len(state['catalog_rows'])}"
             if len(shown) > MAX_BROWSER_ROWS:
@@ -1130,8 +1305,70 @@ def run_gui(initial_search=None):
             set_status(ctext("Ready. Search packages or open Installed.",
                              "Pronto. Busque pacotes ou abra Instalados."))
 
+    def delayed_search():
+        state["search_timer"] = 0
+        if search_entry.get_text().strip():
+            do_search()
+        return False
+
+    def on_search_changed(_entry):
+        text = search_entry.get_text().strip()
+        if state.get("search_timer"):
+            try:
+                GLib.source_remove(state["search_timer"])
+            except Exception:
+                pass
+            state["search_timer"] = 0
+        if state.get("clearing"):
+            return
+        if not text:
+            show_catalog()
+        elif len(text) >= 2:
+            state["search_timer"] = GLib.timeout_add(350, delayed_search)
+
+    search_entry.connect("activate", lambda _e: do_search())
+    search_entry.connect("search-changed", on_search_changed)
+    toolbar.pack_start(search_entry, True, True, 0)
+    search_btn = Gtk.Button(label=ctext("Search", "Buscar"))
+    search_btn.set_image(make_icon("system-search-symbolic" if theme_has("system-search-symbolic") else "system-search", 16))
+    search_btn.set_always_show_image(True)
+    search_btn.get_style_context().add_class("suggested-action")
+    search_btn.connect("clicked", lambda _b: do_search())
+    toolbar.pack_start(search_btn, False, False, 0)
+    clear_btn = Gtk.Button()
+    clear_btn.set_image(make_icon("edit-clear-symbolic" if theme_has("edit-clear-symbolic") else "edit-clear", 16))
+    clear_btn.set_tooltip_text(ctext("Clear search", "Limpar busca"))
+
+    def on_clear():
+        state["clearing"] = True
+        search_entry.set_text("")
+        state["clearing"] = False
+        show_catalog()
+
     clear_btn.connect("clicked", lambda _b: on_clear())
     toolbar.pack_start(clear_btn, False, False, 0)
+    deb_btn = Gtk.Button(label=ctext("Install .deb", "Instalar .deb"))
+    deb_btn.set_image(make_icon("package-x-generic", 16))
+    deb_btn.set_always_show_image(True)
+    deb_btn.set_tooltip_text(ctext("Install a local .deb package file", "Instalar um arquivo .deb local"))
+
+    def on_install_deb():
+        dlg = Gtk.FileChooserDialog(title=ctext("Install .deb package", "Instalar pacote .deb"),
+                                    transient_for=win, action=Gtk.FileChooserAction.OPEN)
+        dlg.add_buttons(ctext("Cancel", "Cancelar"), Gtk.ResponseType.CANCEL,
+                        ctext("Open", "Abrir"), Gtk.ResponseType.ACCEPT)
+        deb_filter = Gtk.FileFilter()
+        deb_filter.set_name(ctext("Debian package (*.deb)", "Pacote Debian (*.deb)"))
+        deb_filter.add_pattern("*.deb")
+        dlg.add_filter(deb_filter)
+        path = dlg.get_filename() if dlg.run() == Gtk.ResponseType.ACCEPT else ""
+        dlg.destroy()
+        if path:
+            do_action("Yogurt - " + ctext("Install ", "Instalar ") + os.path.basename(path),
+                      f"{YOGURT} install {shlex.quote(path)}")
+
+    deb_btn.connect("clicked", lambda _b: on_install_deb())
+    toolbar.pack_start(deb_btn, False, False, 0)
     view_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     view_box.get_style_context().add_class("linked")
     list_btn = Gtk.ToggleButton()
@@ -1150,9 +1387,11 @@ def run_gui(initial_search=None):
     body = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
     main.pack_start(body, True, True, 0)
 
-    browsers = {"explore": make_browser("explore"), "installed": make_browser("installed")}
+    browsers = {"explore": make_browser("explore"), "installed": make_browser("installed"),
+                "updates": make_browser("updates")}
     stack.add_titled(browsers["explore"]["view_stack"], "explore", ctext("Explore", "Explorar"))
     stack.add_titled(browsers["installed"]["view_stack"], "installed", ctext("Installed", "Instalados"))
+    stack.add_titled(browsers["updates"]["view_stack"], "updates", ctext("Updates", "Atualizações"))
 
     # ---- backends page ----
     sources_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
