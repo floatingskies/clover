@@ -152,7 +152,20 @@ if [ "$SKIP_TRANSFER" -eq 0 ]; then
                 say "Transferindo $OLD para $ORG..."
                 gh api -X POST "repos/$OLD/transfer" -f "new_owner=$ORG" >/dev/null \
                     || die "falha ao transferir $OLD (verifique se voce e admin dos dois lados)"
-                say "Transferencia solicitada; aguarde o GitHub concluir."
+                say "Transferencia solicitada; aguardando o GitHub concluir..."
+                _tries="${CLOVER_TRANSFER_WAIT:-36}"
+                _i=0
+                while [ "$_i" -lt "$_tries" ]; do
+                    if gh api "repos/$NEW" >/dev/null 2>&1; then
+                        say "Repositorio $NEW disponivel."
+                        break
+                    fi
+                    sleep 5
+                    _i=$((_i + 1))
+                done
+                if ! gh api "repos/$NEW" >/dev/null 2>&1; then
+                    die "transferencia ainda nao visivel em https://github.com/$NEW; aguarde/aceite no GitHub e rode de novo: bash scripts/migrate-to-clover-devel.sh --apply --skip-transfer"
+                fi
             else
                 say "AVISO: $OLD nao encontrado; confirme se $NEW ja existe."
             fi

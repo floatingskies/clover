@@ -45,7 +45,7 @@ cd "$ROOT"
 [ -f site/.github/workflows/pages.yml ] || die "site/.github/workflows/pages.yml ausente"
 [ -d site/assets ] || die "site/assets ausente"
 
-if [ -n "$(git status --porcelain -- site 2>/dev/null || true)" ]; then
+if [ -n "$(git status --porcelain --untracked-files=no -- site 2>/dev/null || true)" ]; then
     if [ "$DRY" -eq 1 ]; then
         echo "AVISO: site/ tem alteracoes nao commitadas; o envio usa o ultimo commit."
     else
